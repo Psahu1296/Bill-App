@@ -19,6 +19,8 @@ import type { Order } from "../types";
 const STATUS_FILTERS = ["All", "Pending", "Cooking", "Ready", "Completed"] as const;
 type FilterKey = typeof STATUS_FILTERS[number];
 
+const SEARCH_LIMIT = 100; // the server sends no more than this
+
 const Orders: React.FC = () => {
   const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState<FilterKey>("All");
@@ -268,6 +270,9 @@ const Orders: React.FC = () => {
             ) : (
               <EmptyState date={selectedDate} filter={statusFilter} search={isSearchMode ? debouncedSearch : undefined} />
             )
+          )}
+          {isSearchMode && allOrders.length >= SEARCH_LIMIT && (
+            <p className="pt-6 text-center text-sm text-dhaba-muted">Showing the newest {SEARCH_LIMIT} matches. Type more to narrow it down.</p>
           )}
         </div>
       </div>

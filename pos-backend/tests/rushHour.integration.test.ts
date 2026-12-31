@@ -316,3 +316,18 @@ test("busiest hour: 25 tables and parcels, everything at once", async () => {
   }
   await assertBooksBalance();
 });
+
+test("order search treats typed text as plain letters and returns at most 100", async () => {
+  const bills = { subtotal: 1, total: 1, totalWithTax: 1 };
+  await app.models.Order.insertMany(Array.from({ length: 120 }, (_, i) => ({
+    customerDetails: { name: i === 0 ? "Ravi (Bus)" : "Searchable", phone: "0000000000" },
+    bills, orderStatus: "Completed", orderDate: new Date(Date.now() - 400 * 86_400_000),
+  })));
+  const search = async (text: string) => {
+    const r = await app.call("GET", `/api/order?search=${encodeURIComponent(text)}`);
+    assert.equal(r.status, 200, r.body.message);
+    return r.body.data;
+  };
+  assert.equal((await search("(bus")).length, 1);
+  assert.equal((await search("searchable")).length, 100);
+});

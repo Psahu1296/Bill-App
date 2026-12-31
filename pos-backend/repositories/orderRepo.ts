@@ -46,6 +46,9 @@ function toApi(doc: any, populate = false): Record<string, unknown> | null {
   return result;
 }
 
+// A walk-in search matches nearly every order ever made; the newest are the ones being looked for.
+const SEARCH_LIMIT = 100;
+
 export interface OrderFilters {
   startDate?: string;
   endDate?: string;
@@ -90,9 +93,10 @@ export async function findAll(filters: OrderFilters = {}) {
   }
   if (filters.search) {
     const s = filters.search.trim();
+    const text = s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); // "(" is a letter to search for, not a pattern
     const orClauses: Record<string, unknown>[] = [
-      { "customerDetails.name": { $regex: s, $options: "i" } },
-      { "customerDetails.phone": { $regex: s, $options: "i" } },
+      { "customerDetails.name": { $regex: text, $options: "i" } },
+      { "customerDetails.phone": { $regex: text, $options: "i" } },
     ];
     if (/^[0-9a-fA-F]{24}$/.test(s)) {
       orClauses.push({ _id: new mongoose.Types.ObjectId(s) });
@@ -106,6 +110,7 @@ export async function findAll(filters: OrderFilters = {}) {
 
   const docs = await Order.find(query)
     .sort({ orderDate: -1 })
+    .limit(filters.search ? SEARCH_LIMIT : 0) // 0 = no limit
     .populate({ path: "table", select: "tableNo status seats currentOrderId" })
     .lean();
   return docs.map(d => toApi(d, true));
