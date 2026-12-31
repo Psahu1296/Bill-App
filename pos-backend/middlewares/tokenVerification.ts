@@ -4,7 +4,7 @@ import createHttpError from "http-errors";
 import jwt from "jsonwebtoken";
 import config from "../config/config";
 import * as userRepo from "../repositories/userRepo";
-import { shouldRenew, startSession } from "../utils/session";
+import { isOutdated, shouldRenew, startSession } from "../utils/session";
 
 const isVerifiedUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -20,6 +20,10 @@ const isVerifiedUser = async (req: Request, res: Response, next: NextFunction) =
     const user = await userRepo.findById(decodeToken._id);
     if (!user) {
       return next(createHttpError(401, "User does not exist!"));
+    }
+
+    if (isOutdated(decodeToken.iat ?? 0, user.passwordChangedAt)) {
+      return next(createHttpError(401, "The password was changed. Please sign in again."));
     }
 
     if (shouldRenew(decodeToken.iat ?? 0) && !res.headersSent && req.path !== "/logout") {

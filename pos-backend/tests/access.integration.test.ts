@@ -33,7 +33,7 @@ before(async () => {
     cookies[role] = `accessToken=${jwt.sign({ _id: String(user._id) }, "test")}`;
   }
   await User.deleteOne({ role: "Gone" });
-  server = app.listen(0);
+  server = app.listen(0, "127.0.0.1");
   await new Promise(resolve => server.once("listening", resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
@@ -144,6 +144,19 @@ test("a changed password replaces the old one, and the account can be deleted", 
   assert.equal((await send("POST", "/api/user/login", undefined, { email, password: "second-pass" })).status, 200);
   assert.equal((await send("DELETE", path, cookies.Admin)).status, 200);
   assert.equal(await User.findOne({ email }), null);
+});
+
+test("a changed password ends the account's older logins", async () => {
+  const user = await User.create({ name: "Lost phone", email: "lost@test.local", password: "x", role: "Waiter" });
+  const oldLogin = await cookieIssued("Lost phone", 1);
+  assert.equal((await send("GET", "/api/table", oldLogin)).status, 200);
+  assert.equal((await send("PUT", `/api/user/accounts/${user._id}/password`, cookies.Admin, { password: "second-pass" })).status, 200);
+  assert.equal((await send("GET", "/api/table", oldLogin)).status, 401);
+  assert.equal((await send("GET", "/api/table", await cookieIssued("Lost phone", 0))).status, 200);
+
+  const owner = await User.create({ name: "Owner", email: "owner@test.local", password: "x", role: "Admin" });
+  const own = await send("PUT", `/api/user/accounts/${owner._id}/password`, await cookieIssued("Owner", 1), { password: "admin-pass" });
+  assert.equal((await send("GET", "/api/table", own.cookies.at(-1)!.split(";")[0])).status, 200);
 });
 
 test("login refuses fields that are not text", async () => {

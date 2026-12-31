@@ -22,6 +22,11 @@ export function endSession(res: Response) {
   res.clearCookie(COOKIE_NAME, cookieOptions());
 }
 
+/** A login from before the last password change is refused. `iat` has whole seconds only. */
+export function isOutdated(iatSeconds: number, passwordChangedAt: Date | null) {
+  return !!passwordChangedAt && iatSeconds < Math.floor(passwordChangedAt.getTime() / 1000);
+}
+
 /** A session older than a day gets a fresh one, so staff in daily use stay signed in. */
 export function shouldRenew(iatSeconds: number, now = Date.now()) {
   return now - iatSeconds * 1000 > RENEW_AFTER_MS;

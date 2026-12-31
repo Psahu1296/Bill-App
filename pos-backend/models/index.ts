@@ -28,6 +28,7 @@ const userSchema = new Schema(
     phone:    { type: String, default: "" },
     password: { type: String, required: true },
     role:     { type: String, required: true, default: "staff" },
+    passwordChangedAt: { type: Date, default: null }, // logins from before this are refused
   },
   baseOptions
 );

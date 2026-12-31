@@ -40,7 +40,7 @@ before(async () => {
   dal = await models.Dish.create({ name: "Dal", type: "veg", category: "main", variants: [{ size: "Full", price: 100 }] });
   gutka = await models.Dish.create({ name: "Gutka", type: "veg", category: "other", variants: [{ size: "Full", price: 10 }] });
 
-  server = app.listen(0);
+  server = app.listen(0, "127.0.0.1");
   await new Promise(resolve => server.once("listening", resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });

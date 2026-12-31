@@ -117,6 +117,8 @@ const setAccountPassword = async (req: Request, res: Response, next: NextFunctio
     }
 
     await userRepo.setPassword(id, await bcrypt.hash(password, 10));
+    // It ends this account's other logins; keep the admin signed in after changing their own.
+    if (id === (req.user as jwt.JwtPayload)._id) startSession(res, id);
     res.status(200).json({ success: true, message: "Password changed." });
   } catch (error) {
     next(error);

@@ -11,6 +11,7 @@ function toApi(doc: any) {
     phone: doc.phone ?? "",
     password: doc.password,
     role: doc.role,
+    passwordChangedAt: (doc.passwordChangedAt as Date | null) ?? null,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   };
@@ -34,7 +35,7 @@ export async function findAll() {
 }
 
 export async function setPassword(id: string, password: string) {
-  await User.updateOne({ _id: id }, { $set: { password } });
+  await User.updateOne({ _id: id }, { $set: { password, passwordChangedAt: new Date() } });
 }
 
 export async function remove(id: string) {

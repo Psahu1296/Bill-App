@@ -33,7 +33,7 @@ export async function startTestApp() {
   });
   const cookie = `accessToken=${jwt.sign({ _id: String(user._id) }, "test")}`;
 
-  const server: Server = app.listen(0);
+  const server: Server = app.listen(0, "127.0.0.1");
   await new Promise(resolve => server.once("listening", resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
