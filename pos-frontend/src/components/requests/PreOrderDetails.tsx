@@ -61,7 +61,7 @@ const PreOrderDetails: React.FC<{ item: PreOrder }> = ({ item }) => {
       <div>
         <p className="text-dhaba-muted">{item.customerPhone}</p>
         <p className="font-bold text-dhaba-accent">{fmtScheduled(item.scheduledFor)}</p>
-        <p className="text-dhaba-muted"><span className="capitalize">{item.orderType}</span> · {item.guestCount} guests</p>
+        <p className="text-dhaba-muted"><span className="capitalize">{item.orderType}</span> · {item.guestCount} {item.guestCount === 1 ? "guest" : "guests"}</p>
         {item.orderType === "delivery" && item.deliveryAddress && <p className="text-dhaba-muted">{item.deliveryAddress}</p>}
       </div>
       <ul className="surface divide-y divide-dhaba-border/30 rounded-xl px-4">

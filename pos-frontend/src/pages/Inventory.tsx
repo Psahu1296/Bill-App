@@ -16,7 +16,9 @@ const Inventory: React.FC = () => {
   const { data, isLoading, isError } = useQuery({
     queryKey: [QK.inventory],
     queryFn: () => getInventoryDashboard().then((r) => r.data.data as InventoryItem[]),
-    staleTime: 60 * 1000,
+    // Purchases and orders move the stock from other screens.
+    staleTime: 0,
+    refetchOnMount: "always",
   });
   const items = data ?? NONE;
   const open = items.find((i) => i.rawMaterial === selected);

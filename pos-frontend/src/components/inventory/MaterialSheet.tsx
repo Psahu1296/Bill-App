@@ -25,9 +25,9 @@ const statsOf = (item: InventoryItem): Stat[] => {
   }
   return [
     lasts,
-    { label: `${item.consumptionUnit} per day`, value: item.dailyUnitRate.toFixed(1) },
-    { label: `Used per ${item.consumptionUnit}`, value: item.consumptionRate !== null ? usageLabel(item.consumptionRate, item.stockUnit) : "–" },
-    { label: `${item.consumptionUnit} from this stock`, value: item.activeUnitsConsumed ?? "–" },
+    { label: `Sold per day (${item.consumptionUnit})`, value: item.dailyUnitRate.toFixed(1) },
+    { label: `Stock per ${item.consumptionUnit.replace(/s$/, "")}`, value: item.consumptionRate !== null ? usageLabel(item.consumptionRate, item.stockUnit) : "–" },
+    { label: "Sold from this stock", value: item.activeUnitsConsumed ?? "–" },
   ];
 };
 
