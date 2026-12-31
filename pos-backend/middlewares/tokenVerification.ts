@@ -16,7 +16,7 @@ const isVerifiedUser = async (req: Request, res: Response, next: NextFunction) =
     const decodeToken = jwt.verify(accessToken, config.accessTokenSecret) as jwt.JwtPayload;
     req.user = decodeToken;
 
-    const user = userRepo.findById(decodeToken._id);
+    const user = await userRepo.findById(decodeToken._id);
     if (!user) {
       return next(createHttpError(401, "User does not exist!"));
     }
@@ -27,4 +27,15 @@ const isVerifiedUser = async (req: Request, res: Response, next: NextFunction) =
   }
 };
 
-export { isVerifiedUser };
+/** Use after isVerifiedUser. The role is read from the database, so a demoted user loses access at once. */
+const isAdmin = async (req: Request, _res: Response, next: NextFunction) => {
+  try {
+    const user = await userRepo.findById((req.user as jwt.JwtPayload)._id);
+    if (user?.role !== "Admin") return next(createHttpError(403, "Only an admin can do this."));
+    next();
+  } catch (error) {
+    next(error);
+  }
+};
+
+export { isVerifiedUser, isAdmin };
