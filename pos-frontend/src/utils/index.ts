@@ -145,10 +145,7 @@ export const formatDateAndTime = (date: string | Date): string => {
   });
 };
 
-export function getTodayISO(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
+export { getTodayISO } from "./dates";
 
 export function getErrorMessage(err: unknown, fallback = "Something went wrong."): string {
   if (axios.isAxiosError(err)) {

@@ -4,6 +4,7 @@ import { MdReceiptLong, MdPeopleAlt, MdAccountBalanceWallet } from "react-icons/
 import { IoCheckmarkDone, IoClose } from "react-icons/io5";
 import { useNavigate } from "react-router-dom";
 import type { ReminderItem } from "../../hooks/useReminders";
+import { daysAgo, isoDay } from "../../utils/dates";
 
 interface Props {
   reminders: ReminderItem[];
@@ -24,8 +25,8 @@ const NAV_MAP: Record<ReminderItem["type"], string> = {
 };
 
 function formatDate(iso: string): string {
-  const today = new Date().toISOString().slice(0, 10);
-  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const today = isoDay();
+  const yesterday = daysAgo(1);
   if (iso === today) return "Today";
   if (iso === yesterday) return "Yesterday";
   return iso;

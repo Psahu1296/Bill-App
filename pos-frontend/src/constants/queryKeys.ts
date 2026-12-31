@@ -32,6 +32,7 @@ export const QK = {
   popularDishes: "popularDishes",
   preOrders: "pre-orders",
   settings: "settings",
+  staff: "staff",
   tables: "tables",
   topRevenueDishes: "topRevenueDishes",
 } as const;

@@ -5,7 +5,6 @@ import { BiSolidDish } from "react-icons/bi";
 import Metrics from "../components/dashboard/Metrics";
 import RecentOrders from "../components/dashboard/RecentOrders";
 import AddTableModal from "../components/dashboard/AddTableModal";
-import AddExpenseModal from "../components/dashboard/AddExpenseModal";
 
 const QUICK_ACTIONS = [
   {
@@ -154,9 +153,6 @@ const Dashboard: React.FC = () => {
 
       {/* Modals */}
       {modalType === "table" && <AddTableModal setIsTableModalOpen={() => setModalType("")} />}
-      {modalType === "expenses" && (
-        <AddExpenseModal isOpen={modalType === "expenses"} onClose={() => setModalType("")} onExpenseAdded={() => setModalType("")} />
-      )}
 
       {/* Bottom Navigation */}
     </div>

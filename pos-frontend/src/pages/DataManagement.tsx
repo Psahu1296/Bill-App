@@ -13,6 +13,7 @@ import { axiosWrapper } from "../https/axiosWrapper";
 import BackButton from "../components/shared/BackButton";
 import { BackupRestoreSection, DangerZoneSection } from "../components/dataManagement";
 import type { RootState } from "../redux/store";
+import { daysAgo, isoDay } from "../utils/dates";
 
 interface DataModule {
   id: string;
@@ -44,10 +45,8 @@ const DataManagement: React.FC = () => {
 
   const [activeTab, setActiveTab]           = useState<ActionTab>("download");
   const [selectedModules, setSelectedModules] = useState<string[]>([]);
-  const [startDate, setStartDate]           = useState(
-    new Date(Date.now() - 30 * 86400000).toISOString().split("T")[0]
-  );
-  const [endDate, setEndDate]               = useState(new Date().toISOString().split("T")[0]);
+  const [startDate, setStartDate]           = useState(() => daysAgo(30));
+  const [endDate, setEndDate]               = useState(() => isoDay());
   const [format, setFormat]                 = useState<"json" | "csv" | "xlsx">("json");
   const [processing, setProcessing]         = useState(false);
   const [result, setResult]                 = useState<{ type: "success" | "error"; message: string } | null>(null);
