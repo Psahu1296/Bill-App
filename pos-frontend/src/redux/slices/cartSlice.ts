@@ -6,6 +6,10 @@ type CartState = CartItem[];
 
 const initialState: CartState = [];
 
+// One dish can sit on several lines (Half and Full, or two rounds), so `id` alone does not name a line.
+export const cartLineKey = (item: Pick<CartItem, "id" | "variantSize" | "batch">): string =>
+  `${item.id}|${item.variantSize ?? ""}|${item.batch ?? ""}`;
+
 const cartSlice = createSlice({
   name: "cart",
   initialState,
@@ -54,10 +58,10 @@ const cartSlice = createSlice({
 
     updateItem: (
       state,
-      action: PayloadAction<{ id: string; quantity: number }>
+      action: PayloadAction<{ key: string; quantity: number }>
     ) => {
-      const { id, quantity: quantityChange } = action.payload;
-      const index = state.findIndex((item) => item.id === id);
+      const { key, quantity: quantityChange } = action.payload;
+      const index = state.findIndex((item) => cartLineKey(item) === key);
       if (index === -1) return;
       const newQty = state[index].quantity + quantityChange;
       if (newQty <= 0) {
@@ -69,7 +73,7 @@ const cartSlice = createSlice({
     },
 
     removeItem: (state, action: PayloadAction<string>) => {
-      return state.filter((item) => item.id !== action.payload);
+      return state.filter((item) => cartLineKey(item) !== action.payload);
     },
 
     removeAllItems: () => {

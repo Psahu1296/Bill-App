@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { RiDeleteBin2Fill } from "react-icons/ri";
 import { useSelector } from "react-redux";
-import { removeItem, updateItem } from "../../redux/slices/cartSlice";
+import { cartLineKey, removeItem, updateItem } from "../../redux/slices/cartSlice";
 import { FaMinus, FaPlus } from "react-icons/fa";
 import { useAppDispatch } from "../../redux/hooks";
 import type { RootState } from "../../redux/store";
@@ -30,7 +30,7 @@ const CartInfo: React.FC = () => {
           </div>
         ) : (
           cartData.map((item) => (
-            <div key={item.id} className="glass-input rounded-xl px-3 py-3">
+            <div key={cartLineKey(item)} className="glass-input rounded-xl px-3 py-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 flex-1 min-w-0 mr-2">
                   <h4 className="text-dhaba-text text-xs font-semibold truncate">{item.name}</h4>
@@ -43,7 +43,7 @@ const CartInfo: React.FC = () => {
                 <div className="flex gap-2 items-center">
                   <button
                     className="h-6 w-6 rounded-lg bg-dhaba-danger/15 text-dhaba-danger flex items-center justify-center hover:bg-dhaba-danger/25 transition-colors"
-                    onClick={() => dispatch(updateItem({ id: item.id, quantity: -1 }))}
+                    onClick={() => dispatch(updateItem({ key: cartLineKey(item), quantity: -1 }))}
                   >
                     <FaMinus size={8} />
                   </button>
@@ -52,14 +52,14 @@ const CartInfo: React.FC = () => {
                   </span>
                   <button
                     className="h-6 w-6 rounded-lg bg-dhaba-success/15 text-dhaba-success flex items-center justify-center hover:bg-dhaba-success/25 transition-colors"
-                    onClick={() => dispatch(updateItem({ id: item.id, quantity: 1 }))}
+                    onClick={() => dispatch(updateItem({ key: cartLineKey(item), quantity: 1 }))}
                   >
                     <FaPlus size={8} />
                   </button>
                 </div>
               </div>
               <div className="flex items-center justify-between mt-2">
-                <button onClick={() => dispatch(removeItem(item.id))} className="text-dhaba-muted hover:text-dhaba-danger transition-colors">
+                <button onClick={() => dispatch(removeItem(cartLineKey(item)))} className="text-dhaba-muted hover:text-dhaba-danger transition-colors">
                   <RiDeleteBin2Fill size={14} />
                 </button>
                 <p className="text-dhaba-accent text-sm font-bold">₹{item.price}</p>
