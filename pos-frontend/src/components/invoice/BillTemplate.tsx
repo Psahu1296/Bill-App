@@ -1,7 +1,7 @@
 import React from "react";
 import type { Order } from "../../types";
 import { extraCharge, extraChargeLabel } from "../../utils/bill";
-import { hasRealTable, isWalkIn, placeOf } from "../../utils/order";
+import { hasRealTable, isWalkIn, placeOf, variantLabel } from "../../utils/order";
 
 interface Props { order: Order; }
 
@@ -44,7 +44,7 @@ const BillTemplate: React.FC<Props> = ({ order }) => {
         return (
           <div key={i} style={{ marginBottom: "4px" }}>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>{item.name}{item.variantSize ? ` (${item.variantSize})` : ""} ×{item.quantity}</span>
+              <span>{item.name}{variantLabel(item.variantSize) && ` (${variantLabel(item.variantSize)})`} ×{item.quantity}</span>
               <span style={{ flexShrink: 0, marginLeft: "8px" }}>₹{item.price.toFixed(2)}</span>
             </div>
             {savedPerUnit > 0 && (
@@ -72,7 +72,7 @@ const BillTemplate: React.FC<Props> = ({ order }) => {
       <hr style={{ border: "none", borderTop: "1px solid #000", margin: "8px 0" }} />
 
       {/* Payment */}
-      <Row label={`Paid (${order.paymentMethod})`} value={`₹${(order.amountPaid || 0).toFixed(2)}`} />
+      {order.amountPaid > 0 && <Row label={`Paid (${order.paymentMethod ?? "Cash"})`} value={`₹${order.amountPaid.toFixed(2)}`} />}
       {balanceDue > 0 && <Row label="Balance Due" value={`₹${balanceDue.toFixed(2)}`} bold />}
 
       {/* Savings banner */}

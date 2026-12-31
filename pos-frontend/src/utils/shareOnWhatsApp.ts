@@ -1,6 +1,6 @@
 import type { Order } from "../types";
 import { extraCharge, extraChargeLabel } from "./bill";
-import { isWalkIn, placeOf } from "./order";
+import { isWalkIn, placeOf, variantLabel } from "./order";
 
 function formatPhone(phone: string): string {
   const digits = phone.replace(/\D/g, "");
@@ -29,7 +29,8 @@ export function shareOnWhatsApp(order: Order): void {
 
   const itemLines = items
     .map((item) => {
-      const size = item.variantSize ? ` (${item.variantSize})` : "";
+      const variant = variantLabel(item.variantSize);
+      const size = variant ? ` (${variant})` : "";
       const hasMrp = item.markedPricePerQuantity != null && item.markedPricePerQuantity > item.pricePerQuantity;
       if (hasMrp) {
         const mrpTotal = (item.markedPricePerQuantity! * item.quantity).toFixed(2);
@@ -45,7 +46,7 @@ export function shareOnWhatsApp(order: Order): void {
   if (extra > 0) billLines += `\n${extraChargeLabel(order)}: \u20B9${extra.toFixed(2)}`;
   if (bills.roundOff) billLines += `\nRound Off: ${bills.roundOff > 0 ? "+" : ""}\u20B9${bills.roundOff.toFixed(2)}`;
   billLines += `\n*Total:    \u20B9${bills.totalWithTax.toFixed(2)}*`;
-  billLines += `\nPaid:      \u20B9${(amountPaid || 0).toFixed(2)} (${paymentMethod})`;
+  if (amountPaid > 0) billLines += `\nPaid:      \u20B9${amountPaid.toFixed(2)} (${paymentMethod ?? "Cash"})`;
 
   const balance = Math.max(0, bills.totalWithTax - (amountPaid || 0));
   if (balance > 0) billLines += `\nBalance:   \u20B9${balance.toFixed(2)}`;
