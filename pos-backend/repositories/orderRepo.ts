@@ -162,6 +162,13 @@ export async function findByRoundKey(roundKey: string) {
   return toApi(doc, true);
 }
 
+export async function findByIdempotencyKey(key: string) {
+  const doc = await Order.findOne({ idempotencyKey: key })
+    .populate({ path: "table", select: "tableNo status seats currentOrderId" })
+    .lean();
+  return toApi(doc, true);
+}
+
 /** Atomically adds a Round to an OPEN order. Null if the order is missing, closed, or already has this Round. */
 export async function appendRound(id: string, items: object[], roundTotal: number, roundKey: string) {
   if (!mongoose.isValidObjectId(id)) return null;
@@ -210,6 +217,7 @@ export async function appendItems(id: string, newItems: object[], updatedBills: 
     items: [...normalised, ...withBatch],
     bills: cumulativeBills,
     balanceDueOnOrder: newBalanceDue,
+    paymentStatus: newBalanceDue > 0 ? "Pending" : order.paymentStatus,
   });
 }
 

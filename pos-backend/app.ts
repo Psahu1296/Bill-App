@@ -88,7 +88,7 @@ const globalLimiter = rateLimit({
     const id = signedInUserId(req);
     return id ? `user:${id}` : req.ip ?? "unknown";
   },
-  max: (req) => (signedInUserId(req) ? 1500 : 300),
+  max: (req) => (signedInUserId(req) ? 6000 : 300),
   standardHeaders: true,
   legacyHeaders: false,
   message: { success: false, message: "Too many requests. Please slow down." },

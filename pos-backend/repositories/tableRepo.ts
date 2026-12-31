@@ -66,6 +66,28 @@ export async function update(id: string, data: { status?: string; currentOrderId
   return toApi(doc);
 }
 
+/** Frees the table only if this order still holds it. */
+export async function freeIfCurrent(id: string, orderId: string) {
+  if (!mongoose.isValidObjectId(id)) return null;
+  const doc = await Table.findOneAndUpdate(
+    { _id: id, currentOrderId: orderId },
+    { $set: { status: "Available", currentOrderId: null } },
+    { new: true }
+  ).lean();
+  return toApi(doc);
+}
+
+/** Gives a real table to an order, only if no order holds it. */
+export async function bookIfFree(id: string, orderId: string) {
+  if (!mongoose.isValidObjectId(id)) return null;
+  const doc = await Table.findOneAndUpdate(
+    { _id: id, isVirtual: { $ne: true }, currentOrderId: null },
+    { $set: { status: "Booked", currentOrderId: orderId } },
+    { new: true }
+  ).lean();
+  return toApi(doc);
+}
+
 export async function remove(id: string) {
   if (!mongoose.isValidObjectId(id)) return null;
   const doc = await Table.findByIdAndDelete(id).lean();

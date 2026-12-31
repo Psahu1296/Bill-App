@@ -103,6 +103,8 @@ const orderSchema = new Schema(
     },
   }
 );
+orderSchema.index({ orderDate: -1 });
+orderSchema.index({ "items.roundKey": 1 }, { sparse: true });
 export const Order = mongoose.models.Order ?? mongoose.model("Order", orderSchema);
 
 // ── Payment ───────────────────────────────────────────────────────────────────
@@ -364,6 +366,7 @@ const kitchenTokenSchema = new Schema({
   createdBy: { type: String, default: "" },
 }, baseOptions);
 kitchenTokenSchema.index({ dayKey: 1, tokenNo: 1 }, { unique: true });
+kitchenTokenSchema.index({ createdAt: -1 });
 export const KitchenToken =
   mongoose.models.KitchenToken ?? mongoose.model("KitchenToken", kitchenTokenSchema);
 

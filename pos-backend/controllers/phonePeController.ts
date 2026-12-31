@@ -12,6 +12,7 @@ import * as PaymentRepo from "../repositories/paymentRepo";
 import * as earningRepo from "../repositories/earningRepo";
 import * as PreOrderRepo from "../repositories/preOrderRepo";
 import { getZonedStartOfDayUtc } from "./earningController";
+import { lockOrder } from "../utils/orderLocks";
 
 // Sandbox shares one base URL; production uses separate hosts for token vs API
 const UAT_BASE       = "https://api-preprod.phonepe.com/apis/pg-sandbox";
@@ -144,37 +145,42 @@ export async function handleCallback(req: Request, res: Response, next: NextFunc
       if (prefix === "TXN") {
         // ── Existing order payment logic ──────────────────────────────────────
         const orderId = internalId;
-        const order = await OrderRepo.findById(orderId, false);
-        if (order) {
-          const total = ((order.bills as Record<string, unknown>)?.totalWithTax as number) ?? 0;
+        await lockOrder(orderId, async () => {
+          const order = await OrderRepo.findById(orderId, false);
+          if (order) {
+            const total = ((order.bills as Record<string, unknown>)?.totalWithTax as number) ?? 0;
 
-          // Sequential (idempotent): order update then payment record
-          await OrderRepo.update(orderId, {
-            paymentStatus:     "Paid",
-            paymentMethod:     "Online",
-            amountPaid:        total,
-            balanceDueOnOrder: 0,
-            paymentData:       body,
-          });
+            // Sequential (idempotent): order update then payment record
+            await OrderRepo.update(orderId, {
+              paymentStatus:     "Paid",
+              paymentMethod:     "Online",
+              amountPaid:        total,
+              balanceDueOnOrder: 0,
+              paymentData:       body,
+            });
 
-          await PaymentRepo.create({
-            paymentId: txnId ?? merchantOrderId ?? "",
-            orderId,
-            amount:    total,
-            currency:  "INR",
-            status:    "COMPLETED",
-            method:    "UPI",
-            contact:   ((order.customerDetails as Record<string, unknown>)?.phone as string) ?? "",
-          });
+            await PaymentRepo.create({
+              paymentId: txnId ?? merchantOrderId ?? "",
+              orderId,
+              amount:    total,
+              currency:  "INR",
+              status:    "COMPLETED",
+              method:    "UPI",
+              contact:   ((order.customerDetails as Record<string, unknown>)?.phone as string) ?? "",
+            });
 
-          // Record earnings for this online payment
-          try {
-            const orderDate = new Date((order as Record<string, unknown>).orderDate as Date | string);
-            await earningRepo.incrementEarnings(getZonedStartOfDayUtc(orderDate).toISOString(), total);
-          } catch (e) {
-            console.error("Error updating daily earnings on PhonePe callback:", e);
+            // Record earnings for this online payment
+            const received = total - (Number(order.amountPaid) || 0);
+            try {
+              const orderDate = new Date((order as Record<string, unknown>).orderDate as Date | string);
+              if (received !== 0) {
+                await earningRepo.incrementEarnings(getZonedStartOfDayUtc(orderDate).toISOString(), received);
+              }
+            } catch (e) {
+              console.error("Error updating daily earnings on PhonePe callback:", e);
+            }
           }
-        }
+        });
       } else if (prefix === "DEP") {
         // ── Pre-order deposit payment ─────────────────────────────────────────
         const preOrderId = internalId;

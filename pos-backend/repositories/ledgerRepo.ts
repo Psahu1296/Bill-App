@@ -136,37 +136,28 @@ export async function deleteByPhone(phone: string): Promise<boolean> {
 // Transaction types that ADD to the customer's balance (they owe more)
 const BALANCE_INCREASE_TYPES = new Set(["full_payment_due", "balance_increased", "opening_balance"]);
 
-/**
- * Finds all transactions linked to orderId in the given phone's ledger,
- * computes the net balance contribution, and writes a single corrective
- * transaction to bring the net to zero. Used before re-attributing an order.
- */
-export async function reverseOrderTransactions(orderId: string, phone: string, name: string) {
-  const doc = await CustomerLedger.findOne({ customerPhone: phone }).lean() as Record<string, unknown> | null;
-  if (!doc) return;
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const txs = ((doc.transactions as any[]) ?? []).filter((t: any) =>
-    t.orderId && String(t.orderId) === orderId
-  );
-  if (txs.length === 0) return;
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const net = txs.reduce((sum: number, tx: any) => {
-    return sum + (BALANCE_INCREASE_TYPES.has(tx.transactionType) ? tx.amount : -tx.amount);
-  }, 0);
-
-  if (Math.abs(net) < 0.01) return; // already balanced
-
+/** Makes this order's share of the customer's dues equal `amount`, with at most one entry. Safe to repeat. */
+export async function setOrderDebt(data: { orderId: string; phone: string; name: string; amount: number; orderDate: Date | string }) {
+  const [row] = await CustomerLedger.aggregate([
+    { $match: { customerPhone: data.phone } },
+    { $project: { tx: { $filter: { input: "$transactions", as: "t",
+      cond: { $eq: ["$$t.orderId", new mongoose.Types.ObjectId(data.orderId)] } } } } },
+  ]);
+  const entries = (row?.tx ?? []) as { transactionType: string; amount: number }[];
+  const net = entries.reduce((sum, t) => sum + (BALANCE_INCREASE_TYPES.has(t.transactionType) ? t.amount : -t.amount), 0);
+  const delta = data.amount - net;
+  if (Math.abs(delta) < 0.01) return;
+  const first = entries.length === 0;
   await upsertWithTransaction({
-    customerPhone: phone,
-    customerName: name,
-    balanceDelta: -net,
+    customerPhone: data.phone,
+    customerName: data.name,
+    balanceDelta: delta,
     transaction: {
-      orderId,
-      transactionType: net > 0 ? "balance_decreased" : "balance_increased",
-      amount: Math.abs(net),
-      notes: `Order #${orderId.slice(-6)} — reversed (reassigned to another customer)`,
+      orderId: data.orderId,
+      transactionType: delta < 0 ? "balance_decreased" : first ? "full_payment_due" : "balance_increased",
+      amount: Math.abs(delta),
+      timestamp: first ? new Date(data.orderDate).toISOString() : undefined,
+      notes: `Order #${data.orderId.slice(-6)}: ₹${data.amount.toFixed(2)} outstanding`,
     },
   });
 }

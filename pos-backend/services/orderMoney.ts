@@ -1,0 +1,61 @@
+export const WALK_IN_PHONE = "0000000000";
+const CLOSED = ["Completed", "Cancelled"];
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Doc = Record<string, any>;
+
+export const isOpen = (order: Doc) => !CLOSED.includes(order.orderStatus);
+export const totalOf = (order: Doc): number => Number(order.bills?.totalWithTax ?? order.bills?.total) || 0;
+export const lastBatch = (items: Doc[] = []): number => items.reduce((max, i) => Math.max(max, Number(i.batch) || 1), 1);
+
+/** Delivery is not a ledger type: the driver collects cash at the door. */
+export const isLedgerOrderType = (t: string | undefined) => (t ?? "dine-in") === "dine-in" || t === "takeaway";
+
+/** What this order should add to its customer's dues right now. */
+export function debtOf(order: Doc): number {
+  if (order.orderStatus === "Cancelled" || !isLedgerOrderType(order.orderType)) return 0;
+  // All walk-ins share one ledger; an open table is not a debt yet.
+  if (order.customerDetails?.phone === WALK_IN_PHONE && isOpen(order)) return 0;
+  return Math.max(0, totalOf(order) - (order.amountPaid ?? 0));
+}
+
+export interface Expected { total?: number; amountPaid?: number; batch?: number }
+
+/** Why a request made from an old screen must be refused, or null. Apps that send no `expected` skip the check. */
+export function staleReason(order: Doc, expected?: Expected): string | null {
+  if (!expected || typeof expected !== "object") return null;
+  const differs = (a: number | undefined, b: number) => a !== undefined && Math.abs(a - b) > 0.01;
+  if (expected.batch !== undefined && lastBatch(order.items) > expected.batch) {
+    return "More dishes were added to this order. Open it again to see them.";
+  }
+  if (differs(expected.amountPaid, order.amountPaid ?? 0)) {
+    return `₹${order.amountPaid ?? 0} is already paid on this order. Check it again.`;
+  }
+  if (differs(expected.total, totalOf(order))) return `The bill is now ₹${totalOf(order)}. Check it again.`;
+  return null;
+}
+
+/** Money fields after an update. The server decides paid/pending from the amounts, not the client. */
+export function settle(order: Doc, updates: Doc) {
+  const wasPaid = Number(order.amountPaid) || 0;
+  const total = totalOf({ bills: updates.bills ?? order.bills });
+  const completing = updates.orderStatus === "Completed" && order.orderStatus !== "Completed";
+  let amountPaid = wasPaid;
+  if (updates.amountPaid !== undefined) amountPaid = updates.amountPaid;
+  else if (updates.paymentStatus === "Paid" && order.paymentStatus !== "Paid") amountPaid = Math.max(wasPaid, total);
+  else if (["Refunded", "Pending"].includes(updates.paymentStatus) && order.paymentStatus === "Paid") amountPaid = 0;
+  if (completing && !isLedgerOrderType(order.orderType)) amountPaid = Math.max(amountPaid, total); // cash at the door
+
+  const balanceDueOnOrder = Math.max(0, total - amountPaid);
+  const refunded = updates.paymentStatus === "Refunded" ||
+    (order.paymentStatus === "Refunded" && updates.amountPaid === undefined && updates.paymentStatus === undefined);
+  const paymentStatus = refunded ? "Refunded" : balanceDueOnOrder > 0.01 ? "Pending" : "Paid";
+  return { amountPaid, balanceDueOnOrder, paymentStatus, paidDelta: amountPaid - wasPaid };
+}
+
+/** Dishes new to the order get the next batch number; known ones keep theirs. */
+export function withBatches(existing: Doc[] = [], items: Doc[]): Doc[] {
+  const key = (i: Doc) => `${i.id}_${i.variantSize ?? ""}`;
+  const known = new Map(existing.map(i => [key(i), Number(i.batch) || 1]));
+  const next = lastBatch(existing) + 1;
+  return items.map(i => ({ ...i, batch: i.batch ?? known.get(key(i)) ?? next }));
+}

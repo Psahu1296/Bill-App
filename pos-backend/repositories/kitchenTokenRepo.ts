@@ -70,6 +70,15 @@ export async function findByDay(dayKey: string) {
   return docs.map(d => toApi(d, true)!);
 }
 
+/** That day's tokens, plus any still queued that were created after `since` (waiting across midnight). */
+export async function findCurrent(dayKey: string, since: Date) {
+  const docs = await KitchenToken.find({ $or: [{ dayKey }, { status: "queued", createdAt: { $gte: since } }] })
+    .sort({ dayKey: -1, tokenNo: -1 })
+    .populate(ORDER_STATUS)
+    .lean();
+  return docs.map(d => toApi(d, true)!);
+}
+
 export async function setStatus(id: string, status: string) {
   if (!mongoose.isValidObjectId(id)) return null;
   const doc = await KitchenToken.findByIdAndUpdate(id, { $set: { status } }, { new: true })

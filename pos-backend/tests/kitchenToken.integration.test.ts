@@ -118,9 +118,9 @@ test("after Completed and Paid, a new round opens a new order", async () => {
   const r = await send("round-0008", t1);
   assert.equal(r.status, 201);
   assert.notEqual(r.body.data.orderId, firstOrderId);
-  // The first order's debt was recorded at creation (200); appended rounds never touch the ledger until completion.
+  // Walk-in: the settled order owes nothing, and the new table is still open, so it is not a debt yet.
   const ledger = await models.CustomerLedger.findOne({ customerPhone: "0000000000" }).lean();
-  assert.equal(ledger.balanceDue, 100);
+  assert.equal(ledger?.balanceDue ?? 0, 0);
 });
 
 test("parcel rounds are separate orders with no table number", async () => {
@@ -150,10 +150,10 @@ test("POST /api/order still creates, books and records debt", async () => {
     bills: { total: 100, totalWithTax: 100 },
     items: [{ id: String(dal._id), name: "Dal", quantity: 1, pricePerQuantity: 100, price: 100 }],
     table: String(t2._id),
-    idempotencyKey: "must-be-ignored",
+    idempotencyKey: "menu-order-key",
   });
   assert.equal(r.status, 201);
-  assert.equal(r.body.data.idempotencyKey, null);
+  assert.equal(r.body.data.idempotencyKey, "order:menu-order-key");
   assert.equal((await models.Table.findById(t2._id).lean()).status, "Booked");
   const ledger = await models.CustomerLedger.findOne({ customerPhone: "9999999999" }).lean();
   assert.equal(ledger.balanceDue, 100);

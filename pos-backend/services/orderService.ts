@@ -6,6 +6,7 @@ import * as consumableRepo from "../repositories/consumableRepo";
 import * as ledgerRepo from "../repositories/ledgerRepo";
 import * as earningRepo from "../repositories/earningRepo";
 import { getZonedStartOfDayUtc } from "../controllers/earningController";
+import { debtOf, isOpen } from "./orderMoney";
 
 // ── Consumable sync helper ────────────────────────────────────────────────────
 const CIGARETTE_KEYWORDS = ["gold flake", "classic", "bristol", "four square", "wills", "navy cut", "cigarette"];
@@ -58,10 +59,29 @@ export const syncConsumablesFromOrder = async (order: Record<string, unknown>) =
   }
 };
 
-// Order types whose unpaid balance is tracked as customer debt on the ledger.
-// Delivery is excluded — cash is collected by the driver at the door.
-export const isLedgerOrderType = (orderType: string | undefined) =>
-  (orderType ?? "dine-in") === "dine-in" || orderType === "takeaway";
+/** Brings the customer's dues in line with this order. */
+export async function syncOrderDebt(order: Record<string, any>): Promise<void> {
+  const phone = order.customerDetails?.phone as string | undefined;
+  if (!phone) return;
+  await ledgerRepo.setOrderDebt({
+    orderId: String(order._id),
+    phone,
+    name: order.customerDetails?.name as string,
+    amount: debtOf(order),
+    orderDate: order.orderDate ?? new Date(),
+  });
+}
+
+/** Books the table for this order unless another open order holds it. The caller holds the table lock. */
+export async function bookTable(table: Record<string, unknown>, order: Record<string, unknown>): Promise<void> {
+  if (table.isVirtual || !isOpen(order)) return;
+  const orderId = String(order._id);
+  if (table.currentOrder && String(table.currentOrder) !== orderId) {
+    const holder = await orderRepo.findById(String(table.currentOrder), false);
+    if (holder && isOpen(holder)) return;
+  }
+  await tableRepo.update(String(table._id), { status: "Booked", currentOrderId: orderId });
+}
 
 // Creates an order and runs everything that goes with a new order.
 export async function createOrderWithEffects(
@@ -72,8 +92,6 @@ export async function createOrderWithEffects(
   const tableId = orderData.table;
   const balanceDueOnOrder = Math.max(0, orderData.bills.totalWithTax - amountPaid);
 
-  const isVirtualTable = Boolean((table as Record<string, unknown>).isVirtual);
-
   const newOrder = await orderRepo.create({
     customerDetails: orderData.customerDetails,
     orderStatus: orderData.orderStatus ?? "Pending",
@@ -83,7 +101,7 @@ export async function createOrderWithEffects(
     tableId,
     paymentMethod: orderData.paymentMethod,
     paymentData: orderData.paymentData,
-    paymentStatus: orderData.paymentStatus ?? "Pending",
+    paymentStatus: balanceDueOnOrder > 0.01 ? "Pending" : "Paid",
     amountPaid,
     balanceDueOnOrder,
     orderType: orderData.orderType,
@@ -91,10 +109,7 @@ export async function createOrderWithEffects(
     idempotencyKey: orderData.idempotencyKey,
   }) as Record<string, unknown>;
 
-  // Mark physical tables as Booked
-  if (!isVirtualTable) {
-    await tableRepo.update(tableId, { status: "Booked", currentOrderId: newOrder._id as string });
-  }
+  await bookTable(table, newOrder);
 
   // Daily earnings
   if (amountPaid > 0) {
@@ -106,33 +121,10 @@ export async function createOrderWithEffects(
     } catch (e) { console.error("Earnings error on addOrder:", e); }
   }
 
-  // Ledger: any newly-created dine-in or takeaway order with an outstanding
-  // balance is owed immediately — Pending included, not just Completed —
-  // so the customer's balance reflects the order as soon as it exists.
-  // Delivery is excluded — cash is collected by the driver at the door.
-  if (
-    balanceDueOnOrder > 0 &&
-    isLedgerOrderType(newOrder.orderType as string)
-  ) {
-    try {
-      const phone = (newOrder.customerDetails as Record<string, unknown>)?.phone as string;
-      const name  = (newOrder.customerDetails as Record<string, unknown>)?.name  as string;
-      if (phone) {
-        await ledgerRepo.upsertWithTransaction({
-          customerPhone: phone,
-          customerName: name,
-          balanceDelta: balanceDueOnOrder,
-          transaction: {
-            orderId: String(newOrder._id),
-            transactionType: "full_payment_due",
-            amount: balanceDueOnOrder,
-            timestamp: new Date((newOrder.orderDate as Date | string | undefined) ?? new Date()).toISOString(),
-            notes: `Order #${newOrder._id} added — ₹${balanceDueOnOrder.toFixed(2)} outstanding`,
-          },
-        });
-      }
-    } catch (e) { console.error("Ledger error on addOrder:", e); }
-  }
+  // Ledger: the unpaid balance of a dine-in or takeaway order is owed from creation.
+  try {
+    await syncOrderDebt(newOrder);
+  } catch (e) { console.error("Ledger error on addOrder:", e); }
 
   // Increment dish order counts
   try {
@@ -140,8 +132,8 @@ export async function createOrderWithEffects(
     if (items.length > 0) await dishRepo.incrementOrderCounts(items);
   } catch (e) { console.error("Failed to increment dish order counts:", e); }
 
-  // Auto-sync consumables (fire-and-forget)
-  syncConsumablesFromOrder(newOrder);
+  // Awaited (it never throws): an edit right after would otherwise count these twice.
+  await syncConsumablesFromOrder(newOrder);
 
   return newOrder;
 }
@@ -155,5 +147,8 @@ export async function recordAppendedRound(
   try {
     await dishRepo.incrementOrderCounts(items);
   } catch (e) { console.error("Failed to increment dish order counts:", e); }
+  try {
+    await syncOrderDebt(order);
+  } catch (e) { console.error("Ledger error on appended round:", e); }
   await syncConsumablesFromOrder({ ...order, items });
 }

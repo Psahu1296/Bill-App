@@ -6,8 +6,10 @@ import * as tableRepo from "../repositories/tableRepo";
 import * as dishRepo from "../repositories/dishRepo";
 import * as userRepo from "../repositories/userRepo";
 import * as kitchenTokenRepo from "../repositories/kitchenTokenRepo";
-import { createOrderWithEffects, recordAppendedRound } from "../services/orderService";
+import { bookTable, createOrderWithEffects, recordAppendedRound } from "../services/orderService";
+import { totalOf, WALK_IN_PHONE } from "../services/orderMoney";
 import { buildRound, istDayKey, RoundDish, RoundError, RoundLineInput } from "../services/roundRules";
+import { lockOrder, lockTable } from "../utils/orderLocks";
 import { runExclusive } from "../utils/runExclusive";
 import { notifEmitter } from "../utils/notificationEmitter";
 import { CustomRequest as Request } from "../types";
@@ -17,12 +19,8 @@ const CLIENT_KEY_MAX = 100;
 const NOTE_MAX = 200;
 const STATUSES = ["queued", "done"];
 // Same walk-in default as NewOrderModal; another name with this phone would create a customer profile.
-const WALK_IN = { name: "Driver", phone: "0000000000", guests: 1 };
-
-type Order = Record<string, unknown>;
-
-const totalOf = (order: Order | null) =>
-  ((order?.bills as Record<string, unknown> | undefined)?.totalWithTax as number) ?? 0;
+const WALK_IN = { name: "Driver", phone: WALK_IN_PHONE, guests: 1 };
+const WAITING_WINDOW_MS = 12 * 60 * 60 * 1000;
 
 const notify = (orderId: string, tokenNo: number | undefined, tableNo: number | null) =>
   notifEmitter.emit("admin", { type: "kitchen_token", orderId, tokenNo, tableNo });
@@ -41,7 +39,7 @@ const placeRound = async (req: Request, res: Response, next: NextFunction) => {
     if (stored) {
       const storedOrder = await orderRepo.findById(stored.orderId);
       return res.status(200).json({ success: true, data: {
-        token: stored, orderId: stored.orderId, orderTotal: totalOf(storedOrder), round: stored.round,
+        token: stored, orderId: stored.orderId, orderTotal: totalOf(storedOrder ?? {}), round: stored.round,
       } });
     }
 
@@ -62,10 +60,16 @@ const placeRound = async (req: Request, res: Response, next: NextFunction) => {
 
     const isVirtual = Boolean(table.isVirtual);
 
-    if (!order) {
+    if (order) {
+      await bookTable(table, order); // the server may have stopped before booking
+    } else {
       if (!isVirtual && table.currentOrder) {
-        order = await orderRepo.appendRound(String(table.currentOrder), round.items, round.total, clientKey);
-        if (order) await recordAppendedRound(order, round.items);
+        const currentId = String(table.currentOrder);
+        order = await lockOrder(currentId, async () => {
+          const appended = await orderRepo.appendRound(currentId, round.items, round.total, clientKey);
+          if (appended) await recordAppendedRound(appended, round.items);
+          return appended;
+        });
       }
       if (!order) {
         order = await createOrderWithEffects({
@@ -112,8 +116,19 @@ const placeRound = async (req: Request, res: Response, next: NextFunction) => {
 };
 
 // One round at a time per table: otherwise a double send, or two first rounds for a free table, opens two bills.
-const createKitchenToken = (req: Request, res: Response, next: NextFunction) =>
-  runExclusive(String(req.body?.tableId), () => placeRound(req, res, next));
+// Parcels don't share a bill, so they only wait for their own retries.
+const createKitchenToken = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { tableId, clientKey } = req.body ?? {};
+    const table = await tableRepo.findById(String(tableId));
+    const task = () => placeRound(req, res, next);
+    await (table && !table.isVirtual
+      ? lockTable(String(table._id), task)
+      : runExclusive(`round:${clientKey}`, task));
+  } catch (error) {
+    next(error);
+  }
+};
 
 const getKitchenTokens = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -121,7 +136,9 @@ const getKitchenTokens = async (req: Request, res: Response, next: NextFunction)
     if (date !== undefined && (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date))) {
       return next(createHttpError(400, "Date must be YYYY-MM-DD!"));
     }
-    const tokens = await kitchenTokenRepo.findByDay(date ?? istDayKey(new Date()));
+    const tokens = date
+      ? await kitchenTokenRepo.findByDay(date)
+      : await kitchenTokenRepo.findCurrent(istDayKey(new Date()), new Date(Date.now() - WAITING_WINDOW_MS));
     res.status(200).json({ success: true, data: tokens });
   } catch (error) {
     next(error);

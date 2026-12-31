@@ -6,6 +6,7 @@ import * as OrderRepo from "../repositories/orderRepo";
 import * as SettingsRepo from "../repositories/settingsRepo";
 import * as TableRepo from "../repositories/tableRepo";
 import { notifEmitter } from "../utils/notificationEmitter";
+import { lockOrder } from "../utils/orderLocks";
 import { isValidIndianPhone, normalizePhone } from "../utils/normalizePhone";
 
 // ── GET /api/customer/dishes ─────────────────────────────────────────────────
@@ -122,16 +123,21 @@ export async function addItemsToOrder(req: Request, res: Response, next: NextFun
       return next(createHttpError(400, "updatedBills is required"));
     }
 
-    const existing = await OrderRepo.findById(orderId, false) as Record<string, unknown> | null;
-    if (!existing) return next(createHttpError(404, "Order not found"));
+    const result = await lockOrder(orderId, async () => {
+      const existing = await OrderRepo.findById(orderId, false) as Record<string, unknown> | null;
+      if (!existing) return { error: createHttpError(404, "Order not found") };
 
-    const status = existing.orderStatus as string;
-    if (status === "Completed" || status === "Cancelled") {
-      return next(createHttpError(400, "Cannot add items to a completed or cancelled order"));
-    }
+      const status = existing.orderStatus as string;
+      if (status === "Completed" || status === "Cancelled") {
+        return { error: createHttpError(400, "Cannot add items to a completed or cancelled order") };
+      }
 
-    const updated = await OrderRepo.appendItems(orderId, newItems, updatedBills);
-    if (!updated) return next(createHttpError(500, "Failed to update order"));
+      const updated = await OrderRepo.appendItems(orderId, newItems, updatedBills);
+      if (!updated) return { error: createHttpError(500, "Failed to update order") };
+      return { existing, updated };
+    });
+    if ("error" in result) return next(result.error);
+    const { existing, updated } = result;
 
     const allItems = (updated.items as Array<Record<string, unknown>>);
     const maxBatch = allItems.reduce((max, item) => Math.max(max, Number(item.batch) || 1), 1);
