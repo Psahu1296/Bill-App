@@ -72,11 +72,10 @@ export async function updateProfile(
   return toApi(doc);
 }
 
-export async function searchProfiles(query: string): Promise<CustomerProfileData[]> {
-  const filter = query ? { name: { $regex: query, $options: "i" } } : {};
+export async function searchProfiles(filter: object, limit: number): Promise<CustomerProfileData[]> {
   const docs = await CustomerProfile.find(filter)
     .sort({ lastOrderedAt: -1, totalOrders: -1 })
-    .limit(20)
+    .limit(limit)
     .lean();
   return (docs.map(toApi).filter(Boolean) as CustomerProfileData[]);
 }

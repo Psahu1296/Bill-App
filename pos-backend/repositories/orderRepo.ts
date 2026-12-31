@@ -1,3 +1,4 @@
+import { contains } from "../utils/searchText";
 import mongoose from "mongoose";
 import { Order } from "../models";
 
@@ -93,10 +94,9 @@ export async function findAll(filters: OrderFilters = {}) {
   }
   if (filters.search) {
     const s = filters.search.trim();
-    const text = s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); // "(" is a letter to search for, not a pattern
     const orClauses: Record<string, unknown>[] = [
-      { "customerDetails.name": { $regex: text, $options: "i" } },
-      { "customerDetails.phone": { $regex: text, $options: "i" } },
+      { "customerDetails.name": contains(s) },
+      { "customerDetails.phone": contains(s) },
     ];
     if (/^[0-9a-fA-F]{24}$/.test(s)) {
       orClauses.push({ _id: new mongoose.Types.ObjectId(s) });

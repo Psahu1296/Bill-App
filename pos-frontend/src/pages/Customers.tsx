@@ -11,7 +11,6 @@ import { rupees } from "../utils/money";
 import type { CustomerProfile } from "../types";
 
 const DEBOUNCE_MS = 250;
-const ALL_DIGITS = /^\d+$/;
 
 const FILTERS = [
   { id: "all", label: "All", match: () => true },
@@ -28,7 +27,7 @@ const Customers: React.FC = () => {
 
   const { data, isLoading } = useQuery({
     queryKey: [QK.customerProfiles, term],
-    queryFn: () => searchCustomerProfiles(ALL_DIGITS.test(term) ? { phone: term } : { name: term }),
+    queryFn: () => searchCustomerProfiles({ name: term }),
     placeholderData: (prev) => prev,
     // Ledgers are created server-side by many flows (orders, past orders, payments)
     // that don't invalidate this key — always refetch on mount so totals stay current.
@@ -40,7 +39,7 @@ const Customers: React.FC = () => {
   const match = FILTERS.find((f) => f.id === filter)!.match;
   const rows = customers.filter(match).sort((a, b) => b.balanceDue - a.balanceDue);
 
-  // Server computes totals over all ledgers; the list itself is capped. A phone lookup sends none.
+  // Server computes totals over all ledgers; the list itself is capped.
   const summary: { totalOutstanding: number; withDues: number } | undefined = data?.data?.summary;
 
   return (

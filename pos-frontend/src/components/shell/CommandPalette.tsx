@@ -37,10 +37,9 @@ const CommandPalette: React.FC<Props> = ({ open, onOpenChange, role }) => {
 
   const { data: tablesRes } = useQuery({ queryKey: [QK.tables], queryFn: getTables, enabled: open });
   const tables: Table[] = tablesRes?.data?.data ?? [];
-  const isPhone = /^\d+$/.test(term);
   const { data: customersRes } = useQuery({
     queryKey: [QK.customerSearch, term],
-    queryFn: () => searchCustomerProfiles(isPhone ? { phone: term } : { name: term }),
+    queryFn: () => searchCustomerProfiles({ name: term }),
     enabled: open && term.length >= 2,
   });
   const customers: CustomerProfile[] = term.length >= 2 ? (customersRes?.data?.data ?? []).slice(0, MAX_CUSTOMERS) : [];

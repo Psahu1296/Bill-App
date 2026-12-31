@@ -2,8 +2,11 @@ import { Request, Response, NextFunction } from "express";
 import * as ProfileRepo from "../repositories/customerProfileRepo";
 import { CustomerLedger } from "../models";
 import { normalizePhone } from "../utils/normalizePhone";
+import { contains } from "../utils/searchText";
 
-// GET /api/profiles/search?name=... — PROTECTED POS
+const LIST_LIMIT = 100;
+
+// GET /api/profiles/search?name=... — PROTECTED POS. All digits: matches part of a phone number instead.
 // Also accepts ?phone=<10-digit> for exact-match phone lookup (returns at most 1 result).
 // Returns a merged list of customer_profiles + customer_ledger so that
 // ledger-only customers (older records without a profile) are never lost.
@@ -38,25 +41,38 @@ export async function searchCustomerProfiles(req: Request, res: Response, next: 
       return res.json({ success: true, data: [] });
     }
 
-    const nameFilter = name ? { $regex: name, $options: "i" } : undefined;
+    const matching = (nameField: string, phoneField: string) =>
+      !name ? {} : { [/^\d+$/.test(name) ? phoneField : nameField]: contains(name) };
+    const ledgerFilter = matching("customerName", "customerPhone");
+    const ledgerFields = { customerPhone: 1, customerName: 1, balanceDue: 1, lastActivity: 1 };
+    type LedgerRow = { customerPhone: string; customerName: string; balanceDue?: number; lastActivity?: Date };
 
-    const ledgerFilter = nameFilter ? { customerName: nameFilter } : {};
-
-    const [profiles, ledgerDocs, duesAgg] = await Promise.all([
-      ProfileRepo.searchProfiles(name),
-      CustomerLedger.find(
-        ledgerFilter,
-        { customerPhone: 1, customerName: 1, balanceDue: 1, lastActivity: 1 }
-      )
-        .sort({ lastActivity: -1 })
-        .limit(100)
-        .lean() as unknown as { customerPhone: string; customerName: string; balanceDue?: number; lastActivity?: Date }[],
-      // Totals over ALL matching ledgers — the list above is capped at 100.
+    const [recentProfiles, topLedgers, duesAgg] = await Promise.all([
+      ProfileRepo.searchProfiles(matching("name", "phone"), LIST_LIMIT),
+      // Those who owe the most come first, so the limit never hides a due.
+      CustomerLedger.find(ledgerFilter, ledgerFields)
+        .sort({ balanceDue: -1, lastActivity: -1 })
+        .limit(LIST_LIMIT)
+        .lean() as unknown as LedgerRow[],
+      // Totals over ALL matching ledgers, not only the listed ones.
       CustomerLedger.aggregate([
         { $match: { ...ledgerFilter, balanceDue: { $gt: 0 } } },
         { $group: { _id: null, count: { $sum: 1 }, totalAmount: { $sum: "$balanceDue" } } },
       ]),
     ]);
+
+    // Each list may miss the other half of a customer in the other one.
+    const profilePhones = new Set(recentProfiles.map((p) => p.phone));
+    const ledgerPhones = new Set(topLedgers.map((l) => l.customerPhone));
+    const [otherProfiles, otherLedgers] = await Promise.all([
+      ProfileRepo.searchProfiles({ phone: { $in: [...ledgerPhones].filter((p) => !profilePhones.has(p)) } }, LIST_LIMIT),
+      CustomerLedger.find(
+        { customerPhone: { $in: [...profilePhones].filter((p) => !ledgerPhones.has(p)) } },
+        ledgerFields,
+      ).lean() as unknown as LedgerRow[],
+    ]);
+    const profiles = [...recentProfiles, ...otherProfiles];
+    const ledgerDocs = [...topLedgers, ...otherLedgers];
 
     // Merge: phone is the dedup key.
     // Profiles are source of truth; ledger fills in balance and adds ledger-only entries.
