@@ -1,8 +1,13 @@
 import React, { useEffect } from "react";
 import { motion } from "framer-motion";
+import { FaArrowLeft } from "react-icons/fa";
 
 interface PageProps {
   title: string;
+  /** Shows a back arrow before the title. */
+  onBack?: () => void;
+  /** A line under the title, for what the title does not say. */
+  subtitle?: React.ReactNode;
   /** Buttons at the right of the title. */
   actions?: React.ReactNode;
   /** Filters or numbers directly under the title. */
@@ -11,7 +16,7 @@ interface PageProps {
 }
 
 /** The frame of every screen: one title row, then the content. Also sets the browser tab's title. */
-export function Page({ title, actions, toolbar, children }: PageProps) {
+export function Page({ title, onBack, subtitle, actions, toolbar, children }: PageProps) {
   useEffect(() => { document.title = `Dhaba POS | ${title}`; }, [title]);
   return (
     <motion.div
@@ -21,7 +26,13 @@ export function Page({ title, actions, toolbar, children }: PageProps) {
       className="mx-auto w-full max-w-[1500px] space-y-4 px-4 py-4 sm:px-6"
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <h1 className="mr-auto font-display text-2xl font-extrabold tracking-tight text-dhaba-text">{title}</h1>
+        <div className="mr-auto flex min-w-0 items-center gap-2">
+          {onBack && <button type="button" onClick={onBack} aria-label="Back" className="icon-btn"><FaArrowLeft /></button>}
+          <div className="min-w-0">
+            <h1 className="truncate font-display text-2xl font-extrabold tracking-tight text-dhaba-text">{title}</h1>
+            {subtitle && <div className="flex flex-wrap items-center gap-2 text-sm text-dhaba-muted">{subtitle}</div>}
+          </div>
+        </div>
         {actions}
       </div>
       {toolbar}

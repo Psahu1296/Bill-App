@@ -3,8 +3,8 @@ import { FaWallet } from 'react-icons/fa';
 
 const LedgerBadge: React.FC = () => {
   return (
-    <span className="flex items-center gap-1 text-xs font-black px-1.5 py-0.5 rounded uppercase tracking-wider border bg-orange-500/10 text-orange-400 border-orange-500/20 flex-shrink-0">
-      <FaWallet className="text-xs" /> Ledger
+    <span className="flex shrink-0 items-center gap-1 rounded-full bg-dhaba-orange/15 px-2 py-0.5 text-xs font-bold text-dhaba-orange">
+      <FaWallet /> Ledger
     </span>
   );
 };

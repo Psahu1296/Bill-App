@@ -13,6 +13,11 @@ const DAY = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", t
 const DATE_KEY = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE });
 const CLOCK = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: ZONE });
 
+const FULL_DATE = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: ZONE });
+
+/** "5 Mar 2026", or a dash when there is no date. */
+export const dateLabel = (iso: string | null | undefined) => (iso ? FULL_DATE.format(new Date(iso)) : "–");
+
 export const balanceOf = (order: Pick<Order, "bills" | "amountPaid">) =>
   Math.max(0, order.bills.totalWithTax - (order.amountPaid || 0));
 
