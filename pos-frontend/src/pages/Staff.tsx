@@ -9,8 +9,9 @@ import {
 import type { StaffMember } from "../types";
 import { getErrorMessage, getTodayISO } from "../utils";
 import { useFormState } from "../hooks";
+import { useAppSelector } from "../redux/hooks";
 import {
-  StaffSummaryCards, StaffList, AddStaffModal, StaffPaymentModal,
+  StaffSummaryCards, StaffList, AddStaffModal, StaffPaymentModal, AccountsPanel,
 } from "../components/staff";
 import type { StaffFormValues, PayFormValues } from "../components/staff";
 import { ROLES, ROLE_CONFIG } from "../components/staff/constants";
@@ -21,6 +22,7 @@ const getInitialPayForm = (): PayFormValues => ({ amount: "", type: "daily", not
 const Staff: React.FC = () => {
   useEffect(() => { document.title = "Dhaba POS | Staff"; }, []);
 
+  const userRole = useAppSelector(state => state.user.role);
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -232,6 +234,8 @@ const Staff: React.FC = () => {
           onAddPayment={handleOpenPayment}
           onDeletePayment={handleDeletePayment}
         />
+
+        {userRole === "Admin" && <AccountsPanel />}
       </div>
 
       <AddStaffModal

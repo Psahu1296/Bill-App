@@ -82,6 +82,91 @@ test("only an admin can create an account", async () => {
   assert.equal(await call("POST", "/api/user/register", "Admin", body("a@test.local")), 201);
 });
 
+const send = async (method: string, path: string, cookie?: string, body?: unknown) => {
+  const res = await fetch(base + path, {
+    method,
+    headers: { "Content-Type": "application/json", ...(cookie && { Cookie: cookie }) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return { status: res.status, body: (await res.json()) as any, cookies: res.headers.getSetCookie() };
+};
+
+const idOf = async (name: string) => String((await User.findOne({ name }))._id);
+
+const cookieIssued = async (name: string, hoursAgo: number) => {
+  const iat = Math.floor(Date.now() / 1000) - hoursAgo * 3600;
+  return `accessToken=${jwt.sign({ _id: await idOf(name), iat }, "test")}`;
+};
+
+test("an old login is renewed, a fresh one is not", async () => {
+  const old = await send("GET", "/api/user", await cookieIssued("Waiter", 48));
+  assert.equal(old.status, 200);
+  assert.equal(old.cookies.length, 1);
+  assert.match(old.cookies[0], /^accessToken=[^;]+;.*Max-Age=1209600/);
+  assert.deepEqual((await send("GET", "/api/user", await cookieIssued("Waiter", 0))).cookies, []);
+});
+
+test("logout only clears the cookie, even for an old login", async () => {
+  const out = await send("POST", "/api/user/logout", await cookieIssued("Waiter", 48));
+  assert.equal(out.status, 200);
+  assert.equal(out.cookies.length, 1);
+  assert.match(out.cookies[0], /^accessToken=;.*Expires=Thu, 01 Jan 1970/);
+});
+
+test("accounts are for admins only", async () => {
+  const id = await idOf("Waiter");
+  for (const [method, path] of [["GET", "/api/user/accounts"], ["PUT", `/api/user/accounts/${id}/password`], ["DELETE", `/api/user/accounts/${id}`]]) {
+    assert.equal(await call(method, path, "Waiter"), 403);
+  }
+  const list = await send("GET", "/api/user/accounts", cookies.Admin);
+  assert.equal(list.status, 200);
+  assert.ok(list.body.data.length >= 2);
+  assert.ok(list.body.data.every((account: object) => !("password" in account)));
+});
+
+test("an admin cannot delete their own account or another admin", async () => {
+  const other = await User.create({ name: "Boss", email: "boss@test.local", password: "x", role: "Admin" });
+  assert.equal(await call("DELETE", `/api/user/accounts/${await idOf("Admin")}`, "Admin"), 400);
+  assert.equal(await call("DELETE", `/api/user/accounts/${other._id}`, "Admin"), 400);
+  assert.ok(await User.findById(other._id));
+});
+
+test("a changed password replaces the old one, and the account can be deleted", async () => {
+  const email = "cashier@test.local";
+  const created = await send("POST", "/api/user/register", cookies.Admin, { name: "Cashier", phone: "9999999999", email, password: "first-pass", role: "Cashier" });
+  assert.equal(created.status, 201);
+  const path = `/api/user/accounts/${created.body.data._id}`;
+
+  assert.equal((await send("PUT", `${path}/password`, cookies.Admin, { password: "short" })).status, 400);
+  assert.equal((await send("PUT", `${path}/password`, cookies.Admin, { password: "second-pass" })).status, 200);
+  assert.equal((await send("POST", "/api/user/login", undefined, { email, password: "first-pass" })).status, 401);
+  assert.equal((await send("POST", "/api/user/login", undefined, { email, password: "second-pass" })).status, 200);
+  assert.equal((await send("DELETE", path, cookies.Admin)).status, 200);
+  assert.equal(await User.findOne({ email }), null);
+});
+
+test("login refuses fields that are not text", async () => {
+  const res = await send("POST", "/api/user/login", undefined, { email: { $gt: "" }, password: "x" });
+  assert.equal(res.status, 400);
+});
+
+test("only an admin can change the online settings", async () => {
+  assert.equal(await call("PUT", "/api/online-config/flags", "Waiter"), 403);
+  assert.equal(await call("POST", "/api/online-config/delivery-areas", "Waiter"), 403);
+  assert.equal(await call("PUT", "/api/settings/online-orders", "Waiter"), 403);
+});
+
+test("a wrong confirmation password is refused without signing out", async () => {
+  const { Order } = await import("../models");
+  const order = await Order.create({ customerDetails: { name: "Ramu" }, bills: { total: 100 } });
+  const res = await send("DELETE", `/api/order/${order._id}`, cookies.Waiter, { password: "wrong" });
+  assert.equal(res.status, 403);
+  assert.ok(await Order.findById(order._id));
+  const reset = await send("POST", "/api/data/reset", cookies.Admin, { confirmPhrase: "RESET", password: "wrong" });
+  assert.equal(reset.status, 403);
+});
+
 test("a deleted user's login stops working", async () => {
   assert.equal(await call("GET", "/api/table", "Gone"), 401);
   assert.equal(await call("GET", "/api/table", "Waiter"), 200);

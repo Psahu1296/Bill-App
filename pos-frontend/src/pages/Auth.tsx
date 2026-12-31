@@ -1,12 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 const restaurant = "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?q=80&w=1200&auto=format&fit=crop";
 const logo = "/dhaba_logo.webp";
-import Register from "../components/auth/Register";
 import Login from "../components/auth/Login";
 
 const Auth: React.FC = () => {
   useEffect(() => { document.title = "Dhaba POS | Login"; }, []);
-  const [isRegister, setIsRegister] = useState(false);
 
   return (
     <div className="flex min-h-screen w-full bg-dhaba-bg">
@@ -44,27 +42,17 @@ const Auth: React.FC = () => {
           </div>
 
           <h2 className="font-display text-3xl text-center font-bold text-dhaba-text mb-2">
-            {isRegister ? "Create Account" : "Sign In"}
+            Sign In
           </h2>
           <p className="text-dhaba-muted text-center text-sm mb-8">
-            {isRegister ? "Register as a new employee" : "Enter your credentials to continue"}
+            Enter your credentials to continue
           </p>
 
           <div className="glass-card rounded-3xl p-8">
-            {isRegister ? <Register setIsRegister={setIsRegister} /> : <Login />}
+            <Login />
           </div>
 
-          <div className="flex justify-center mt-6">
-            <p className="text-sm text-dhaba-muted">
-              {isRegister ? "Already have an account? " : "Don't have an account? "}
-              <button
-                onClick={() => setIsRegister(!isRegister)}
-                className="text-dhaba-accent font-bold hover:underline"
-              >
-                {isRegister ? "Sign in" : "Sign up"}
-              </button>
-            </p>
-          </div>
+          <p className="text-sm text-dhaba-muted text-center mt-6">Ask the owner for an account.</p>
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getUserData } from "../https";
+import { onSignedOut } from "../https/axiosWrapper";
 import { removeUser, setUser } from "../redux/slices/userSlice";
 import { useAppDispatch } from "../redux/hooks";
 
@@ -20,6 +21,13 @@ const useLoadData = (): boolean => {
 
   useEffect(() => {
     let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const signOut = () => {
+      dispatch(removeUser());
+      navigateRef.current("/auth");
+    };
+    onSignedOut(signOut);
 
     const fetchUser = async () => {
       try {
@@ -33,13 +41,16 @@ const useLoadData = (): boolean => {
           role: string;
         };
         dispatch(setUser({ _id, name, email, phone, role }));
-      } catch {
+      } catch (error) {
         if (cancelled) return;
-        dispatch(removeUser());
-        navigateRef.current("/auth");
-      } finally {
-        if (!cancelled) setIsLoading(false);
+        // Only a 401 signs out. A server restart or a dropped network keeps the loader and retries.
+        if ((error as { response?: { status?: number } }).response?.status !== 401) {
+          retryTimer = setTimeout(fetchUser, 3000);
+          return;
+        }
+        signOut();
       }
+      setIsLoading(false);
     };
 
     fetchUser();
@@ -48,6 +59,7 @@ const useLoadData = (): boolean => {
     // double-fire and against stale async results after unmount).
     return () => {
       cancelled = true;
+      clearTimeout(retryTimer);
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch]);

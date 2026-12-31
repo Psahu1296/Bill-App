@@ -120,9 +120,9 @@ function Layout() {
         <Route
           path="/data-management"
           element={
-            <ProtectedRoutes>
+            <AdminRoute>
               <DataManagement />
-            </ProtectedRoutes>
+            </AdminRoute>
           }
         />
         <Route
@@ -144,17 +144,17 @@ function Layout() {
         <Route
           path="/server-status"
           element={
-            <ProtectedRoutes>
+            <AdminRoute>
               <ServerStatus />
-            </ProtectedRoutes>
+            </AdminRoute>
           }
         />
         <Route
           path="/online-config"
           element={
-            <ProtectedRoutes>
+            <AdminRoute>
               <OnlineConfig />
-            </ProtectedRoutes>
+            </AdminRoute>
           }
         />
         <Route
@@ -217,6 +217,15 @@ function ProtectedRoutes({ children }: { children: React.ReactNode }) {
     return <Navigate to="/auth" />;
   }
   return <>{children}</>;
+}
+
+function AdminRoute({ children }: { children: React.ReactNode }) {
+  const { role } = useSelector((state: RootState) => state.user);
+  return (
+    <ProtectedRoutes>
+      {role === "Admin" ? children : <Navigate to="/" />}
+    </ProtectedRoutes>
+  );
 }
 
 /** Mounts the SSE admin notification listener — only when authenticated */

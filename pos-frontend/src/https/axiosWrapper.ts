@@ -18,3 +18,13 @@ export const axiosWrapper = axios.create({
   headers: { ...defaultHeader },
   timeout: 15_000,
 });
+
+// A registered handler rather than a store import, which would be an import cycle.
+let signedOutHandler: (() => void) | undefined;
+export const onSignedOut = (handler: () => void) => { signedOutHandler = handler; };
+
+// 401 means only "not signed in". A wrong password on the login form is not that.
+axiosWrapper.interceptors.response.use(undefined, (error) => {
+  if (error.response?.status === 401 && error.config?.url !== "/api/user/login") signedOutHandler?.();
+  return Promise.reject(error);
+});

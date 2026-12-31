@@ -566,7 +566,7 @@ export const resetDb = async (req: Request, res: Response, next: NextFunction) =
     }
     const isMatch = await bcrypt.compare(password, (user as Record<string, unknown>).password as string);
     if (!isMatch) {
-      res.status(401).json({ success: false, message: "Incorrect password." });
+      res.status(403).json({ success: false, message: "Incorrect password." });
       return;
     }
 

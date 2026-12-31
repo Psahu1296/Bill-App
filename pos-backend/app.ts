@@ -152,7 +152,7 @@ const loginLimiter = rateLimit({
 
 const registerLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
-  max: 5,
+  max: 30, // only an admin gets past this route
   message: { success: false, message: "Too many registration attempts. Please try again later." },
   standardHeaders: true,
   legacyHeaders: false,

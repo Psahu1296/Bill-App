@@ -17,6 +17,13 @@ export const getUserData = () => axiosWrapper.get("/api/user");
 
 export const logout = () => axiosWrapper.post("/api/user/logout");
 
+export const getAccounts = () => axiosWrapper.get("/api/user/accounts");
+
+export const setAccountPassword = ({ id, password }: { id: string; password: string }) =>
+  axiosWrapper.put(`/api/user/accounts/${id}/password`, { password });
+
+export const deleteAccount = (id: string) => axiosWrapper.delete(`/api/user/accounts/${id}`);
+
 // Table Endpoints
 export const addTable = (data: { tableNo: string | number; seats: string | number }) =>
   axiosWrapper.post("/api/table/", data);

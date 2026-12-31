@@ -251,7 +251,7 @@ const deleteOrderById = async (req: Request, res: Response, next: NextFunction) 
     const currentUser = await userRepo.findById((req.user as Record<string, unknown>)._id as string) as Record<string, unknown> | null;
     if (!currentUser) return next(createHttpError(401, "User not found."));
     const isMatch = await bcrypt.compare(password, currentUser.password as string);
-    if (!isMatch) return next(createHttpError(401, "Incorrect password."));
+    if (!isMatch) return next(createHttpError(403, "Incorrect password."));
 
     await lockOrder(id, async () => {
       const order = await orderRepo.findById(id, false) as Record<string, unknown> | null;
