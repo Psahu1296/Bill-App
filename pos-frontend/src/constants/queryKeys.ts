@@ -27,7 +27,6 @@ export const QK = {
   kitchenTokens: "kitchen-tokens",
   onlineConfig: "online-config",
   orderLookup: "orderLookup",
-  orderSummary: "orderSummary",
   orders: "orders",
   popularDishes: "popularDishes",
   preOrders: "pre-orders",

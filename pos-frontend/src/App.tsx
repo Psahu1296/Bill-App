@@ -7,7 +7,7 @@ import {
   Navigate,
   useSearchParams,
 } from "react-router-dom";
-import { Home, Auth, Orders, Tables, EditOrder, Dashboard, OrderSummary, Consumables, Staff, DishesPage, Settings, Requests, Expenses, Customers, Inventory, AddPastOrderPage, QuickOrder, Tokens } from "./pages";
+import { Home, Auth, Orders, Tables, EditOrder, Dashboard, Consumables, Staff, DishesPage, Settings, Requests, Expenses, Customers, Inventory, AddPastOrderPage, QuickOrder, Tokens } from "./pages";
 import CustomerDetail from "./components/customers/CustomerDetail";
 import AppShell from "./components/shell/AppShell";
 import { ConfirmProvider } from "./components/ui";
@@ -19,7 +19,7 @@ import type { RootState } from "./redux/store";
 import { NotificationProvider } from "./context/NotificationContext";
 import { useAdminNotify } from "./hooks/useAdminNotify";
 import { ReminderProvider, useReminderContext } from "./context/ReminderContext";
-import { menuRoute } from "./utils/orderEdit";
+import { menuRoute, orderSummaryRoute } from "./utils/orderEdit";
 
 /** Every screen behind the sign-in, and who may open it. */
 const SCREENS: { path: string; element: React.ReactNode; adminOnly?: boolean }[] = [
@@ -28,7 +28,6 @@ const SCREENS: { path: string; element: React.ReactNode; adminOnly?: boolean }[]
   { path: "/tokens", element: <Tokens /> },
   { path: "/orders", element: <Orders /> },
   { path: "/orders/add-past", element: <AddPastOrderPage /> },
-  { path: "/order-summary", element: <OrderSummary /> },
   { path: "/tables", element: <Tables /> },
   { path: "/orders/:orderId/edit", element: <EditOrder /> },
   { path: "/customers", element: <Customers /> },
@@ -46,6 +45,7 @@ const SCREENS: { path: string; element: React.ReactNode; adminOnly?: boolean }[]
 /** Old addresses that may still be bookmarked. */
 const MOVED: Record<string, string | ((query: URLSearchParams) => string)> = {
   "/menu": menuRoute,
+  "/order-summary": orderSummaryRoute,
   "/ledger": "/customers",
   "/online-config": "/settings?tab=online",
   "/data-management": "/settings?tab=data",

@@ -30,7 +30,7 @@ if (!rootElement) throw new Error("Failed to find the root element");
 createRoot(rootElement).render(
   <StrictMode>
     <Provider store={store}>
-      <SnackbarProvider autoHideDuration={3000}>
+      <SnackbarProvider autoHideDuration={3000} anchorOrigin={{ vertical: "top", horizontal: "center" }} maxSnack={3} preventDuplicate>
         <QueryClientProvider client={queryClient}>
           <App />
         </QueryClientProvider>

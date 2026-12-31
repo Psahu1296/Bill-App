@@ -137,3 +137,9 @@ export function menuRoute(query: URLSearchParams) {
   const path = orderId ? `/orders/${encodeURIComponent(orderId)}/edit` : "/quick-order";
   return rest.size ? `${path}?${rest}` : path;
 }
+
+/** Where the old `/order-summary` address leads now. */
+export function orderSummaryRoute(query: URLSearchParams) {
+  const orderId = query.get("orderId");
+  return orderId ? `/orders?order=${encodeURIComponent(orderId)}` : "/orders";
+}

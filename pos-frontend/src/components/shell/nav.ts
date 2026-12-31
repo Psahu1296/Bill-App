@@ -18,7 +18,7 @@ export const NAV_GROUPS: NavItem[][] = [
   [
     { path: "/", label: "Home", icon: FaHome },
     { path: "/tables", label: "Tables", icon: MdTableBar },
-    { path: "/orders", label: "Orders", icon: FaListUl, also: ["/orders/add-past", "/order-summary"], keywords: "bills" },
+    { path: "/orders", label: "Orders", icon: FaListUl, also: ["/orders/add-past"], keywords: "bills" },
     { path: "/tokens", label: "Tokens", icon: FaTicketAlt, keywords: "kitchen cook" },
     { path: "/consumables", label: "Tea & Gutka", icon: FaCoffee, keywords: "cigarette chai consumables" },
   ],

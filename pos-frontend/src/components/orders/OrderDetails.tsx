@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaEdit, FaPrint, FaTrash } from "react-icons/fa";
+import { FaEdit, FaPrint, FaTrash, FaWhatsapp } from "react-icons/fa";
 import OnlinePaymentChips from "./OnlinePaymentChips";
 import OrderStatusSwitcher from "./OrderStatusSwitcher";
 import OrderItems from "./OrderItems";
@@ -14,6 +14,7 @@ import { useNotifications } from "../../context/NotificationContext";
 import { isOpenStatus } from "../../constants/orderStatus";
 import { balanceOf, clockLabel, hasRealTable, isPaid, isWalkIn, placeOf } from "../../utils/order";
 import { printBill } from "../../utils/printBill";
+import { shareOnWhatsApp } from "../../utils/shareOnWhatsApp";
 import type { Order, OrderStatus } from "../../types";
 
 interface OrderDetailsProps {
@@ -92,6 +93,8 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({ order, open, onClose }) => 
               actions={[
                 { label: "Edit details", icon: <FaEdit />, onSelect: () => setPopUp("edit") },
                 { label: "Print bill", icon: <FaPrint />, onSelect: print },
+                // A walk-in has no number to send to.
+                ...(walkIn ? [] : [{ label: "Send on WhatsApp", icon: <FaWhatsapp />, onSelect: () => shareOnWhatsApp(order) }]),
                 { label: "Delete order", icon: <FaTrash />, onSelect: () => setPopUp("delete"), danger: true },
               ]}
             />
