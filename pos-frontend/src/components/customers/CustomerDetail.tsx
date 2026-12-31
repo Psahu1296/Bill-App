@@ -84,7 +84,7 @@ const CustomerDetail: React.FC = () => {
       onBack={() => navigate(-1)}
       subtitle={subtitle}
       actions={
-        <>
+        <div className="flex items-center gap-2">
           {due > 0 && <Button variant="primary" onClick={() => setPopUp("pay")}>Settle {rupees(due)}</Button>}
           <RowMenu
             actions={[
@@ -95,7 +95,7 @@ const CustomerDetail: React.FC = () => {
               { label: "Excel", icon: <FaFileExcel />, onSelect: () => exportToExcel(exportPayload), disabled: noOrders },
             ]}
           />
-        </>
+        </div>
       }
       toolbar={
         <StatStrip stats={[

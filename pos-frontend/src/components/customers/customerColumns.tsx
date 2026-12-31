@@ -62,6 +62,7 @@ export const customerOrderColumns: Column<Order>[] = [
   {
     id: "date",
     header: "Date",
+    width: "minmax(88px,1fr)",
     sortBy: (o) => new Date(o.orderDate).getTime(),
     cell: (o) => dateLabel(o.orderDate),
   },
@@ -74,14 +75,14 @@ export const customerOrderColumns: Column<Order>[] = [
     width: "minmax(0,0.7fr)",
     cell: (o) => (o.orderStatus === "Cancelled" ? muted("–") : isPaid(o) ? muted("Paid") : owed(balanceOf(o))),
   },
-  { id: "status", header: "Status", align: "right", width: "110px", cell: (o) => <StatusPill status={o.orderStatus} /> },
+  { id: "status", header: "Status", align: "right", width: "96px", cell: (o) => <StatusPill status={o.orderStatus} /> },
 ];
 
 /** The entry types that raise what is owed; the rest lower it. */
 const RAISES_DUE = new Set(["full_payment_due", "balance_increased", "opening_balance"]);
 
 export const ledgerColumns: Column<LedgerTransaction>[] = [
-  { id: "date", header: "Date", width: "110px", cell: (t) => dateLabel(t.timestamp) },
+  { id: "date", header: "Date", width: "88px", cell: (t) => dateLabel(t.timestamp) },
   {
     id: "what",
     header: "What",
