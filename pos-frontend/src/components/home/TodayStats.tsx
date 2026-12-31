@@ -4,8 +4,9 @@ import { enqueueSnackbar } from "notistack";
 import { StatStrip } from "../ui";
 import { getAllExpenses, getDailyEarnings, getOrders } from "../../https";
 import { QK } from "../../constants/queryKeys";
+import { useOpenOrders } from "../../hooks/useOpenOrders";
 import { useToday } from "../../hooks/useToday";
-import { notCancelled, totalDue } from "../../utils/order";
+import { notCancelled, totalDue, withOpen } from "../../utils/order";
 import { rupees } from "../../utils/money";
 import type { Order } from "../../types";
 
@@ -20,6 +21,7 @@ function dayBefore(day: string) {
 const TodayStats: React.FC = () => {
   const todayStr = useToday();
   const yesterdayStr = dayBefore(todayStr);
+  const { orders: openOrders } = useOpenOrders();
 
   const { data: earningsRes, isError } = useQuery({
     queryKey: [QK.earnings],
@@ -60,7 +62,7 @@ const TodayStats: React.FC = () => {
 
   const todayOrders: Order[] = todayOrdersRes?.data?.data ?? [];
   const yesterdayOrders: Order[] = yesterdayOrdersRes?.data?.data ?? [];
-  const due = totalDue(todayOrders);
+  const due = totalDue(withOpen(todayOrders, openOrders));
 
   return (
     <StatStrip stats={[

@@ -28,6 +28,10 @@ const isCancelled = (order: Pick<Order, "orderStatus">) => order.orderStatus ===
 /** Orders that count in a day's figures. */
 export const notCancelled = <T extends Pick<Order, "orderStatus">>(orders: T[]) => orders.filter((o) => !isCancelled(o));
 
+/** A day's orders plus those still open from before midnight, each once. */
+export const withOpen = <T extends Pick<Order, "_id">>(dayOrders: T[], openOrders: T[]) =>
+  Array.from(new Map([...dayOrders, ...openOrders].map((o) => [o._id, o])).values());
+
 /** What customers still owe; nobody owes for a cancelled order. */
 export const totalDue = (orders: Pick<Order, "bills" | "amountPaid" | "orderStatus">[]) =>
   notCancelled(orders).reduce((sum, o) => sum + balanceOf(o), 0);

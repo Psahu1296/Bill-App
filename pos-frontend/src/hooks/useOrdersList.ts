@@ -5,6 +5,7 @@ import { getOrders } from "../https";
 import { QK } from "../constants/queryKeys";
 import { useToday } from "./useToday";
 import { useOpenOrders } from "./useOpenOrders";
+import { withOpen } from "../utils/order";
 import type { Order } from "../types";
 
 export const SEARCH_LIMIT = 100; // the server sends no more than this
@@ -52,11 +53,7 @@ export function useOrdersList() {
   const orders = useMemo<Order[]>(() => {
     if (isSearchMode) return (searchData?.data?.data as Order[]) ?? [];
     const dateFiltered: Order[] = resData?.data?.data ?? [];
-    if (!isToday) return dateFiltered;
-    // Merge date-filtered + active orders (dedup by _id)
-    const map = new Map<string, Order>();
-    [...dateFiltered, ...openOrders].forEach((o) => map.set(o._id, o));
-    return Array.from(map.values());
+    return isToday ? withOpen(dateFiltered, openOrders) : dateFiltered;
   }, [resData, openOrders, isToday, isSearchMode, searchData]);
 
   const clearSearch = () => {

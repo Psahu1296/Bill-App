@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agoLabel, balanceOf, itemsLabel, placeOf, sortOpen, notCancelled, totalDue } from "../src/utils/order";
+import { agoLabel, balanceOf, itemsLabel, placeOf, sortOpen, notCancelled, totalDue, withOpen } from "../src/utils/order";
 import { rupees } from "../src/utils/money";
 import { ORDER_STATUS, ORDER_TABS } from "../src/constants/orderStatus";
 import type { Order, OrderStatus } from "../src/types";
@@ -68,4 +68,11 @@ test("a cancelled order is not money due", () => {
     ({ orderStatus, amountPaid, bills: { total: 300, totalWithTax: 300 } }) as Parameters<typeof totalDue>[0][number];
   assert.equal(totalDue([order("Cancelled"), order("Cooking", 100), order("Completed", 300)]), 200);
   assert.equal(notCancelled([order("Cancelled"), order("Ready")]).length, 1);
+});
+
+test("after midnight, last night's open orders still count as due, and none twice", () => {
+  const order = (_id: string, total: number) => ({ _id, bills: bill(total), amountPaid: 0, orderStatus: "In Progress" as const });
+  const shown = withOpen([order("today", 50)], [order("today", 50), order("lastNight", 200)]);
+  assert.deepEqual(shown.map((o) => o._id), ["today", "lastNight"]);
+  assert.equal(totalDue(shown), 250);
 });

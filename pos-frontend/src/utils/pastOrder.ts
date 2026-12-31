@@ -45,6 +45,7 @@ export function pastOrderProblem(form: PastOrderForm): string | null {
     if (!name) return owed ? owedMessage : "Customer name is required";
     if (phone.length < 10) return owed ? owedMessage : "Valid phone number is required";
   }
+  if (!form.orderDate) return "Pick the order date";
   return form.lines.length === 0 ? "Add at least one item" : null;
 }
 

@@ -25,6 +25,7 @@ test("a half-filled customer is refused even when paid", () => {
   assert.equal(pastOrderProblem(form({ phone: "9876543210" })), "Customer name is required");
   assert.equal(pastOrderProblem(form({ name: "Ravi" })), "Valid phone number is required");
   assert.equal(pastOrderProblem(form({ lines: [] })), "Add at least one item");
+  assert.equal(pastOrderProblem(form({ orderDate: "" })), "Pick the order date");
 });
 
 test("the paid amount is booked as at most the total", () => {
