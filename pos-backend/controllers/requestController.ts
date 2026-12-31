@@ -240,7 +240,11 @@ export async function getCustomerPreOrders(
     if (!phone?.trim())
       return next(createHttpError(400, "phone is required"));
 
-    const data = await PreOrderRepo.findByPhone(phone.trim());
+    // Anyone can type any phone number: no name, address or notes here.
+    const data = (await PreOrderRepo.findByPhone(phone.trim())).map((p) => {
+      const { _id, scheduledFor, items, guestCount, orderType, status, estimatedTotal, depositAmount, depositPaid, createdAt } = p!;
+      return { _id, scheduledFor, items, guestCount, orderType, status, estimatedTotal, depositAmount, depositPaid, createdAt };
+    });
     res.json({ success: true, data });
   } catch (err) {
     next(err);

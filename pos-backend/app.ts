@@ -98,10 +98,8 @@ app.use(cors({
     if (origin === "null") return cb(null, true);
     // Explicitly configured origins (POS frontend, customer app)
     if (allowedOrigins.includes(origin)) return cb(null, true);
-    // Any Cloudflare quick-tunnel subdomain (URL changes on every restart)
-    if (origin.endsWith(".trycloudflare.com")) return cb(null, true);
-    // Named tunnel domain (root + any subdomain)
-    if (origin === "https://users.sahu-dhaba-pos.co.in" || origin.endsWith(".sahu-dhaba-pos.co.in") || origin === "https://sahudhaba.in" || origin === "https://app.sahudhaba.in" || origin === "https://api-prod.sahudhaba.in") return cb(null, true);
+    // Our own sites, each by its full name: anyone can get an address on a shared domain
+    if (origin === "https://users.sahu-dhaba-pos.co.in" || origin === "https://sahudhaba.in" || origin === "https://app.sahudhaba.in" || origin === "https://api-prod.sahudhaba.in") return cb(null, true);
     if(origin === "http://localhost:8080" || origin === "http://localhost:5173" || origin === "http://localhost:5174" || origin === "http://localhost:4175") return cb(null, true);
     // Allow native electron desktop app custom protocol
     if(origin === "app://-" || origin === "file://") return cb(null, true);

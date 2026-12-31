@@ -184,3 +184,56 @@ test("a deleted user's login stops working", async () => {
   assert.equal(await call("GET", "/api/table", "Gone"), 401);
   assert.equal(await call("GET", "/api/table", "Waiter"), 200);
 });
+
+test("only an admin can delete ledgers, expenses, dishes, staff and salary payments", async () => {
+  const id = String(new mongoose.Types.ObjectId());
+  for (const [method, path] of [
+    ["DELETE", "/api/ledger/9000000001"],
+    ["POST", "/api/ledger/9000000001/merge-into/9000000002"],
+    ["DELETE", `/api/expenses/${id}`],
+    ["DELETE", `/api/dishes/${id}`],
+    ["DELETE", `/api/staff/${id}`],
+    ["DELETE", `/api/staff/${id}/payments/${id}`],
+  ]) {
+    assert.equal(await call(method, path, "Waiter"), 403, path);
+    assert.equal(await call(method, path, "Admin"), 404, path); // allowed through; there is no such record
+  }
+});
+
+test("a phone number alone shows no name, address or notes of its pre-orders", async () => {
+  const { PreOrder } = await import("../models");
+  await PreOrder.create({
+    customerName: "Ramu", customerPhone: "9000000003", scheduledFor: new Date(), items: [{ name: "Thali", quantity: 2 }],
+    deliveryAddress: "12 Main Road", specialInstructions: "ring twice", adminNote: "pays late",
+  });
+  const res = await send("GET", "/api/requests/preorder/by-phone/9000000003");
+  assert.equal(res.body.data[0].items[0].name, "Thali");
+  assert.doesNotMatch(JSON.stringify(res.body), /Ramu|Main Road|ring twice|pays late|9000000003/);
+});
+
+test("someone not signed in cannot rename a customer", async () => {
+  const profile = { phone: "9000000004", name: "Sita", preferredArea: "Market" };
+  assert.equal((await send("POST", "/api/customer/profile", undefined, profile)).body.data.name, "Sita");
+  await send("POST", "/api/customer/profile", undefined, { ...profile, name: "Fake" });
+  const patched = await send("PATCH", "/api/customer/profile/9000000004", undefined, { name: "Fake", preferredArea: "Station" });
+  assert.equal(patched.body.data.name, "Sita");
+  assert.equal(patched.body.data.preferredArea, "Station");
+});
+
+test("the customer app is told whether online orders are on", async () => {
+  for (const isOnline of [false, true]) {
+    assert.equal((await send("PUT", "/api/settings/online-orders", cookies.Admin, { isOnline })).status, 200);
+    assert.equal((await send("GET", "/api/customer/pos-status")).body.data.isOnline, isOnline);
+  }
+});
+
+test("only our own sites may use a staff login", async () => {
+  const allowed = async (origin: string) =>
+    (await fetch(`${base}/health`, { headers: { Origin: origin } })).headers.get("access-control-allow-origin");
+  for (const ours of ["https://app.sahudhaba.in", "https://sahudhaba.in", "https://users.sahu-dhaba-pos.co.in", "http://localhost:4175"]) {
+    assert.equal(await allowed(ours), ours);
+  }
+  for (const other of ["https://evil.trycloudflare.com", "https://evil.sahu-dhaba-pos.co.in"]) {
+    assert.equal(await allowed(other), null);
+  }
+});

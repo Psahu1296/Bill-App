@@ -6,6 +6,7 @@ import StaffTable from "./StaffTable";
 import { useStaff } from "./useStaff";
 import { ROLES, roleLabel } from "./constants";
 import { inputClass, StatStrip, useConfirm } from "../ui";
+import { useAppSelector } from "../../redux/hooks";
 import { rupees } from "../../utils/money";
 import { getErrorMessage } from "../../utils";
 import type { StaffMember } from "../../types";
@@ -21,6 +22,7 @@ const paidToday = (staff: StaffMember[]) => {
 
 const TeamPanel: React.FC<{ adding: boolean; onAddClose: () => void }> = ({ adding, onAddClose }) => {
   const confirm = useConfirm();
+  const isAdmin = useAppSelector((state) => state.user.role) === "Admin";
   const { staff, isLoading, error, remove, toggle, removePayment } = useStaff();
   const [search, setSearch] = useState("");
   const [role, setRole] = useState(ALL);
@@ -64,10 +66,10 @@ const TeamPanel: React.FC<{ adding: boolean; onAddClose: () => void }> = ({ addi
           onToggle={toggle}
           onPay={(s) => setPayingId(s._id)}
           onEdit={setEditing}
-          onDelete={askDelete}
+          onDelete={isAdmin ? askDelete : undefined}
         />
       )}
-      {open && <StaffSheet staff={open} onClose={() => setOpenId(null)} onPay={() => setPayingId(open._id)} onDeletePayment={removePayment} />}
+      {open && <StaffSheet staff={open} onClose={() => setOpenId(null)} onPay={() => setPayingId(open._id)} onDeletePayment={isAdmin ? removePayment : undefined} />}
       {(adding || editing) && <AddStaffModal staff={editing} onClose={() => { setEditing(null); onAddClose(); }} />}
       {paying && <StaffPaymentModal staff={paying} onClose={() => setPayingId(null)} />}
     </>

@@ -41,14 +41,14 @@ export async function upsertProfile(data: {
     { phone: normalized },
     {
       $set: {
-        name: data.name.trim(),
         ...(data.preferred_area?.trim()
           ? { preferredArea: data.preferred_area.trim() }
           : {}),
         lastOrderedAt: new Date(),
       },
       $inc: { totalOrders: 1 },
-      $setOnInsert: { phone: normalized },
+      // The caller is not signed in, so a name already saved is not theirs to change.
+      $setOnInsert: { phone: normalized, name: data.name.trim() },
     },
     { upsert: true, new: true }
   ).lean();
@@ -57,11 +57,10 @@ export async function upsertProfile(data: {
 
 export async function updateProfile(
   phone: string,
-  updates: { name?: string; preferred_area?: string }
+  updates: { preferred_area?: string }
 ): Promise<CustomerProfileData | null> {
   const normalized = normalizePhone(phone);
   const patch: Record<string, unknown> = {};
-  if (updates.name !== undefined) patch.name = updates.name.trim();
   if (updates.preferred_area !== undefined) patch.preferredArea = updates.preferred_area.trim();
   if (!Object.keys(patch).length) return getProfile(normalized);
   const doc = await CustomerProfile.findOneAndUpdate(

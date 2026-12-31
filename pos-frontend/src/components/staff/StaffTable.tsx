@@ -14,7 +14,8 @@ interface StaffTableProps {
   onToggle: (id: string) => void;
   onPay: (staff: StaffMember) => void;
   onEdit: (staff: StaffMember) => void;
-  onDelete: (staff: StaffMember) => void;
+  /** Left out for those who may not delete. */
+  onDelete?: (staff: StaffMember) => void;
 }
 
 /** Controls inside a row must not also open it. */
@@ -39,7 +40,7 @@ const StaffTable: React.FC<StaffTableProps> = ({ rows, loading, selectedId, onSe
           label={`Actions for ${s.name}`}
           actions={[
             { label: "Edit", icon: <FaEdit />, onSelect: () => onEdit(s) },
-            { label: "Delete", icon: <FaTrash />, danger: true, onSelect: () => onDelete(s) },
+            ...(onDelete ? [{ label: "Delete", icon: <FaTrash />, danger: true, onSelect: () => onDelete(s) }] : []),
           ]}
         />
       ),

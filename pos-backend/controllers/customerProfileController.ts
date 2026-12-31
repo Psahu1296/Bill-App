@@ -162,7 +162,7 @@ export async function upsertCustomerProfile(req: Request, res: Response, next: N
   }
 }
 
-// PATCH /api/customer/profile/:phone — PUBLIC
+// PATCH /api/customer/profile/:phone — PUBLIC, so it cannot change the name
 export async function updateCustomerProfile(req: Request, res: Response, next: NextFunction) {
   try {
     const phone = normalizePhone(String(req.params["phone"] ?? ""));
@@ -171,13 +171,9 @@ export async function updateCustomerProfile(req: Request, res: Response, next: N
       return;
     }
 
-    const { name, preferredArea } = req.body as {
-      name?: string;
-      preferredArea?: string;
-    };
+    const { preferredArea } = req.body as { preferredArea?: string };
 
     const data = await ProfileRepo.updateProfile(phone, {
-      name,
       preferred_area: preferredArea,
     });
 

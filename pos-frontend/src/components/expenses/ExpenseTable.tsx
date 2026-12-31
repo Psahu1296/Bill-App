@@ -2,6 +2,7 @@ import React from "react";
 import { FaEdit, FaTrash } from "react-icons/fa";
 import { TYPE_COLORS, typeLabel } from "./constants";
 import { DataTable, RowMenu, useConfirm, type Column } from "../ui";
+import { useAppSelector } from "../../redux/hooks";
 import { rupees } from "../../utils/money";
 import { dateLabel } from "../../utils/order";
 import type { Expense } from "../../types";
@@ -15,6 +16,7 @@ interface ExpenseTableProps {
 
 const ExpenseTable: React.FC<ExpenseTableProps> = ({ rows, loading, onEdit, onDelete }) => {
   const confirm = useConfirm();
+  const isAdmin = useAppSelector((state) => state.user.role) === "Admin";
 
   const askDelete = async (expense: Expense) => {
     const yes = await confirm({ title: `Delete ${expense.name}, ${rupees(expense.amount)}?`, confirmLabel: "Delete expense", danger: true });
@@ -45,7 +47,7 @@ const ExpenseTable: React.FC<ExpenseTableProps> = ({ rows, loading, onEdit, onDe
           label={`Actions for ${e.name}`}
           actions={[
             { label: "Edit", icon: <FaEdit />, onSelect: () => onEdit(e) },
-            { label: "Delete", icon: <FaTrash />, danger: true, onSelect: () => askDelete(e) },
+            ...(isAdmin ? [{ label: "Delete", icon: <FaTrash />, danger: true, onSelect: () => askDelete(e) }] : []),
           ]}
         />
       ),

@@ -12,7 +12,8 @@ interface StaffSheetProps {
   staff: StaffMember;
   onClose: () => void;
   onPay: () => void;
-  onDeletePayment: (ids: { staffId: string; paymentId: string }) => void;
+  /** Left out for those who may not delete. */
+  onDeletePayment?: (ids: { staffId: string; paymentId: string }) => void;
 }
 
 /** One person's payment history. */
@@ -21,7 +22,7 @@ const StaffSheet: React.FC<StaffSheetProps> = ({ staff, onClose, onPay, onDelete
 
   const askDelete = async (payment: StaffPayment) => {
     const yes = await confirm({ title: `Delete ${rupees(payment.amount)} payment?`, confirmLabel: "Delete payment", danger: true });
-    if (yes) onDeletePayment({ staffId: staff._id, paymentId: payment._id });
+    if (yes) onDeletePayment?.({ staffId: staff._id, paymentId: payment._id });
   };
 
   return (
@@ -46,7 +47,7 @@ const StaffSheet: React.FC<StaffSheetProps> = ({ staff, onClose, onPay, onDelete
               <span className={`font-bold tabular-nums ${p.type === "deduction" ? "text-dhaba-danger-text" : "text-dhaba-success"}`}>
                 {rupees(p.type === "deduction" ? -p.amount : p.amount)}
               </span>
-              <button type="button" aria-label="Delete payment" onClick={() => askDelete(p)} className="icon-btn"><FaTrash /></button>
+              {onDeletePayment && <button type="button" aria-label="Delete payment" onClick={() => askDelete(p)} className="icon-btn"><FaTrash /></button>}
             </li>
           ))}
         </ul>

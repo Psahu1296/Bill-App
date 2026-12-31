@@ -88,6 +88,7 @@ test("deleting an order or a consumable takes its money out; deleting a customer
   await assertToday(585);
   assert.equal((await app.call("DELETE", `/api/consumables/${counterTea}`)).status, 200);
   await assertToday(540);
+  await app.models.User.updateOne({ name: "Waiter" }, { role: "Admin" }); // only an admin may delete a customer
   assert.equal((await app.call("DELETE", "/api/ledger/7777777777")).status, 200);
   assert.equal(await app.models.CustomerLedger.countDocuments({ customerPhone: "7777777777" }), 0);
   await assertToday(540);
@@ -141,7 +142,6 @@ test("an old batch sale counts what was paid, then the due when it is collected"
   assert.equal(await onDay("2026-02-10"), 60);
   assert.equal(await onDay("2026-02-12"), 40);
 
-  await app.models.User.updateOne({ name: "Waiter" }, { role: "Admin" });
   assert.equal((await app.call("DELETE", "/api/data/delete", { modules: ["ledger"] })).status, 200);
   assert.equal(await app.models.CustomerLedger.countDocuments(), 0);
   assert.equal(await onDay("2026-02-10"), 60);
