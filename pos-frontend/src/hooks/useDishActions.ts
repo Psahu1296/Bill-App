@@ -14,10 +14,10 @@ export type DishFlag = "isAvailable" | "isOnlineAvailable";
 interface Change {
   id: string;
   patch: Partial<Dish>;
-  /** Put back if the save fails, and sent back by Undo. */
+  /** Put back if the save fails. */
   previous: Partial<Dish>;
   /** Shown with an Undo button once saved. */
-  message?: string;
+  saved?: { message: string; undo: () => void };
 }
 
 interface DishesResponse {
@@ -43,14 +43,14 @@ export function useDishActions() {
       await queryClient.cancelQueries({ queryKey: [QK.dishes] });
       show(id, patch);
     },
-    onSuccess: (_, { id, patch, previous, message }) => {
-      if (!message) return;
-      enqueueSnackbar(message, {
+    onSuccess: (_, { saved }) => {
+      if (!saved) return;
+      enqueueSnackbar(saved.message, {
         variant: "success",
         action: (key) =>
           createElement(Button, {
             size: "sm",
-            onClick: () => { closeSnackbar(key); change.mutate({ id, patch: previous, previous: patch }); },
+            onClick: () => { closeSnackbar(key); saved.undo(); },
             children: "Undo",
           }),
       });
@@ -71,7 +71,13 @@ export function useDishActions() {
     onError: (error) => enqueueSnackbar(errorMessage(error, "Failed to delete dish."), { variant: "error" }),
   });
 
-  const savePrice = (dish: Dish, size: string, price: number) => {
+  /** Undo puts back this one size on the dish as it is then, so a later change to another size stays. */
+  const undoPrice = (id: string, size: string, price: number) => {
+    const dish = queryClient.getQueryData<DishesResponse>([QK.dishes])?.data.data.find((d) => d._id === id);
+    if (dish) savePrice(dish, size, price, false);
+  };
+
+  const savePrice = (dish: Dish, size: string, price: number, canUndo = true) => {
     const result = withPrice(dish.variants, size, price);
     if ("error" in result) {
       enqueueSnackbar(result.error, { variant: "error" });
@@ -82,7 +88,9 @@ export function useDishActions() {
       id: dish._id,
       patch: { variants: result.variants },
       previous: { variants: dish.variants },
-      message: `${dish.name}: ${rupees(old)} → ${rupees(price)}`,
+      saved: canUndo
+        ? { message: `${dish.name}: ${rupees(old)} → ${rupees(price)}`, undo: () => undoPrice(dish._id, size, old) }
+        : undefined,
     });
   };
 
