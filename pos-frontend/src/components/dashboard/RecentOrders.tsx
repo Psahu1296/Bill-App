@@ -15,13 +15,7 @@ const RecentOrders: React.FC = () => {
   const navigate = useNavigate();
   const { notifications, clearNotification } = useNotifications();
 
-  const handleRowClick = (order: Order) => {
-    if (order.orderStatus === "Completed") {
-      navigate(`/order-summary?orderId=${order._id}`);
-    } else {
-      navigate(`/menu?orderId=${order._id}`);
-    }
-  };
+  const handleRowClick = (order: Order) => navigate(`/orders?order=${order._id}`);
 
   const handlePrint = (e: React.MouseEvent, order: Order) => {
     e.stopPropagation();

@@ -4,9 +4,6 @@ import { MdTableRestaurant } from "react-icons/md";
 import { FiClock } from "react-icons/fi";
 import { getAvatarName } from "../../utils/index";
 import { useNavigate } from "react-router-dom";
-import { updateList } from "../../redux/slices/cartSlice";
-import { updateTable as tableStateUpdate, setCustomer } from "../../redux/slices/customerSlice";
-import { useAppDispatch } from "../../redux/hooks";
 import type { Order } from "../../types";
 
 interface OrderListProps {
@@ -24,25 +21,12 @@ const getTimeAgo = (dateStr?: string) => {
 };
 
 const OrderList: React.FC<OrderListProps> = ({ order }) => {
-  const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
   const isReady = order.orderStatus === "Ready";
   const balanceDue = Math.max(0, order.bills.totalWithTax - (order.amountPaid || 0));
 
-  const onOrderClick = () => {
-    if (order.orderStatus === "Completed") {
-      navigate(`/order-summary?orderId=${order._id}`);
-      return;
-    }
-    const { customerDetails, table, items } = order;
-    dispatch(setCustomer({ ...customerDetails } as { name: string; phone: string; guests: number }));
-    if (table) {
-      dispatch(tableStateUpdate({ table: { tableId: table._id, tableNo: table.tableNo } }));
-    }
-    dispatch(updateList([...items]));
-    navigate(`/menu?orderId=${order._id}`);
-  };
+  const onOrderClick = () => navigate(`/orders?order=${order._id}`);
 
   const shortId = order._id.slice(-4).toUpperCase();
   const timeAgo = getTimeAgo(order.orderDate);

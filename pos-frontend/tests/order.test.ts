@@ -1,0 +1,58 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { agoLabel, balanceOf, itemsLabel, placeOf } from "../src/utils/order";
+import { rupees } from "../src/utils/money";
+import { ORDER_STATUS, ORDER_TABS } from "../src/constants/orderStatus";
+import type { Order, OrderStatus } from "../src/types";
+
+const bill = (totalWithTax: number) => ({ total: totalWithTax, totalWithTax });
+const table = (tableNo: number) => ({ _id: "t", tableNo, seats: 4, status: "Booked" as const });
+
+test("balance is never below zero", () => {
+  assert.equal(balanceOf({ bills: bill(100), amountPaid: 40 }), 60);
+  assert.equal(balanceOf({ bills: bill(100), amountPaid: 150 }), 0);
+  assert.equal(balanceOf({ bills: bill(100), amountPaid: undefined as unknown as number }), 100);
+});
+
+test("place names the table, the parcel counter or delivery", () => {
+  assert.equal(placeOf({ table: table(4), orderType: "dine-in" }), "Table 4");
+  assert.equal(placeOf({ table: table(0), orderType: "takeaway" }), "Parcel");
+  assert.equal(placeOf({ table: null, orderType: "takeaway" }), "Parcel");
+  assert.equal(placeOf({ table: null, orderType: "delivery" }), "Delivery");
+});
+
+test("items merge across rounds but not across variants", () => {
+  assert.equal(
+    itemsLabel([
+      { name: "Roti", variantSize: "Regular", quantity: 1 },
+      { name: "Dal Fry", variantSize: "Half", quantity: 1 },
+      { name: "Roti", variantSize: "Default", quantity: 1 },
+      { name: "Dal Fry", variantSize: "Full", quantity: 2 },
+    ]),
+    "2 × Roti, 1 × Dal Fry (Half), 2 × Dal Fry (Full)",
+  );
+});
+
+test("age reads in minutes, then hours, then the day", () => {
+  const iso = "2026-12-31T06:30:00.000Z";
+  const after = (minutes: number) => agoLabel(iso, Date.parse(iso) + minutes * 60_000);
+  assert.equal(after(0.5), "now");
+  assert.equal(after(12), "12 min");
+  assert.equal(after(60), "1 h");
+  assert.equal(after(125), "2 h 5 min");
+  assert.equal(after(24 * 60), "31 Dec");
+});
+
+test("rupees keeps the sign and the decimals", () => {
+  assert.equal(rupees(1234.5), "₹1,234.5");
+  assert.equal(rupees(-20), "-₹20");
+  assert.equal(rupees(undefined), "₹0");
+});
+
+test("every status is in exactly one step tab, or cancelled", () => {
+  const steps = ORDER_TABS.filter((t) => ["new", "cooking", "ready", "done"].includes(t.id));
+  for (const status of Object.keys(ORDER_STATUS) as OrderStatus[]) {
+    const matches = steps.filter((t) => t.match(status)).length;
+    assert.equal(matches, status === "Cancelled" ? 0 : 1, status);
+  }
+});

@@ -7,15 +7,11 @@ import { FaMotorcycle, FaExternalLinkAlt, FaUtensils } from "react-icons/fa";
 import { MdLocationOn } from "react-icons/md";
 import { IoTimeOutline } from "react-icons/io5";
 import { getAvatarName, formatDateAndTime } from "../../utils/index";
-import { setCustomer, updateTable as tableStateUpdate } from "../../redux/slices/customerSlice";
-import { updateList } from "../../redux/slices/cartSlice";
-import { useAppDispatch } from "../../redux/hooks";
 import type { Order } from "../../types";
 import { QK } from "../../constants/queryKeys";
 
 // ── Compact delivery order row ────────────────────────────────────────────────
 const DeliveryRow: React.FC<{ order: Order }> = ({ order }) => {
-  const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
   const isPending    = order.orderStatus === "Pending";
@@ -28,13 +24,7 @@ const DeliveryRow: React.FC<{ order: Order }> = ({ order }) => {
     ? "bg-dhaba-success"
     : "bg-amber-400 animate-pulse";
 
-  const onClick = () => {
-    const { customerDetails, table, items } = order;
-    dispatch(setCustomer({ ...customerDetails } as { name: string; phone: string; guests: number }));
-    if (table) dispatch(tableStateUpdate({ table: { tableId: table._id, tableNo: table.tableNo } }));
-    dispatch(updateList([...items]));
-    navigate(`/menu?orderId=${order._id}`);
-  };
+  const onClick = () => navigate(`/orders?order=${order._id}`);
 
   const deliveryAddress = (order as unknown as Record<string, unknown>).deliveryAddress as string | undefined;
 
