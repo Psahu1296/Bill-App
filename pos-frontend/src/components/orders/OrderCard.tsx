@@ -233,6 +233,11 @@ const OrderCard: React.FC<OrderCardProps> = ({ order }) => {
                 <FaMotorcycle className="text-[9px]" /> Delivery
               </span>
             )}
+            {order.paymentData?.state === "UNCONFIRMED" && (
+              <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-lg bg-dhaba-danger/15 text-dhaba-danger">
+                Online payment not confirmed
+              </span>
+            )}
             {isHighlighted && (
               <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-lg bg-dhaba-accent text-dhaba-bg animate-bounce">
                 {notification?.type === "new_order" ? "🔔 New Order!" : "➕ Items Added!"}

@@ -5,8 +5,14 @@ import * as DishRepo from "../repositories/dishRepo";
 import * as OrderRepo from "../repositories/orderRepo";
 import * as SettingsRepo from "../repositories/settingsRepo";
 import * as TableRepo from "../repositories/tableRepo";
+import { billFor, deliveryFee, priceOnlineItems } from "../services/onlineOrder";
+import { MERCHANT_ID, recordOnlinePayment } from "../services/onlinePayment";
+import { settle } from "../services/orderMoney";
+import { PaymentState, phonePe } from "../services/phonePe";
+import { RoundError } from "../services/roundRules";
 import { notifEmitter } from "../utils/notificationEmitter";
 import { lockOrder } from "../utils/orderLocks";
+import { runExclusive } from "../utils/runExclusive";
 import { isValidIndianPhone, normalizePhone } from "../utils/normalizePhone";
 
 // ── GET /api/customer/dishes ─────────────────────────────────────────────────
@@ -33,71 +39,20 @@ export async function getPublicDishes(req: Request, res: Response, next: NextFun
 }
 
 // ── POST /api/customer/order ─────────────────────────────────────────────────
+const ORDER_TYPES = ["dine-in", "takeaway", "delivery"];
+const MAX_CUSTOMER_NAME = 80;
+
 export async function placeCustomerOrder(req: Request, res: Response, next: NextFunction) {
   try {
     if (!await SettingsRepo.isOnlineOrdersEnabled()) {
       return next(createHttpError(503, "Online ordering is currently unavailable. Please visit us in person."));
     }
 
-    const {
-      orderType = "dine-in",
-      tableNo,
-      customerDetails,
-      items,
-      bills,
-      deliveryAddress = "",
-      specialInstructions = "",
-      paymentMethod = "Cash",
-      paymentStatus = "Pending",
-      paymentData,
-      amountPaid = 0,
-      idempotencyKey,
-    } = req.body;
-
-    if (!customerDetails || !items || !bills) {
-      return next(createHttpError(400, "customerDetails, items, and bills are required"));
-    }
-    if (!Array.isArray(items) || items.length === 0) {
-      return next(createHttpError(400, "items must be a non-empty array"));
-    }
-
-    // Resolve tableNo → ObjectId
-    let tableId: string | null = null;
-    if (tableNo != null) {
-      const tableDoc = await TableRepo.findByTableNo(Number(tableNo));
-      tableId = tableDoc ? String((tableDoc as Record<string, unknown>)._id) : null;
-    }
-
-    const enrichedCustomerDetails = {
-      ...customerDetails,
-      ...(specialInstructions ? { specialInstructions } : {}),
-    };
-
-    const order = await OrderRepo.create({
-      customerDetails: enrichedCustomerDetails,
-      orderStatus: "Pending",
-      bills,
-      items,
-      tableId,
-      paymentMethod,
-      paymentStatus,
-      paymentData: paymentData ?? {},
-      amountPaid,
-      balanceDueOnOrder: bills.totalWithTax ?? 0,
-      orderType,
-      deliveryAddress,
-      idempotencyKey: idempotencyKey ?? undefined,
-    }) as Record<string, unknown>;
-
-    // Notify POS admin in real-time
-    notifEmitter.emit("admin", {
-      type: "new_order",
-      orderId: String(order._id),
-      orderType,
-      tableNo: tableNo ? Number(tableNo) : null,
-      customerName: customerDetails?.name,
-      totalAmount: (bills as Record<string, number>).total,
-    });
+    const key = typeof req.body.idempotencyKey === "string" && req.body.idempotencyKey
+      ? req.body.idempotencyKey as string
+      : undefined;
+    const place = () => saveCustomerOrder(req.body, key);
+    const order = await (key ? runExclusive(`online:${key}`, place) : place());
 
     res.status(201).json({
       success: true,
@@ -108,19 +63,149 @@ export async function placeCustomerOrder(req: Request, res: Response, next: Next
   }
 }
 
+/** Saves one online order. Prices and payment are ours to decide: the caller's figures are only a claim. */
+async function saveCustomerOrder(body: Request["body"], key: string | undefined): Promise<Record<string, unknown>> {
+  if (key) {
+    const existing = await OrderRepo.findByIdempotencyKey(key);
+    if (existing) return existing;
+  }
+
+  const {
+    orderType = "dine-in",
+    tableNo,
+    customerDetails,
+    items,
+    bills,
+    deliveryAddress = "",
+    specialInstructions = "",
+    paymentMethod = "Cash",
+    paymentStatus,
+    amountPaid,
+  } = body;
+
+  if (!customerDetails || !items || !bills) {
+    throw createHttpError(400, "customerDetails, items, and bills are required");
+  }
+  if (!Array.isArray(items) || items.length === 0) {
+    throw createHttpError(400, "items must be a non-empty array");
+  }
+  const name = typeof customerDetails.name === "string" ? customerDetails.name.trim() : "";
+  if (!name || name.length > MAX_CUSTOMER_NAME) {
+    throw createHttpError(400, `Enter a name of up to ${MAX_CUSTOMER_NAME} letters.`);
+  }
+  const phone = normalizePhone(String(customerDetails.phone ?? ""));
+  if (!isValidIndianPhone(phone)) throw createHttpError(400, "Enter a valid 10-digit phone number.");
+  if (!ORDER_TYPES.includes(orderType)) throw createHttpError(400, "Unknown order type");
+
+  // A payment made for an existing order stays with that order.
+  const paidFor = key?.startsWith("TXN_") ? MERCHANT_ID.exec(key)?.[2] : undefined;
+  if (paidFor && /^[a-f0-9]{24}$/i.test(paidFor)) {
+    throw createHttpError(400, "That payment belongs to another order.");
+  }
+
+  const claimsPayment = paymentStatus === "Paid" || Number(amountPaid) > 0;
+  const claimedKey = claimsPayment && key?.startsWith("TXN_") ? key : undefined;
+
+  let payment: PaymentState | undefined;
+  if (claimedKey && phonePe.isConfigured()) {
+    try {
+      payment = await phonePe.getStatus(claimedKey);
+    } catch (err) {
+      console.error(`[PhonePe] Could not check ${claimedKey}:`, err);
+    }
+  }
+  if (payment?.state === "FAILED") throw createHttpError(400, "The payment did not go through.");
+  const paid = payment?.state === "COMPLETED" && payment.amount > 0 ? payment : undefined;
+
+  let savedItems: object[];
+  let savedBills: { subtotal: number; total: number; totalWithTax: number };
+  let billWarning = "";
+  try {
+    const priced = await priceOnlineItems(items);
+    const fee = orderType === "delivery" ? await deliveryFee(String(deliveryAddress), priced.total) : 0;
+    savedItems = priced.items;
+    savedBills = billFor(priced.total, fee);
+  } catch (err) {
+    if (!(err instanceof RoundError)) throw err;
+    if (!claimedKey) throw createHttpError(400, err.message);
+    // It may be paid already, so it is saved as sent and flagged for the counter.
+    savedItems = items;
+    savedBills = {
+      subtotal: Number(bills.subtotal) || 0,
+      total: Number(bills.total) || 0,
+      totalWithTax: Number(bills.totalWithTax ?? bills.total) || 0,
+    };
+    billWarning = `CHECK THE BILL: ${err.message}`;
+  }
+
+  // Resolve tableNo → ObjectId
+  let tableId: string | null = null;
+  if (tableNo != null) {
+    const tableDoc = await TableRepo.findByTableNo(Number(tableNo));
+    tableId = tableDoc ? String((tableDoc as Record<string, unknown>)._id) : null;
+  }
+
+  const instructions = [billWarning, specialInstructions || customerDetails.specialInstructions]
+    .filter(Boolean).join(" ");
+
+  let money = { amountPaid: 0, balanceDueOnOrder: savedBills.totalWithTax, paymentStatus: "Pending" };
+  if (paid) {
+    const { paidDelta: _paidDelta, ...settled } =
+      settle({ bills: savedBills, amountPaid: 0, paymentStatus: "Pending" }, { amountPaid: paid.amount });
+    money = settled;
+  }
+
+  const order = await OrderRepo.create({
+    customerDetails: {
+      ...customerDetails, name, phone,
+      ...(instructions ? { specialInstructions: instructions } : {}),
+    },
+    orderStatus: "Pending",
+    bills: savedBills,
+    items: savedItems,
+    tableId,
+    paymentMethod: paid ? "Online" : paymentMethod,
+    ...money,
+    paymentData: paid ? { state: "CONFIRMED", confirmed: [claimedKey] }
+      : claimedKey ? { state: "UNCONFIRMED" } : {},
+    orderType,
+    deliveryAddress,
+    idempotencyKey: key,
+  }) as Record<string, unknown>;
+
+  if (paid) await recordOnlinePayment(order, claimedKey!, paid.amount);
+
+  // Notify POS admin in real-time
+  notifEmitter.emit("admin", {
+    type: "new_order",
+    orderId: String(order._id),
+    orderType,
+    tableNo: tableNo ? Number(tableNo) : null,
+    customerName: name,
+    totalAmount: savedBills.total,
+  });
+
+  return order;
+}
+
 // ── PATCH /api/customer/order/:id/add-items ──────────────────────────────────
 export async function addItemsToOrder(req: Request, res: Response, next: NextFunction) {
   try {
     const orderId = String(req.params.id);
     if (!mongoose.isValidObjectId(orderId)) return next(createHttpError(400, "Invalid order ID"));
 
-    const { newItems, updatedBills } = req.body;
+    const { newItems } = req.body;
 
     if (!Array.isArray(newItems) || newItems.length === 0) {
       return next(createHttpError(400, "newItems must be a non-empty array"));
     }
-    if (!updatedBills) {
-      return next(createHttpError(400, "updatedBills is required"));
+
+    let priced: Awaited<ReturnType<typeof priceOnlineItems>>;
+    try {
+      priced = await priceOnlineItems(newItems);
+    } catch (err) {
+      if (err instanceof RoundError) return next(createHttpError(400, err.message));
+      throw err;
     }
 
     const result = await lockOrder(orderId, async () => {
@@ -132,7 +217,7 @@ export async function addItemsToOrder(req: Request, res: Response, next: NextFun
         return { error: createHttpError(400, "Cannot add items to a completed or cancelled order") };
       }
 
-      const updated = await OrderRepo.appendItems(orderId, newItems, updatedBills);
+      const updated = await OrderRepo.appendItems(orderId, priced.items, billFor(priced.total));
       if (!updated) return { error: createHttpError(500, "Failed to update order") };
       return { existing, updated };
     });
@@ -150,7 +235,7 @@ export async function addItemsToOrder(req: Request, res: Response, next: NextFun
       customerName: (existing.customerDetails as Record<string, unknown>)?.name as string,
       batch: maxBatch,
       newItemsCount: newItems.length,
-      totalAmount: (updatedBills as Record<string, number>).total,
+      totalAmount: priced.total,
     });
 
     res.json({ success: true, data: { _id: orderId, batch: maxBatch } });
@@ -270,9 +355,13 @@ export async function getCustomerOrders(req: Request, res: Response, next: NextF
     }
     const orders = await OrderRepo.findAll({ customerPhone: phone }) as Record<string, unknown>[];
     const safe = orders.map((o) => {
-      const { paymentData: _pd, amountPaid: _ap, balanceDueOnOrder: _bd, ...pub } = o;
-      void _pd; void _ap; void _bd;
-      return pub;
+      // Anyone can type any phone number: no address, payment id or money details here.
+      const {
+        paymentData: _pd, amountPaid: _ap, balanceDueOnOrder: _bd,
+        deliveryAddress: _da, idempotencyKey: _ik, customerDetails, ...pub
+      } = o;
+      void _pd; void _ap; void _bd; void _da; void _ik;
+      return { ...pub, customerDetails: { name: (customerDetails as { name?: string } | undefined)?.name } };
     });
     res.json({ success: true, data: safe });
   } catch (err) {

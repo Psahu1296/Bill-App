@@ -248,6 +248,11 @@ const DeliveryOrderModal: React.FC<Props> = ({ order, onClose }) => {
                   <MdReceipt className="absolute -right-4 -bottom-4 text-6xl text-dhaba-text opacity-[0.03] rotate-12" />
                   
                   <p className="text-[10px] font-bold text-dhaba-muted uppercase tracking-wider mb-4">Payment Summary</p>
+                  {order.paymentData?.state === "UNCONFIRMED" && (
+                    <span className="relative z-10 mb-3 inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-lg bg-dhaba-danger/15 text-dhaba-danger">
+                      Online payment not confirmed
+                    </span>
+                  )}
                   
                   <div className="space-y-2.5 relative z-10">
                     <div className="flex justify-between text-sm font-medium text-dhaba-muted">

@@ -77,6 +77,11 @@ const DeliveryRow: React.FC<{ order: Order }> = ({ order }) => {
 
       {/* Right */}
       <div className="flex flex-col items-end gap-1.5 shrink-0">
+        {order.paymentData?.state === "UNCONFIRMED" && (
+          <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-lg bg-dhaba-danger/15 text-dhaba-danger">
+            Online payment not confirmed
+          </span>
+        )}
         <p className="text-dhaba-text font-black text-[15px]">₹{order.bills.totalWithTax.toFixed(0)}</p>
         <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-dhaba-bg/50">
           <span className={`h-1.5 w-1.5 rounded-full ${dotColor} shadow-sm shadow-current`} />

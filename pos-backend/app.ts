@@ -35,6 +35,7 @@ import inventoryRoutes from "./routes/inventoryRoutes";
 import dailySummaryRoutes from "./routes/dailySummaryRoutes";
 import kitchenTokenRoutes from "./routes/kitchenTokenRoutes";
 import { sendScheduledReminders } from "./controllers/reminderController";
+import { recheckUnconfirmed } from "./services/onlinePayment";
 
 const app = express();
 
@@ -58,6 +59,11 @@ app.use((req, res, next) => {
 const reminderCronTimes = ["0 12 * * *", "0 17 * * *", "0 22 * * *"];
 reminderCronTimes.forEach((schedule) => {
   cron.schedule(schedule, sendScheduledReminders, { timezone: "Asia/Kolkata" });
+});
+
+// Online orders whose payment PhonePe could not confirm yet.
+cron.schedule("* * * * *", () => {
+  recheckUnconfirmed().catch(err => console.error("[PhonePe] Recheck failed:", err));
 });
 
 app.use(cookieParser()); // before the limiter: it reads the auth cookie

@@ -99,6 +99,8 @@ export interface Order {
   paymentData?: {
     razorpay_order_id: string;
     razorpay_payment_id: string;
+    /** Online orders: what PhonePe has said about the payment. */
+    state?: "CONFIRMED" | "UNCONFIRMED" | "FAILED";
   };
 }
 

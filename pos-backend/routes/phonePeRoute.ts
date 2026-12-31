@@ -24,9 +24,17 @@ const statusLimiter = rateLimit({
   message: { success: false, message: "Too many requests, please slow down." },
 });
 
+const callbackLimiter = rateLimit({
+  windowMs: 60 * 1000,        // 1 minute
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Too many requests, please slow down." },
+});
+
 // No isVerifiedUser — all three are public (customer-initiated or PhonePe server-to-server)
 router.post("/initiate", payLimiter, initiatePayment);
-router.post("/callback", handleCallback);              // raw body already set in app.ts
+router.post("/callback", callbackLimiter, handleCallback);
 router.get("/status/:txnId", statusLimiter, checkPaymentStatus);
 
 export default router;
