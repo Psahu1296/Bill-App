@@ -30,13 +30,16 @@ const PriceCell: React.FC<PriceCellProps> = ({ dishName, variants, onSave }) => 
     if (save && Number.isFinite(price) && price >= 0 && price !== variant.price) onSave(variant.size, price);
   };
 
+  // A phone has room for one price a line, and a row for two lines. More than two scroll sideways.
+  const stacked = variants.length === 2;
+
   return (
-    <div className="flex items-center gap-1.5">
+    <div className={`flex items-center gap-1.5 overflow-x-auto scrollbar-none ${stacked ? "max-sm:flex-col max-sm:items-start max-sm:gap-0" : ""}`}>
       {variants.map((variant, index) => {
         const size = variants.length > 1 ? variant.size : variantLabel(variant.size);
         return (
           <React.Fragment key={variant.size}>
-            {index > 0 && <span className="text-dhaba-muted">·</span>}
+            {index > 0 && <span className={`text-dhaba-muted ${stacked ? "max-sm:hidden" : ""}`}>·</span>}
             {editing === variant.size ? (
               <input
                 type="number"
@@ -51,14 +54,14 @@ const PriceCell: React.FC<PriceCellProps> = ({ dishName, variants, onSave }) => 
                   if (e.key === "Enter") finish(variant, true);
                   if (e.key === "Escape") finish(variant, false);
                 }}
-                className="glass-input h-9 w-20 rounded-lg px-2 text-sm text-dhaba-text focus:outline-none"
+                className={`glass-input h-9 w-20 shrink-0 rounded-lg ${stacked ? "max-sm:h-6" : ""} px-2 text-sm text-dhaba-text focus:outline-none`}
               />
             ) : (
               <button
                 type="button"
                 onClick={() => start(variant)}
                 title="Change price"
-                className="h-9 rounded-lg px-1.5 text-dhaba-text hover:bg-dhaba-surface-hover"
+                className={`h-9 shrink-0 rounded-lg px-1.5 text-dhaba-text hover:bg-dhaba-surface-hover ${stacked ? "max-sm:h-6" : ""}`}
               >
                 {size && <span className="mr-1 text-dhaba-muted">{size}</span>}
                 <span className="font-bold tabular-nums">{rupees(variant.price)}</span>
