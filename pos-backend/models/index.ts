@@ -28,6 +28,7 @@ const userSchema = new Schema(
     phone:    { type: String, default: "" },
     password: { type: String, required: true },
     role:     { type: String, required: true, default: "staff" },
+    passwordChangedAt: { type: Date, default: null }, // logins from before this are refused
   },
   baseOptions
 );
@@ -82,6 +83,7 @@ const orderSchema = new Schema(
     paymentStatus:     { type: String, default: "Pending" },
     amountPaid:        { type: Number, default: 0 },
     balanceDueOnOrder: { type: Number, default: 0 },
+    paidFromDues:      { type: Number, default: 0 }, // the part of amountPaid that came from a payment on the customer's dues
     orderType:         { type: String, default: "dine-in" },
     deliveryAddress:   { type: String, default: "" },
     idempotencyKey:    { type: String, default: null, index: true },
@@ -103,6 +105,8 @@ const orderSchema = new Schema(
     },
   }
 );
+orderSchema.index({ orderDate: -1 });
+orderSchema.index({ "items.roundKey": 1 }, { sparse: true });
 export const Order = mongoose.models.Order ?? mongoose.model("Order", orderSchema);
 
 // ── Payment ───────────────────────────────────────────────────────────────────
@@ -137,6 +141,8 @@ const expenseSchema = new Schema(
 export const Expense = mongoose.models.Expense ?? mongoose.model("Expense", expenseSchema);
 
 // ── DailyEarning ──────────────────────────────────────────────────────────────
+// No longer read or written by the app: earnings are computed from the records
+// (services/earnings.ts). Kept for old data: backup and the SQLite migration.
 const dailyEarningSchema = new Schema(
   {
     date:                          { type: Date, required: true, unique: true },
@@ -159,17 +165,25 @@ const ledgerTxSchema = new Schema(
   { _id: true, toJSON: baseOptions.toJSON }
 );
 
+const ledgerFields = {
+  customerName:  { type: String, required: true },
+  balanceDue:    { type: Number, default: 0 },
+  lastActivity:  { type: Date, default: Date.now },
+  transactions:  { type: [ledgerTxSchema], default: [] },
+};
 const customerLedgerSchema = new Schema(
-  {
-    customerPhone: { type: String, required: true, unique: true },
-    customerName:  { type: String, required: true },
-    balanceDue:    { type: Number, default: 0 },
-    lastActivity:  { type: Date, default: Date.now },
-    transactions:  { type: [ledgerTxSchema], default: [] },
-  },
+  { customerPhone: { type: String, required: true, unique: true }, ...ledgerFields },
   baseOptions
 );
 export const CustomerLedger = mongoose.models.CustomerLedger ?? mongoose.model("CustomerLedger", customerLedgerSchema);
+
+// Deleted customers. Their payments are still money earned, so earnings read these too.
+// The phone is not unique: a number can be added and deleted again.
+const archivedLedgerSchema = new Schema(
+  { customerPhone: { type: String, required: true }, ...ledgerFields },
+  baseOptions
+);
+export const ArchivedLedger = mongoose.models.ArchivedLedger ?? mongoose.model("ArchivedLedger", archivedLedgerSchema);
 
 // ── Consumable ────────────────────────────────────────────────────────────────
 const consumableSchema = new Schema(
@@ -348,3 +362,30 @@ stockCycleSchema.index({ rawMaterial: 1, cycleStatus: 1 });
 stockCycleSchema.index({ rawMaterial: 1, startDate: -1 });
 export const StockCycle =
   mongoose.models.StockCycle ?? mongoose.model("StockCycle", stockCycleSchema);
+
+// ── KitchenToken ── one numbered ticket per Round
+const kitchenTokenSchema = new Schema({
+  dayKey:    { type: String, required: true },   // IST "YYYY-MM-DD"
+  tokenNo:   { type: Number, required: true },
+  clientKey: { type: String, required: true, unique: true }, // retry safety
+  orderId:   { type: Schema.Types.ObjectId, ref: "Order", required: true },
+  round:     { type: Number, default: 1 },
+  tableNo:   { type: Number, default: null },    // null = parcel
+  orderType: { type: String, default: "dine-in" },
+  items:     { type: [Schema.Types.Mixed], default: [] },
+  note:      { type: String, default: "" },
+  status:    { type: String, default: "queued" }, // queued | done
+  createdBy: { type: String, default: "" },
+}, baseOptions);
+kitchenTokenSchema.index({ dayKey: 1, tokenNo: 1 }, { unique: true });
+kitchenTokenSchema.index({ createdAt: -1 });
+export const KitchenToken =
+  mongoose.models.KitchenToken ?? mongoose.model("KitchenToken", kitchenTokenSchema);
+
+// ── TokenCounter ── last token number handed out per IST day
+const tokenCounterSchema = new Schema({
+  dayKey: { type: String, required: true, unique: true },
+  last:   { type: Number, default: 0 },
+});
+export const TokenCounter =
+  mongoose.models.TokenCounter ?? mongoose.model("TokenCounter", tokenCounterSchema);

@@ -3,8 +3,7 @@ import { CustomRequest as Request } from "../types";
 import mongoose from "mongoose";
 import createHttpError from "http-errors";
 import * as ledgerRepo from "../repositories/ledgerRepo";
-import * as earningRepo from "../repositories/earningRepo";
-import { getZonedStartOfDayUtc } from "./earningController";
+import { settleOldestOrders } from "../services/dues";
 
 const getCustomerLedger = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -45,11 +44,9 @@ const recordCustomerPayment = async (req: Request, res: Response, next: NextFunc
       timestamp: date || undefined,
     });
 
-    try {
-      await earningRepo.incrementEarnings(getZonedStartOfDayUtc(new Date()).toISOString(), amountPaid);
-    } catch (e) {
-      console.error("Error updating daily earnings during manual customer payment:", e);
-    }
+    // The payment is saved: an error here must not make staff enter it again. The next payment repairs it.
+    try { await settleOldestOrders(phone); }
+    catch (e) { console.error("Could not mark orders paid from dues:", e); }
 
     res.status(200).json({ success: true, message: "Payment recorded successfully!", data: updated });
   } catch (error) {

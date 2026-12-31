@@ -182,7 +182,7 @@ Routes are registered in `app.ts`. All paths prefixed with `/api/`.
 | GET | `/order/:id/stream` | SSE real-time order status |
 | GET | `/profile/:phone` | Customer profile (never 404 — returns null if missing) |
 | POST | `/profile` | Upsert profile |
-| PATCH | `/profile/:phone` | Update name/area |
+| PATCH | `/profile/:phone` | Update area (not the name: no login) |
 | GET | `/orders/:phone` | Past orders by phone |
 
 ---
@@ -231,8 +231,7 @@ const config = Object.freeze({
 
 Allowed origins:
 - `config.frontendUrl`, `config.customerAppUrl`
-- `*.trycloudflare.com` (quick tunnels)
-- `*.sahu-dhaba-pos.co.in` (named tunnel)
+- `https://users.sahu-dhaba-pos.co.in` (customer app)
 - `http://localhost:8080`, `http://localhost:5173`, `http://localhost:5174` (local dev)
 - Electron `file://` and `app://`
 

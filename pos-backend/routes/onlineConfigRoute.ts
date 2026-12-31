@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { isVerifiedUser } from "../middlewares/tokenVerification";
+import { isVerifiedUser, isAdmin } from "../middlewares/tokenVerification";
 import {
   getFlags,
   updateFlags,
@@ -13,12 +13,12 @@ const router = Router();
 
 // Config flags
 router.get("/flags", getFlags);                          // PUBLIC — customer app reads this
-router.put("/flags", isVerifiedUser, updateFlags);       // PROTECTED
+router.put("/flags", isVerifiedUser, isAdmin, updateFlags);       // PROTECTED
 
 // Delivery areas
 router.get("/delivery-areas", getDeliveryAreas);                              // PUBLIC
-router.post("/delivery-areas", isVerifiedUser, addDeliveryArea);              // PROTECTED
-router.delete("/delivery-areas/:id", isVerifiedUser, deleteDeliveryArea);     // PROTECTED
-router.patch("/delivery-areas/:id", isVerifiedUser, updateDeliveryArea);      // PROTECTED
+router.post("/delivery-areas", isVerifiedUser, isAdmin, addDeliveryArea);              // PROTECTED
+router.delete("/delivery-areas/:id", isVerifiedUser, isAdmin, deleteDeliveryArea);     // PROTECTED
+router.patch("/delivery-areas/:id", isVerifiedUser, isAdmin, updateDeliveryArea);      // PROTECTED
 
 export default router;

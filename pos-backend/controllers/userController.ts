@@ -4,9 +4,12 @@ import createHttpError from "http-errors";
 import * as userRepo from "../repositories/userRepo";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import config from "../config/config";
+import { startSession, endSession } from "../utils/session";
 
-const TOKEN_MAX_AGE_MS = 1000 * 60 * 60 * 24; // 1 day
+const MIN_PASSWORD_LENGTH = 8;
+const SHORT_PASSWORD = `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+
+const isFilledString = (value: unknown) => typeof value === "string" && value !== "";
 
 // Roles that can be picked on the public /register endpoint.
 // "Admin" is deliberately excluded — admin accounts are provisioned directly
@@ -17,8 +20,11 @@ const register = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { name, phone, email, password, role } = req.body;
 
-    if (!name || !phone || !email || !password || !role) {
+    if (![name, phone, email, password, role].every(isFilledString)) {
       return next(createHttpError(400, "All fields are required!"));
+    }
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      return next(createHttpError(400, SHORT_PASSWORD));
     }
 
     const requestedRole = String(role).trim();
@@ -49,7 +55,7 @@ const login = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (![email, password].every(isFilledString)) {
       return next(createHttpError(400, "All fields are required!"));
     }
 
@@ -63,15 +69,7 @@ const login = async (req: Request, res: Response, next: NextFunction) => {
       return next(createHttpError(401, "Invalid Credentials"));
     }
 
-    const accessToken = jwt.sign({ _id: user._id }, config.accessTokenSecret, { expiresIn: "1d" });
-
-    const isProduction = config.nodeEnv === "production";
-    res.cookie("accessToken", accessToken, {
-      maxAge: TOKEN_MAX_AGE_MS,
-      httpOnly: true,
-      sameSite: isProduction ? "none" : "lax",
-      secure: isProduction,
-    });
+    startSession(res, user._id as string);
 
     const { password: _, ...userWithoutPassword } = user as Record<string, unknown>;
     res.status(200).json({ success: true, message: "User login successfully!", data: userWithoutPassword });
@@ -91,11 +89,62 @@ const getUserData = async (req: Request, res: Response, next: NextFunction) => {
 
 const logout = async (_req: Request, res: Response, next: NextFunction) => {
   try {
-    res.clearCookie("accessToken");
+    endSession(res);
     res.status(200).json({ success: true, message: "User logout successfully!" });
   } catch (error) {
     next(error);
   }
 };
 
-export { register, login, getUserData, logout };
+const listAccounts = async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    res.status(200).json({ success: true, data: await userRepo.findAll() });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const setAccountPassword = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const id = req.params.id as string;
+    const { password } = req.body;
+
+    if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
+      return next(createHttpError(400, SHORT_PASSWORD));
+    }
+    if (!(await userRepo.findById(id))) {
+      return next(createHttpError(404, "Account not found!"));
+    }
+
+    await userRepo.setPassword(id, await bcrypt.hash(password, 10));
+    // It ends this account's other logins; keep the admin signed in after changing their own.
+    if (id === (req.user as jwt.JwtPayload)._id) startSession(res, id);
+    res.status(200).json({ success: true, message: "Password changed." });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const deleteAccount = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const id = req.params.id as string;
+
+    if (id === (req.user as jwt.JwtPayload)._id) {
+      return next(createHttpError(400, "You cannot delete your own account."));
+    }
+    const user = await userRepo.findById(id);
+    if (!user) {
+      return next(createHttpError(404, "Account not found!"));
+    }
+    if (user.role === "Admin") {
+      return next(createHttpError(400, "An admin account cannot be deleted."));
+    }
+
+    await userRepo.remove(id);
+    res.status(200).json({ success: true, message: "Account deleted." });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export { register, login, getUserData, logout, listAccounts, setAccountPassword, deleteAccount };

@@ -25,11 +25,6 @@ export interface Dish {
   rawMaterial?: string;
 }
 
-export interface TableInfo {
-  tableId: string;
-  tableNo: number | string;
-}
-
 export interface Table {
   _id: string;
   tableNo: number | string;
@@ -95,10 +90,16 @@ export interface Order {
   paymentMethod: PaymentMethod;
   amountPaid: number;
   balanceDueOnOrder: number;
+  /** The part of amountPaid that came from a payment on the customer's dues. */
+  paidFromDues?: number;
   orderDate: string;
   paymentData?: {
     razorpay_order_id: string;
     razorpay_payment_id: string;
+    /** Online orders: what PhonePe has said about the payment. */
+    state?: "CONFIRMED" | "UNCONFIRMED" | "FAILED";
+    /** Saved at the customer's own prices, because a dish could not be priced. */
+    checkBill?: boolean;
   };
 }
 
@@ -111,14 +112,6 @@ export interface User {
 }
 
 // ── Redux state types ─────────────────────────────────────────────────────────
-
-export interface CustomerState {
-  orderId: string;
-  customerName: string;
-  customerPhone: string;
-  guests: number;
-  table: TableInfo | null;
-}
 
 export interface UserState extends User {
   isAuth: boolean;
@@ -185,46 +178,6 @@ export interface MetricItem {
   isIncrease?: boolean;
 }
 
-export interface PopularDishItem {
-  id: number;
-  image: string;
-  name: string;
-  numberOfOrders: number;
-}
-
-export interface StaticMenuItem {
-  id: number;
-  name: string;
-  price: number;
-  category: string;
-}
-
-export interface MenuCategory {
-  id: number;
-  name: string;
-  bgColor: string;
-  icon: string;
-  items: StaticMenuItem[];
-}
-
-export interface StaticOrder {
-  id: string;
-  customer: string;
-  status: string;
-  dateTime: string;
-  items: number;
-  tableNo: number;
-  total: number;
-}
-
-export interface StaticTable {
-  id: number;
-  name: string;
-  status: string;
-  initial: string;
-  seats: number;
-}
-
 // ── API request payload types ─────────────────────────────────────────────────
 
 export interface AddOrderPayload {
@@ -242,6 +195,46 @@ export interface AddOrderPayload {
     razorpay_order_id: string;
     razorpay_payment_id: string;
   };
+  /** Same key → the server returns the same order instead of saving a second one. */
+  idempotencyKey?: string;
+}
+
+// ── Kitchen tokens ────────────────────────────────────────────────────────────
+
+export type KitchenTokenStatus = "queued" | "done";
+
+export interface KitchenToken {
+  _id: string;
+  dayKey: string;
+  tokenNo: number;
+  orderId: string;
+  round: number;
+  tableNo: number | null;
+  orderType: string;
+  items: { name: string; variantSize?: string; quantity: number }[];
+  note: string;
+  status: KitchenTokenStatus;
+  createdBy: string;
+  createdAt: string;
+  cancelled: boolean;
+}
+
+export type RoundLine =
+  | { dishId: string; variantSize: string; quantity: number }
+  | { name: string; price: number; quantity: number };
+
+export interface SendRoundPayload {
+  clientKey: string;
+  tableId: string;
+  lines: RoundLine[];
+  note?: string;
+}
+
+export interface SendRoundResult {
+  token: KitchenToken | null;
+  orderId: string;
+  orderTotal: number;
+  round: number;
 }
 
 export interface AddDishPayload {
@@ -400,7 +393,7 @@ export interface ConsumableDailySummary {
 
 // ── Staff ─────────────────────────────────────────────────────────────────────
 
-export type StaffRole = "cook" | "supplier" | "owner" | "manager" | "delivery" | "other";
+export type StaffRole = "cook" | "waiter" | "supplier" | "owner" | "manager" | "delivery" | "other";
 
 export interface StaffPayment {
   _id: string;

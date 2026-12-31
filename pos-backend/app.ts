@@ -3,11 +3,11 @@ import express from "express";
 import config from "./config/config";
 import globalErrorHandler from "./middlewares/globalErrorHandler";
 import cookieParser from "cookie-parser";
+import { signedInUserId } from "./middlewares/rateLimitKey";
 import cors from "cors";
 import path from "path";
 import cron from "node-cron";
 import rateLimit from "express-rate-limit";
-import { calculateAndSaveDailyEarnings } from "./controllers/earningController";
 
 import userRoute from "./routes/userRoute";
 import orderRoute from "./routes/orderRoute";
@@ -33,7 +33,9 @@ import profilesRoute from "./routes/profilesRoute";
 import reminderRoute from "./routes/reminderRoute";
 import inventoryRoutes from "./routes/inventoryRoutes";
 import dailySummaryRoutes from "./routes/dailySummaryRoutes";
+import kitchenTokenRoutes from "./routes/kitchenTokenRoutes";
 import { sendScheduledReminders } from "./controllers/reminderController";
+import { recheckUnconfirmed } from "./services/onlinePayment";
 
 const app = express();
 
@@ -53,32 +55,31 @@ app.use((req, res, next) => {
   next();
 });
 
-cron.schedule(
-  "5 0 * * *",
-  async () => {
-    console.log("Running daily earning calculation job...");
-    try {
-      await calculateAndSaveDailyEarnings({});
-      console.log("Daily earning calculation job completed successfully.");
-    } catch (error) {
-      console.error("Daily earning calculation job failed:", error);
-    }
-  },
-  { timezone: "Asia/Kolkata" }
-);
-
 // ── Reminder cron jobs — 12:00, 17:00, 22:00 IST ─────────────────────────────
 const reminderCronTimes = ["0 12 * * *", "0 17 * * *", "0 22 * * *"];
 reminderCronTimes.forEach((schedule) => {
   cron.schedule(schedule, sendScheduledReminders, { timezone: "Asia/Kolkata" });
 });
 
+// Online orders whose payment PhonePe could not confirm yet.
+cron.schedule("* * * * *", () => {
+  recheckUnconfirmed().catch(err => console.error("[PhonePe] Recheck failed:", err));
+});
+
+app.use(cookieParser()); // before the limiter: it reads the auth cookie
+
 // ── Global rate limiter ───────────────────────────────────────────────────────
 // Broad defence against floods on any endpoint. 300 req/15 min is generous
 // for any real user but stops bots hammering Railway CPU.
+// Every phone in the dhaba shares one WiFi IP, so signed-in users are counted
+// per user (with a higher cap). Anyone without a valid cookie is counted per IP.
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 300,
+  keyGenerator: (req) => {
+    const id = signedInUserId(req);
+    return id ? `user:${id}` : req.ip ?? "unknown";
+  },
+  max: (req) => (signedInUserId(req) ? 6000 : 300),
   standardHeaders: true,
   legacyHeaders: false,
   message: { success: false, message: "Too many requests. Please slow down." },
@@ -97,10 +98,8 @@ app.use(cors({
     if (origin === "null") return cb(null, true);
     // Explicitly configured origins (POS frontend, customer app)
     if (allowedOrigins.includes(origin)) return cb(null, true);
-    // Any Cloudflare quick-tunnel subdomain (URL changes on every restart)
-    if (origin.endsWith(".trycloudflare.com")) return cb(null, true);
-    // Named tunnel domain (root + any subdomain)
-    if (origin === "https://users.sahu-dhaba-pos.co.in" || origin.endsWith(".sahu-dhaba-pos.co.in") || origin === "https://sahudhaba.in" || origin === "https://app.sahudhaba.in" || origin === "https://api-prod.sahudhaba.in") return cb(null, true);
+    // Our own sites, each by its full name: anyone can get an address on a shared domain
+    if (origin === "https://users.sahu-dhaba-pos.co.in" || origin === "https://sahudhaba.in" || origin === "https://app.sahudhaba.in" || origin === "https://api-prod.sahudhaba.in") return cb(null, true);
     if(origin === "http://localhost:8080" || origin === "http://localhost:5173" || origin === "http://localhost:5174" || origin === "http://localhost:4175") return cb(null, true);
     // Allow native electron desktop app custom protocol
     if(origin === "app://-" || origin === "file://") return cb(null, true);
@@ -118,8 +117,6 @@ app.use(
 );
 
 app.use(express.json({ limit: "100kb" }));
-  app.use(cookieParser());
-
   // Health check endpoint — `app` field is used by the Electron main process
   // to fingerprint our backend when resolving port conflicts on startup.
   app.get("/health", (req, res) => {
@@ -144,7 +141,7 @@ const loginLimiter = rateLimit({
 
 const registerLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
-  max: 5,
+  max: 30, // only an admin gets past this route
   message: { success: false, message: "Too many registration attempts. Please try again later." },
   standardHeaders: true,
   legacyHeaders: false,
@@ -187,6 +184,7 @@ app.use("/api/profiles", profilesRoute);
 app.use("/api/reminders", reminderRoute);
 app.use("/api/inventory", inventoryRoutes);
 app.use("/api/daily-summary", dailySummaryRoutes);
+app.use("/api/kitchen-tokens", kitchenTokenRoutes);
 
 // Deleted frontend static serving — the Frontend is now fully packed directly inside of the Desktop Electron EXE.
 

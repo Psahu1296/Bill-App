@@ -5,6 +5,7 @@ import { enqueueSnackbar } from "notistack";
 import { useNavigate } from "react-router-dom";
 import { setUser } from "../../redux/slices/userSlice";
 import { useAppDispatch } from "../../redux/hooks";
+import { Button, Field, inputClass } from "../ui";
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -38,45 +39,15 @@ const Login: React.FC = () => {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <label className="block text-dhaba-muted mb-2 text-xs font-bold tracking-wider uppercase">
-          Email
-        </label>
-        <div className="glass-input rounded-xl px-4 py-3">
-          <input
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            placeholder="Enter your email"
-            className="bg-transparent flex-1 w-full text-dhaba-text text-sm focus:outline-none placeholder:text-dhaba-muted/50"
-            required
-          />
-        </div>
-      </div>
-      <div>
-        <label className="block text-dhaba-muted mb-2 text-xs font-bold tracking-wider uppercase">
-          Password
-        </label>
-        <div className="glass-input rounded-xl px-4 py-3">
-          <input
-            type="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            placeholder="Enter password"
-            className="bg-transparent flex-1 w-full text-dhaba-text text-sm focus:outline-none placeholder:text-dhaba-muted/50"
-            required
-          />
-        </div>
-      </div>
-      <button
-        type="submit"
-        disabled={loginMutation.isPending}
-        className="w-full btn-accent rounded-xl py-3.5 text-base mt-2"
-      >
-        {loginMutation.isPending ? "Signing in..." : "Sign In"}
-      </button>
+      <Field label="Email">
+        <input type="email" name="email" autoComplete="username" value={formData.email} onChange={handleChange} className={inputClass} required />
+      </Field>
+      <Field label="Password">
+        <input type="password" name="password" autoComplete="current-password" value={formData.password} onChange={handleChange} className={inputClass} required />
+      </Field>
+      <Button type="submit" variant="primary" size="lg" className="w-full" loading={loginMutation.isPending}>
+        Sign in
+      </Button>
     </form>
   );
 };

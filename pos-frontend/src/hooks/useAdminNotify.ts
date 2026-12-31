@@ -3,6 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNotifications } from "../context/NotificationContext";
 import { enqueueSnackbar } from "notistack";
 import type { ReminderItem } from "./useReminders";
+import { apiBaseURL } from "../https/axiosWrapper";
+import { QK } from "../constants/queryKeys";
 
 // ── Notification sound ────────────────────────────────────────────────────────
 // Drop the file at public/new-order.mp3 to enable audio alerts.
@@ -28,7 +30,7 @@ export function useAdminNotify(enabled = true, onReminders?: (r: ReminderItem[])
 
   useEffect(() => {
     if (!enabled) return;
-    const es = new EventSource("/api/admin/notify/stream", { withCredentials: true });
+    const es = new EventSource(`${apiBaseURL}/api/admin/notify/stream`, { withCredentials: true });
 
     es.onmessage = (e) => {
       try {
@@ -45,8 +47,16 @@ export function useAdminNotify(enabled = true, onReminders?: (r: ReminderItem[])
           return;
         }
 
+        // Kitchen tokens only refresh lists: no card highlight, toast or sound.
+        if (data.type === "kitchen_token") {
+          queryClient.invalidateQueries({ queryKey: [QK.kitchenTokens] });
+          queryClient.invalidateQueries({ queryKey: [QK.orders] });
+          queryClient.invalidateQueries({ queryKey: [QK.tables] });
+          return;
+        }
+
         // Refetch orders list so the updated card appears immediately
-        queryClient.invalidateQueries({ queryKey: ["orders"] });
+        queryClient.invalidateQueries({ queryKey: [QK.orders] });
 
         addNotification(data);
 
@@ -74,6 +84,17 @@ export function useAdminNotify(enabled = true, onReminders?: (r: ReminderItem[])
       if (es.readyState === EventSource.CLOSED) es.close();
     };
 
-    return () => es.close();
+    // A left page can stay in memory with its connection open; over HTTP/1.1 six of those block every request.
+    // If the browser brings such a page back, reload it: its lists are stale and its stream is closed.
+    const onHide = () => es.close();
+    const onShow = (e: PageTransitionEvent) => { if (e.persisted) window.location.reload(); };
+    window.addEventListener("pagehide", onHide);
+    window.addEventListener("pageshow", onShow);
+
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      window.removeEventListener("pageshow", onShow);
+      es.close();
+    };
   }, [enabled, queryClient, addNotification, onReminders]);
 }

@@ -3,10 +3,9 @@ import createHttpError from "http-errors";
 import { addDays, format } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
 import { Order, Expense, Consumable } from "../models";
-import { getZonedStartOfDayUtc, getZonedEndOfDayUtc } from "./earningController";
+import { receivedBetween, receivedBy } from "../services/earnings";
+import { TIMEZONE, getZonedStartOfDayUtc, getZonedEndOfDayUtc } from "../utils/istDays";
 import { CustomRequest as Request } from "../types";
-
-const TIMEZONE = "Asia/Kolkata";
 
 function formatTimeIst(date: Date): string {
   const zoned = toZonedTime(date, TIMEZONE);
@@ -28,13 +27,13 @@ function formatHourRangeIst(hour: number): string {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function buildSummaryFromData(dateStr: string, orders: any[], expenses: any[], consumables: any[]) {
+function buildSummaryFromData(dateStr: string, received: number, orders: any[], expenses: any[], consumables: any[]) {
   const nonCancelled = orders.filter(o => o.orderStatus !== "Cancelled");
   const cancelledCount = orders.length - nonCancelled.length;
 
-  const revenue = nonCancelled.reduce((sum, o) => sum + (o.amountPaid ?? 0), 0);
+  const orderMoney = nonCancelled.reduce((sum, o) => sum + (o.amountPaid ?? 0), 0);
   const orderCount = nonCancelled.length;
-  const avgOrderValue = orderCount > 0 ? Math.round(revenue / orderCount) : 0;
+  const avgOrderValue = orderCount > 0 ? Math.round(orderMoney / orderCount) : 0;
 
   // Payment split
   const paymentSplit: Record<string, number> = { cash: 0, upi: 0, card: 0, credit: 0 };
@@ -100,7 +99,7 @@ function buildSummaryFromData(dateStr: string, orders: any[], expenses: any[], c
 
   return {
     date: dateStr,
-    revenue: Math.round(revenue),
+    revenue: Math.round(received),
     order_count: orderCount,
     cancelled_count: cancelledCount,
     payment_split: paymentSplit,
@@ -125,13 +124,14 @@ export const getDailySummary = async (req: Request, res: Response, next: NextFun
     const dayStart = getZonedStartOfDayUtc(anchor);
     const dayEnd = getZonedEndOfDayUtc(anchor);
 
-    const [orders, expenses, consumables] = await Promise.all([
+    const [received, orders, expenses, consumables] = await Promise.all([
+      receivedBetween(dayStart, dayEnd),
       Order.find({ orderDate: { $gte: dayStart, $lte: dayEnd } }).lean(),
       Expense.find({ expenseDate: { $gte: dayStart, $lte: dayEnd } }).lean(),
       Consumable.find({ timestamp: { $gte: dayStart, $lte: dayEnd }, consumerType: "customer" }).lean(),
     ]);
 
-    const summary = buildSummaryFromData(date, orders, expenses, consumables);
+    const summary = buildSummaryFromData(date, received, orders, expenses, consumables);
     res.status(200).json({ success: true, data: summary });
   } catch (error) {
     next(error);
@@ -156,8 +156,9 @@ export const getDailySummaryRange = async (req: Request, res: Response, next: Ne
     const rangeStart = getZonedStartOfDayUtc(fromDate);
     const rangeEnd = getZonedEndOfDayUtc(toDate);
 
-    // 3 queries for the entire range — partition in JS per day
-    const [allOrders, allExpenses, allConsumables] = await Promise.all([
+    // One query per collection for the entire range — partition by day
+    const [received, allOrders, allExpenses, allConsumables] = await Promise.all([
+      receivedBy("day", rangeStart, rangeEnd),
       Order.find({ orderDate: { $gte: rangeStart, $lte: rangeEnd } }).lean(),
       Expense.find({ expenseDate: { $gte: rangeStart, $lte: rangeEnd } }).lean(),
       Consumable.find({ timestamp: { $gte: rangeStart, $lte: rangeEnd }, consumerType: "customer" }).lean(),
@@ -182,7 +183,7 @@ export const getDailySummaryRange = async (req: Request, res: Response, next: Ne
         return d >= dayStart && d <= dayEnd;
       });
 
-      summaries.push(buildSummaryFromData(dateStr, orders, expenses, consumables));
+      summaries.push(buildSummaryFromData(dateStr, received.get(dateStr) ?? 0, orders, expenses, consumables));
     }
 
     res.status(200).json({ success: true, data: summaries });

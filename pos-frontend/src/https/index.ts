@@ -1,5 +1,5 @@
 import { axiosWrapper } from "./axiosWrapper";
-import type { AddOrderPayload, AddDishPayload, AddExpensePayload, OrderStatus, PaymentStatus, AddConsumablePayload, AddStaffPayload, AddPaymentPayload } from "../types";
+import type { AddOrderPayload, AddDishPayload, AddExpensePayload, OrderStatus, PaymentStatus, AddConsumablePayload, AddStaffPayload, AddPaymentPayload, SendRoundPayload, KitchenTokenStatus } from "../types";
 
 // Auth Endpoints
 export const login = (data: { email: string; password: string }) =>
@@ -16,6 +16,13 @@ export const register = (data: {
 export const getUserData = () => axiosWrapper.get("/api/user");
 
 export const logout = () => axiosWrapper.post("/api/user/logout");
+
+export const getAccounts = () => axiosWrapper.get("/api/user/accounts");
+
+export const setAccountPassword = ({ id, password }: { id: string; password: string }) =>
+  axiosWrapper.put(`/api/user/accounts/${id}/password`, { password });
+
+export const deleteAccount = (id: string) => axiosWrapper.delete(`/api/user/accounts/${id}`);
 
 // Table Endpoints
 export const addTable = (data: { tableNo: string | number; seats: string | number }) =>
@@ -55,6 +62,14 @@ export const verifyPaymentRazorpay = (data: {
   razorpay_signature: string;
 }) => axiosWrapper.post("/api/payment/verify-payment", data);
 
+// Kitchen Token Endpoints
+export const sendRound = (data: SendRoundPayload) => axiosWrapper.post("/api/kitchen-tokens", data);
+
+export const getKitchenTokens = () => axiosWrapper.get("/api/kitchen-tokens");
+
+export const setKitchenTokenStatus = ({ id, status }: { id: string; status: KitchenTokenStatus }) =>
+  axiosWrapper.patch(`/api/kitchen-tokens/${id}`, { status });
+
 // Order Endpoints
 export const addOrder = (data: AddOrderPayload) => axiosWrapper.post("/api/order/", data);
 
@@ -63,15 +78,19 @@ export const getOrderById = (id: string) => axiosWrapper.get(`/api/order/${id}`)
 export const getOrders = (filters: Record<string, string> = {}) =>
   axiosWrapper.get("/api/order", { params: filters });
 
+/** Orders still being served. */
+export const getOpenOrders = () => getOrders({ excludeStatus: "Completed,Cancelled" });
+
+// JSON drops undefined fields, so what is left out is not sent.
 export const updateOrderStatus = ({
   orderId,
-  orderStatus,
-  paymentStatus,
+  ...body
 }: {
   orderId: string;
   orderStatus: OrderStatus;
-  paymentStatus: PaymentStatus;
-}) => axiosWrapper.put(`/api/order/${orderId}`, { orderStatus, paymentStatus });
+  paymentStatus?: PaymentStatus;
+  expected?: { total?: number; amountPaid?: number; batch?: number };
+}) => axiosWrapper.put(`/api/order/${orderId}`, body);
 
 export const updateOrder = (data: { id: string; [key: string]: unknown }) => {
   const { id, ...body } = data;
@@ -91,9 +110,6 @@ export const updateDish = (dishId: string, dishData: object) =>
 
 export const deleteDish = (dishId: string) =>
   axiosWrapper.delete(`/api/dishes/${dishId}`);
-
-export const getFrequentDishes = () =>
-  axiosWrapper.get("/api/dishes/frequent");
 
 export const bulkAddDishes = (data: AddDishPayload[]) =>
   axiosWrapper.post("/api/dishes/bulk", data);
@@ -115,9 +131,6 @@ export const getDailyEarnings = () =>
 
 export const getDashboardEarningsSummary = () =>
   axiosWrapper.get("/api/earnings/dashboard");
-
-export const getPeriodEarnings = (periodType: string) =>
-  axiosWrapper.get(`/api/earnings/${periodType}`);
 
 export const getDashboardChartData = (period: string) =>
   axiosWrapper.get("/api/earnings/chart", { params: { period } });
@@ -177,31 +190,15 @@ export const recordCustomerPayment = (
   paymentData: { amountPaid: number; orderId?: string; notes?: string; date?: string }
 ) => axiosWrapper.post(`/api/ledger/${phone}/pay`, paymentData);
 
-export const getAllCustomerLedgers = (filters: Record<string, unknown> = {}) =>
-  axiosWrapper.get("/api/ledger/all", { params: filters });
-
 export const addDebtToLedger = (
   phone: string,
   data: { amountDue: number; orderId?: string; customerName?: string; notes?: string; date?: string }
 ) => axiosWrapper.post(`/api/ledger/${phone}/add-debt`, data);
 
-export const createLedgerEntry = (data: {
-  customerName: string;
-  customerPhone: string;
-  initialBalance?: number;
-  notes?: string;
-}) => axiosWrapper.post("/api/ledger/create", data);
-
 export const updateLedgerEntry = (
   phone: string,
   data: { customerName?: string; customerPhone?: string }
 ) => axiosWrapper.patch(`/api/ledger/${phone}`, data);
-
-export const deleteLedgerEntry = (phone: string) =>
-  axiosWrapper.delete(`/api/ledger/${phone}`);
-
-export const mergeLedgerEntry = (sourcePhone: string, targetPhone: string) =>
-  axiosWrapper.post(`/api/ledger/${sourcePhone}/merge-into/${targetPhone}`);
 
 // Consumables
 export const addConsumable = (data: AddConsumablePayload) =>

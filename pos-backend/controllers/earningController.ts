@@ -1,27 +1,23 @@
-import { addDays, addWeeks, addMonths, addYears, getDaysInMonth } from "date-fns";
+import { addDays, addMonths, getDaysInMonth } from "date-fns";
 import { Request, Response, NextFunction } from "express";
 import createHttpError from "http-errors";
-import * as earningRepo from "../repositories/earningRepo";
 import {
   startOfDay, endOfDay, subDays,
-  startOfWeek, endOfWeek, subWeeks,
+  startOfWeek, subWeeks,
   startOfMonth, endOfMonth, subMonths,
-  startOfYear, endOfYear, subYears,
+  startOfYear, subYears,
   format,
 } from "date-fns";
 import { toZonedTime, fromZonedTime } from "date-fns-tz";
 import { Order, Expense } from "../models";
-
-const TIMEZONE = "Asia/Kolkata";
-
-export const getZonedStartOfDayUtc   = (date: Date) => fromZonedTime(startOfDay(toZonedTime(date, TIMEZONE)), TIMEZONE);
-export const getZonedEndOfDayUtc     = (date: Date) => fromZonedTime(endOfDay(toZonedTime(date, TIMEZONE)), TIMEZONE);
-export const getZonedStartOfWeekUtc  = (date: Date) => fromZonedTime(startOfWeek(toZonedTime(date, TIMEZONE), { weekStartsOn: 1 }), TIMEZONE);
-export const getZonedEndOfWeekUtc    = (date: Date) => fromZonedTime(endOfWeek(toZonedTime(date, TIMEZONE), { weekStartsOn: 1 }), TIMEZONE);
-export const getZonedStartOfMonthUtc = (date: Date) => fromZonedTime(startOfMonth(toZonedTime(date, TIMEZONE)), TIMEZONE);
-export const getZonedEndOfMonthUtc   = (date: Date) => fromZonedTime(endOfMonth(toZonedTime(date, TIMEZONE)), TIMEZONE);
-export const getZonedStartOfYearUtc  = (date: Date) => fromZonedTime(startOfYear(toZonedTime(date, TIMEZONE)), TIMEZONE);
-export const getZonedEndOfYearUtc    = (date: Date) => fromZonedTime(endOfYear(toZonedTime(date, TIMEZONE)), TIMEZONE);
+import { receivedBy, Unit } from "../services/earnings";
+import {
+  TIMEZONE,
+  getZonedStartOfDayUtc, getZonedEndOfDayUtc,
+  getZonedStartOfWeekUtc, getZonedEndOfWeekUtc,
+  getZonedStartOfMonthUtc, getZonedEndOfMonthUtc,
+  getZonedStartOfYearUtc, getZonedEndOfYearUtc,
+} from "../utils/istDays";
 
 const calculatePercentageChange = (current: number, previous: number): number => {
   if (previous === 0 && current === 0) return 0;
@@ -29,56 +25,28 @@ const calculatePercentageChange = (current: number, previous: number): number =>
   return parseFloat((((current - previous) / previous) * 100).toFixed(2));
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const calculateAndSaveDailyEarnings = async (req: any, res: any = null, next: any = null) => {
-  try {
-    const targetDate = req.body?.date ? new Date(req.body.date) : subDays(new Date(), 1);
-    const startOfTargetDay = getZonedStartOfDayUtc(targetDate);
-    const endOfTargetDay   = getZonedEndOfDayUtc(targetDate);
-    const formattedDate    = format(targetDate, "yyyy-MM-dd");
+/** The key receivedBy() uses for this instant. */
+const keyOf = (date: Date, unit: Unit = "day") =>
+  format(toZonedTime(date, TIMEZONE), unit === "day" ? "yyyy-MM-dd" : "yyyy-MM-dd'T'HH");
 
-    const currentDayEarnings = await earningRepo.sumPaidOrdersInRange(
-      startOfTargetDay.toISOString(), endOfTargetDay.toISOString()
-    );
-
-    const previousDayRecord = await earningRepo.findByDate(
-      getZonedStartOfDayUtc(subDays(targetDate, 1)).toISOString()
-    );
-    const previousDayEarnings = previousDayRecord ? (previousDayRecord as Record<string, unknown>).totalEarnings as number : 0;
-
-    const percentageChange = calculatePercentageChange(currentDayEarnings, previousDayEarnings);
-    const record = await earningRepo.upsert(startOfTargetDay.toISOString(), currentDayEarnings, percentageChange);
-
-    console.log(`[Earning Calculation] Saved for ${formattedDate}: ${currentDayEarnings} (Change: ${percentageChange}%)`);
-
-    if (res) {
-      res.status(200).json({ success: true, message: `Daily earnings calculated for ${formattedDate}`, data: record });
-    }
-    return record;
-  } catch (error) {
-    console.error("[Earning Calculation Error]:", error);
-    if (next) next(error);
-    else if (res) res.status(500).json({ success: false, message: "Failed to calculate daily earnings." });
-    throw error;
-  }
+/** Total of the entries from start to end, both included. */
+const totalIn = (received: Map<string, number>, start: Date, end: Date, unit: Unit = "day") => {
+  const from = keyOf(start, unit);
+  const to = keyOf(end, unit);
+  let total = 0;
+  for (const [key, value] of received) if (key >= from && key <= to) total += value;
+  return total;
 };
 
 export const getDailyEarnings = async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const today     = new Date();
-    const todayIso  = getZonedStartOfDayUtc(today).toISOString();
-    const yesterIso = getZonedStartOfDayUtc(subDays(today, 1)).toISOString();
+    const yesterday = subDays(today, 1);
+    const received  = await receivedBy("day", getZonedStartOfDayUtc(yesterday), getZonedEndOfDayUtc(today));
 
-    const [todayRecord, yesterRecord] = await Promise.all([
-      earningRepo.findByDate(todayIso),
-      earningRepo.findByDate(yesterIso),
-    ]);
-
-    const todayEarning     = todayRecord  ? (todayRecord  as Record<string, unknown>).totalEarnings  as number : 0;
-    const yesterdayEarning = yesterRecord ? (yesterRecord as Record<string, unknown>).totalEarnings as number : 0;
-    const percentageChange = todayRecord
-      ? (todayRecord as Record<string, unknown>).percentageChangeFromYesterday as number
-      : calculatePercentageChange(todayEarning, yesterdayEarning);
+    const todayEarning     = received.get(keyOf(today)) ?? 0;
+    const yesterdayEarning = received.get(keyOf(yesterday)) ?? 0;
+    const percentageChange = calculatePercentageChange(todayEarning, yesterdayEarning);
 
     res.status(200).json({ success: true, data: { todayEarning, yesterdayEarning, percentageChange } });
   } catch (error) {
@@ -92,49 +60,49 @@ export const getPeriodEarnings = async (req: Request, res: Response, next: NextF
     (periodType === "day" ? 7 : periodType === "week" ? 4 : periodType === "month" ? 12 : 5);
 
   try {
-    const today = new Date();
-    let startDate: Date;
     let groupByFormat: string;
-    let addPeriodFn: (date: Date, i: number) => Date;
+    let startOf: (date: Date) => Date;
+    let endOf: (date: Date) => Date;
 
     switch (periodType) {
       case "day":
-        startDate = getZonedStartOfDayUtc(subDays(today, numPeriods - 1));
         groupByFormat = "yyyy-MM-dd";
-        addPeriodFn = (d, i) => getZonedStartOfDayUtc(addDays(d, i));
+        startOf = getZonedStartOfDayUtc;
+        endOf = getZonedEndOfDayUtc;
         break;
       case "week":
-        startDate = getZonedStartOfWeekUtc(subWeeks(today, numPeriods - 1));
         groupByFormat = "yyyy-II";
-        addPeriodFn = (d, i) => getZonedStartOfWeekUtc(addWeeks(d, i));
+        startOf = getZonedStartOfWeekUtc;
+        endOf = getZonedEndOfWeekUtc;
         break;
       case "month":
-        startDate = getZonedStartOfMonthUtc(subMonths(today, numPeriods - 1));
         groupByFormat = "yyyy-MM";
-        addPeriodFn = (d, i) => getZonedStartOfMonthUtc(addMonths(d, i));
+        startOf = getZonedStartOfMonthUtc;
+        endOf = getZonedEndOfMonthUtc;
         break;
       case "year":
-        startDate = getZonedStartOfYearUtc(subYears(today, numPeriods - 1));
         groupByFormat = "yyyy";
-        addPeriodFn = (d, i) => getZonedStartOfYearUtc(addYears(d, i));
+        startOf = getZonedStartOfYearUtc;
+        endOf = getZonedEndOfYearUtc;
         break;
       default:
         return next(createHttpError(400, "Invalid periodType. Use 'day', 'week', 'month', or 'year'."));
     }
 
-    const endIso   = getZonedStartOfDayUtc(today).toISOString();
-    const records  = await earningRepo.findInRange(startDate.toISOString(), endIso) as Record<string, unknown>[];
-
-    const formattedEarnings = [];
+    // Walk back from today: the period before one ends 1 ms before it starts.
+    const periods: { start: Date; end: Date }[] = [];
+    let anchor = new Date();
     for (let i = 0; i < numPeriods; i++) {
-      const periodDate = addPeriodFn(startDate, i);
-      const periodKey  = format(periodDate, groupByFormat);
-      const found = records.find(r => {
-        const rDate = new Date(r.date as string);
-        return rDate.getTime() === getZonedStartOfDayUtc(periodDate).getTime();
-      });
-      formattedEarnings.push({ period: periodKey, earnings: found ? found.totalEarnings as number : 0 });
+      const start = startOf(anchor);
+      periods.unshift({ start, end: endOf(anchor) });
+      anchor = new Date(start.getTime() - 1);
     }
+
+    const received = await receivedBy("day", periods[0].start, periods[periods.length - 1].end);
+    const formattedEarnings = periods.map(({ start, end }) => ({
+      period: format(toZonedTime(start, TIMEZONE), groupByFormat),
+      earnings: totalIn(received, start, end),
+    }));
 
     res.status(200).json({ success: true, data: formattedEarnings });
   } catch (error) {
@@ -146,36 +114,28 @@ export const getDashboardEarningsSummary = async (_req: Request, res: Response, 
   try {
     const today = new Date();
 
-    const sum = (start: Date, end: Date) =>
-      earningRepo.sumInRange(start.toISOString(), end.toISOString());
+    const periodAndPrevious = (startOf: (d: Date) => Date, endOf: (d: Date) => Date) => {
+      const start = startOf(today);
+      const before = new Date(start.getTime() - 1);
+      return { current: { start, end: endOf(today) }, previous: { start: startOf(before), end: endOf(before) } };
+    };
+    const day   = periodAndPrevious(getZonedStartOfDayUtc,   getZonedEndOfDayUtc);
+    const week  = periodAndPrevious(getZonedStartOfWeekUtc,  getZonedEndOfWeekUtc);
+    const month = periodAndPrevious(getZonedStartOfMonthUtc, getZonedEndOfMonthUtc);
+    const year  = periodAndPrevious(getZonedStartOfYearUtc,  getZonedEndOfYearUtc);
 
-    const [
-      todayRecord, previousDayRecord,
-      currentWeekTotal, previousWeekTotal,
-      currentMonthTotal, previousMonthTotal,
-      currentYearTotal, previousYearTotal,
-    ] = await Promise.all([
-      earningRepo.findByDate(getZonedStartOfDayUtc(today).toISOString()),
-      earningRepo.findByDate(getZonedStartOfDayUtc(subDays(today, 1)).toISOString()),
-      sum(getZonedStartOfWeekUtc(today),          getZonedEndOfWeekUtc(today)),
-      sum(getZonedStartOfWeekUtc(subWeeks(today, 1)),  getZonedEndOfWeekUtc(subWeeks(today, 1))),
-      sum(getZonedStartOfMonthUtc(today),         getZonedEndOfMonthUtc(today)),
-      sum(getZonedStartOfMonthUtc(subMonths(today, 1)), getZonedEndOfMonthUtc(subMonths(today, 1))),
-      sum(getZonedStartOfYearUtc(today),          getZonedEndOfYearUtc(today)),
-      sum(getZonedStartOfYearUtc(subYears(today, 1)),  getZonedEndOfYearUtc(subYears(today, 1))),
-    ]);
+    // Last year holds every earlier period, except the week that spans New Year.
+    const start = new Date(Math.min(year.previous.start.getTime(), week.previous.start.getTime()));
+    const received = await receivedBy("day", start, year.current.end);
 
-    const currentDayTotal  = (todayRecord  as Record<string, unknown> | null)?.totalEarnings  as number ?? 0;
-    const previousDayTotal = (previousDayRecord as Record<string, unknown> | null)?.totalEarnings as number ?? 0;
+    const summarise = ({ current, previous }: typeof day) => {
+      const total = totalIn(received, current.start, current.end);
+      return { total, percentageChange: calculatePercentageChange(total, totalIn(received, previous.start, previous.end)) };
+    };
 
     res.status(200).json({
       success: true,
-      data: {
-        daily:   { total: currentDayTotal,   percentageChange: calculatePercentageChange(currentDayTotal,   previousDayTotal)   },
-        weekly:  { total: currentWeekTotal,  percentageChange: calculatePercentageChange(currentWeekTotal,  previousWeekTotal)  },
-        monthly: { total: currentMonthTotal, percentageChange: calculatePercentageChange(currentMonthTotal, previousMonthTotal) },
-        yearly:  { total: currentYearTotal,  percentageChange: calculatePercentageChange(currentYearTotal,  previousYearTotal)  },
-      },
+      data: { daily: summarise(day), weekly: summarise(week), monthly: summarise(month), yearly: summarise(year) },
     });
   } catch (error) {
     next(error);
@@ -195,17 +155,7 @@ export const getEarningsRange = async (req: Request, res: Response, next: NextFu
     const diffDays = Math.round((toDate.getTime() - fromDate.getTime()) / 86400000);
     if (diffDays < 0) return next(createHttpError(400, "from must be before or equal to to."));
 
-    const startIso = getZonedStartOfDayUtc(fromDate).toISOString();
-    const endIso   = getZonedStartOfDayUtc(toDate).toISOString();
-
-    const records = await earningRepo.findInRange(startIso, endIso) as Record<string, unknown>[];
-
-    // Build lookup: IST date string → revenue
-    const revenueMap = new Map<string, number>();
-    for (const r of records) {
-      const dateKey = format(toZonedTime(new Date(r.date as string), TIMEZONE), "yyyy-MM-dd");
-      revenueMap.set(dateKey, r.totalEarnings as number);
-    }
+    const revenueMap = await receivedBy("day", getZonedStartOfDayUtc(fromDate), getZonedEndOfDayUtc(toDate));
 
     // Zero-fill every date in the range
     const result: { date: string; revenue: number }[] = [];
@@ -227,6 +177,7 @@ export const getChartData = async (req: Request, res: Response, next: NextFuncti
     const zonedNow = toZonedTime(now, TIMEZONE);
 
     type Bucket = { start: Date; end: Date };
+    const unit: Unit = period === "day" ? "hour" : "day";
     let labels: string[];
     let buckets: Bucket[];
 
@@ -280,11 +231,8 @@ export const getChartData = async (req: Request, res: Response, next: NextFuncti
     const rangeStart = buckets[0].start;
     const rangeEnd   = buckets[buckets.length - 1].end;
 
-    const [incomeRaw, expenseRaw, orderRaw] = await Promise.all([
-      Order.find(
-        { paymentStatus: "Paid", orderDate: { $gte: rangeStart, $lte: rangeEnd } },
-        { orderDate: 1, "bills.totalWithTax": 1 }
-      ).lean(),
+    const [received, expenseRaw, orderRaw] = await Promise.all([
+      receivedBy(unit, rangeStart, rangeEnd),
       Expense.find(
         { expenseDate: { $gte: rangeStart, $lte: rangeEnd } },
         { expenseDate: 1, amount: 1 }
@@ -301,8 +249,6 @@ export const getChartData = async (req: Request, res: Response, next: NextFuncti
       );
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const incomeBuckets  = bucket(incomeRaw  as any[], r => new Date((r as any).orderDate));
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const expenseBuckets = bucket(expenseRaw as any[], r => new Date((r as any).expenseDate));
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const orderBuckets   = bucket(orderRaw   as any[], r => new Date((r as any).orderDate));
@@ -311,8 +257,7 @@ export const getChartData = async (req: Request, res: Response, next: NextFuncti
       success: true,
       data: {
         labels,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        income:   incomeBuckets.map(b  => Math.round(b.reduce((s, r) => s + ((r as any).bills?.totalWithTax ?? 0), 0))),
+        income:   buckets.map(({ start, end }) => Math.round(totalIn(received, start, end, unit))),
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         expenses: expenseBuckets.map(b => Math.round(b.reduce((s, r) => s + ((r as any).amount ?? 0), 0))),
         orders:   orderBuckets.map(b   => b.length),

@@ -12,6 +12,7 @@ import {
   streamOrderStatus,
   getCustomerOrders,
 } from "../controllers/customerController";
+import { isOnlineOrdersEnabled } from "../repositories/settingsRepo";
 import { getAvailableDishRequests } from "../controllers/requestController";
 import {
   getCustomerProfile,
@@ -67,10 +68,9 @@ router.patch("/profile/:phone", orderLimiter, updateCustomerProfile);
 // ── Status ────────────────────────────────────────────────────────────────────
 // Simple liveness check — if this responds the server is online.
 // Also returns whether online ordering is currently enabled.
-router.get("/pos-status", readLimiter, (_req, res) => {
+router.get("/pos-status", readLimiter, async (_req, res) => {
   try {
-    const { isOnlineOrdersEnabled } = require("../repositories/settingsRepo");
-    res.json({ success: true, data: { online: true, isOnline: isOnlineOrdersEnabled() } });
+    res.json({ success: true, data: { online: true, isOnline: await isOnlineOrdersEnabled() } });
   } catch {
     res.json({ success: true, data: { online: true, isOnline: false } });
   }

@@ -1,3 +1,4 @@
+import { contains } from "../utils/searchText";
 import mongoose from "mongoose";
 import { Order } from "../models";
 
@@ -21,6 +22,7 @@ function toApi(doc: any, populate = false): Record<string, unknown> | null {
     paymentStatus: doc.paymentStatus,
     amountPaid: doc.amountPaid,
     balanceDueOnOrder: doc.balanceDueOnOrder,
+    paidFromDues: doc.paidFromDues ?? 0,
     orderType: doc.orderType ?? "dine-in",
     deliveryAddress: doc.deliveryAddress ?? "",
     idempotencyKey: doc.idempotencyKey ?? null,
@@ -45,6 +47,9 @@ function toApi(doc: any, populate = false): Record<string, unknown> | null {
 
   return result;
 }
+
+// A walk-in search matches nearly every order ever made; the newest are the ones being looked for.
+const SEARCH_LIMIT = 100;
 
 export interface OrderFilters {
   startDate?: string;
@@ -91,8 +96,8 @@ export async function findAll(filters: OrderFilters = {}) {
   if (filters.search) {
     const s = filters.search.trim();
     const orClauses: Record<string, unknown>[] = [
-      { "customerDetails.name": { $regex: s, $options: "i" } },
-      { "customerDetails.phone": { $regex: s, $options: "i" } },
+      { "customerDetails.name": contains(s) },
+      { "customerDetails.phone": contains(s) },
     ];
     if (/^[0-9a-fA-F]{24}$/.test(s)) {
       orClauses.push({ _id: new mongoose.Types.ObjectId(s) });
@@ -101,11 +106,12 @@ export async function findAll(filters: OrderFilters = {}) {
   } else {
     if (filters.orderStatus) query.orderStatus = filters.orderStatus;
     if (filters.paymentStatus) query.paymentStatus = filters.paymentStatus;
-    if (filters.excludeStatus) query.orderStatus = { $ne: filters.excludeStatus };
+    if (filters.excludeStatus) query.orderStatus = { $nin: filters.excludeStatus.split(",") };
   }
 
   const docs = await Order.find(query)
     .sort({ orderDate: -1 })
+    .limit(filters.search ? SEARCH_LIMIT : 0) // 0 = no limit
     .populate({ path: "table", select: "tableNo status seats currentOrderId" })
     .lean();
   return docs.map(d => toApi(d, true));
@@ -155,6 +161,51 @@ export async function create(data: {
   return findById(String(doc._id), true)!;
 }
 
+/** Of these orders, the ones still owed money, oldest first. */
+export async function findOwing(ids: string[]) {
+  const docs = await Order.find({
+    _id: { $in: ids }, balanceDueOnOrder: { $gt: 0 },
+    orderStatus: { $ne: "Cancelled" }, paymentStatus: { $ne: "Refunded" },
+  }).sort({ orderDate: 1, _id: 1 }).lean();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return docs as Record<string, any>[];
+}
+
+export async function findByRoundKey(roundKey: string) {
+  const doc = await Order.findOne({ "items.roundKey": roundKey })
+    .populate({ path: "table", select: "tableNo status seats currentOrderId" })
+    .lean();
+  return toApi(doc, true);
+}
+
+export async function findByIdempotencyKey(key: string) {
+  const doc = await Order.findOne({ idempotencyKey: key })
+    .populate({ path: "table", select: "tableNo status seats currentOrderId" })
+    .lean();
+  return toApi(doc, true);
+}
+
+/** Atomically adds a Round to an OPEN order. Null if the order is missing, closed, or already has this Round. */
+export async function appendRound(id: string, items: object[], roundTotal: number, roundKey: string) {
+  if (!mongoose.isValidObjectId(id)) return null;
+  const doc = await Order.findOneAndUpdate(
+    { _id: id, orderStatus: { $nin: ["Completed", "Cancelled"] }, "items.roundKey": { $ne: roundKey } },
+    [
+      { $set: {
+        items: { $concatArrays: ["$items", { $map: { input: { $literal: items }, as: "i", in: {
+          $mergeObjects: ["$$i", { batch: { $add: [{ $max: [1, { $max: "$items.batch" }] }, 1] } }] } } }] },
+        "bills.total": { $add: [{ $ifNull: ["$bills.total", 0] }, roundTotal] },
+        "bills.totalWithTax": { $add: [{ $ifNull: ["$bills.totalWithTax", { $ifNull: ["$bills.total", 0] }] }, roundTotal] },
+        orderStatus: { $cond: [{ $eq: ["$orderStatus", "Ready"] }, "In Progress", "$orderStatus"] },
+      } },
+      { $set: { balanceDueOnOrder: { $max: [0, { $subtract: ["$bills.totalWithTax", { $ifNull: ["$amountPaid", 0] }] }] } } },
+      { $set: { paymentStatus: { $cond: [{ $gt: ["$balanceDueOnOrder", 0] }, "Pending", "$paymentStatus"] } } },
+    ],
+    { new: true }
+  ).populate({ path: "table", select: "tableNo status seats currentOrderId" }).lean();
+  return toApi(doc, true);
+}
+
 export async function appendItems(id: string, newItems: object[], updatedBills: object) {
   const order = await findById(id, false);
   if (!order) return null;
@@ -182,6 +233,7 @@ export async function appendItems(id: string, newItems: object[], updatedBills: 
     items: [...normalised, ...withBatch],
     bills: cumulativeBills,
     balanceDueOnOrder: newBalanceDue,
+    paymentStatus: newBalanceDue > 0 ? "Pending" : order.paymentStatus,
   });
 }
 
@@ -201,6 +253,7 @@ export async function update(id: string, updates: Record<string, any>) {
     paymentStatus: "paymentStatus",
     amountPaid: "amountPaid",
     balanceDueOnOrder: "balanceDueOnOrder",
+    paidFromDues: "paidFromDues",
     orderType: "orderType",
     deliveryAddress: "deliveryAddress",
   };

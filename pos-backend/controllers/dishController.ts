@@ -6,7 +6,7 @@ import Fuse from "fuse.js";
 import * as dishRepo from "../repositories/dishRepo";
 import { SEED_DISHES } from "../scripts/dishSeedData";
 import { Dish, Order } from "../models";
-import { getZonedStartOfDayUtc, getZonedEndOfDayUtc } from "./earningController";
+import { getZonedStartOfDayUtc, getZonedEndOfDayUtc } from "../utils/istDays";
 
 const SARVAM_STT_URL = "https://api.sarvam.ai/speech-to-text";
 

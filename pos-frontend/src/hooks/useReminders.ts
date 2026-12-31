@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { getReminders } from "../https";
+import { isoDay } from "../utils/dates";
 
 export type ReminderItem = {
   type: "expense_reminder" | "labor_reminder" | "credit_reminder";
@@ -12,7 +13,7 @@ export type ReminderItem = {
 const ACK_KEY_PREFIX = "reminders_ack_";
 
 function getTodayAcked(): Set<string> {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = isoDay();
   try {
     const raw = localStorage.getItem(`${ACK_KEY_PREFIX}${today}`);
     return raw ? new Set(JSON.parse(raw)) : new Set();
@@ -22,7 +23,7 @@ function getTodayAcked(): Set<string> {
 }
 
 function ackReminder(reminder: ReminderItem) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = isoDay();
   const key = `${ACK_KEY_PREFIX}${today}`;
   const acked = getTodayAcked();
   // Key uniquely identifies a reminder by type + date

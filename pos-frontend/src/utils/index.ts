@@ -91,13 +91,13 @@ export const getDishImage = (name: string, remoteImage?: string): string | undef
 export const getBgColor = (): string => {
   const bgarr = [
     "#b73e3e",
-    "#5b45b0",
-    "#7f167f",
+    "#b45309",
+    "#9a3412",
     "#735f32",
-    "#1d2569",
+    "#78350f",
     "#285430",
     "#f6b100",
-    "#025cca",
+    "#c2410c",
     "#be3e3f",
     "#02ca3a",
   ];
@@ -145,10 +145,7 @@ export const formatDateAndTime = (date: string | Date): string => {
   });
 };
 
-export function getTodayISO(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
+export { getTodayISO } from "./dates";
 
 export function getErrorMessage(err: unknown, fallback = "Something went wrong."): string {
   if (axios.isAxiosError(err)) {
@@ -158,15 +155,4 @@ export function getErrorMessage(err: unknown, fallback = "Something went wrong."
     return (err as { message: string }).message || fallback;
   }
   return fallback;
-}
-
-export function computeOrderStats(orders: Order[]) {
-  return {
-    active: orders.filter(o => o.orderStatus === "In Progress" || o.orderStatus === "Ready").length,
-    inProgress: orders.filter(o => o.orderStatus === "In Progress").length,
-    ready: orders.filter(o => o.orderStatus === "Ready").length,
-    completed: orders.filter(o => o.orderStatus === "Completed").length,
-    totalRevenue: orders.reduce((s, o) => s + (o.amountPaid ?? 0), 0),
-    pendingBalance: orders.reduce((s, o) => s + Math.max(0, (o.bills?.totalWithTax ?? 0) - (o.amountPaid ?? 0)), 0),
-  };
 }

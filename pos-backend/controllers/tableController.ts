@@ -2,6 +2,9 @@ import { Request, Response, NextFunction } from "express";
 import mongoose from "mongoose";
 import createHttpError from "http-errors";
 import * as tableRepo from "../repositories/tableRepo";
+import * as orderRepo from "../repositories/orderRepo";
+import { isOpen } from "../services/orderMoney";
+import { lockTable } from "../utils/orderLocks";
 
 const addTable = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -60,9 +63,16 @@ const deleteTable = async (req: Request, res: Response, next: NextFunction) => {
     if (!id || !mongoose.isValidObjectId(id)) {
       return next(createHttpError(400, "Invalid table ID format!"));
     }
-    const table = await tableRepo.remove(id);
-    if (!table) return next(createHttpError(404, "Table not found!"));
-    res.status(200).json({ success: true, message: "Table deleted!" });
+    await lockTable(id, async () => {
+      const current = await tableRepo.findById(id);
+      if (current?.currentOrder) {
+        const order = await orderRepo.findById(String(current.currentOrder), false);
+        if (order && isOpen(order)) return next(createHttpError(409, "Table has an open bill. Settle it first."));
+      }
+      const table = await tableRepo.remove(id);
+      if (!table) return next(createHttpError(404, "Table not found!"));
+      res.status(200).json({ success: true, message: "Table deleted!" });
+    });
   } catch (error) {
     next(error);
   }

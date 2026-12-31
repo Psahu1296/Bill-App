@@ -1,54 +1,9 @@
 import { Request, Response, NextFunction } from "express";
 import createHttpError from "http-errors";
-import config from "../config/config";
 import * as DishRequestRepo from "../repositories/dishRequestRepo";
 import * as PreOrderRepo from "../repositories/preOrderRepo";
+import { phonePe } from "../services/phonePe";
 import { notifEmitter } from "../utils/notificationEmitter";
-
-// ── Shared PhonePe helpers (mirrors phonePeController.ts) ────────────────────
-const UAT_BASE       = "https://api-preprod.phonepe.com/apis/pg-sandbox";
-const PROD_TOKEN_URL = "https://api.phonepe.com/apis/identity-manager/v1/oauth/token";
-const PROD_API_BASE  = "https://api.phonepe.com/apis/pg";
-
-const isProd = () => config.phonePeEnv === "PRODUCTION";
-const tokenEndpoint = () =>
-  isProd() ? PROD_TOKEN_URL : `${UAT_BASE}/v1/oauth/token`;
-const apiBase = () => (isProd() ? PROD_API_BASE : UAT_BASE);
-
-let cachedToken: string | null = null;
-let tokenExpiresAt = 0;
-
-async function getAccessToken(): Promise<string> {
-  const now = Date.now();
-  if (cachedToken && now < tokenExpiresAt - 30_000) return cachedToken;
-
-  const resp = await fetch(tokenEndpoint(), {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type:     "client_credentials",
-      client_id:      config.phonePeClientId,
-      client_secret:  config.phonePeClientSecret,
-      client_version: String(config.phonePeClientVersion),
-    }),
-  });
-
-  if (!resp.ok) {
-    const err = await resp.text();
-    throw new Error(`PhonePe token fetch failed: ${err}`);
-  }
-
-  const json = await resp.json() as {
-    access_token: string;
-    expires_in:   number | null;
-    expires_at:   number;
-  };
-  cachedToken    = json.access_token;
-  tokenExpiresAt = json.expires_at
-    ? json.expires_at * 1000
-    : now + (json.expires_in ?? 3600) * 1000;
-  return cachedToken as string;
-}
 
 // ── PUBLIC: GET /api/requests/dish/available ────────────────────────────────
 export async function getAvailableDishRequests(_req: Request, res: Response, next: NextFunction) {
@@ -285,7 +240,11 @@ export async function getCustomerPreOrders(
     if (!phone?.trim())
       return next(createHttpError(400, "phone is required"));
 
-    const data = await PreOrderRepo.findByPhone(phone.trim());
+    // Anyone can type any phone number: no name, address or notes here.
+    const data = (await PreOrderRepo.findByPhone(phone.trim())).map((p) => {
+      const { _id, scheduledFor, items, guestCount, orderType, status, estimatedTotal, depositAmount, depositPaid, createdAt } = p!;
+      return { _id, scheduledFor, items, guestCount, orderType, status, estimatedTotal, depositAmount, depositPaid, createdAt };
+    });
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -306,7 +265,7 @@ export async function initiateDepositPayment(
     if (!resolvedUrl?.trim())
       return next(createHttpError(400, "redirectUrl or returnUrl is required"));
 
-    if (!config.phonePeClientId || !config.phonePeClientSecret)
+    if (!phonePe.isConfigured())
       return next(createHttpError(503, "PhonePe is not configured on this server"));
 
     const preOrder = await PreOrderRepo.findById(id);
@@ -320,37 +279,15 @@ export async function initiateDepositPayment(
 
     const depositAmount   = Math.round(estimatedTotal / 2);
     const merchantOrderId = `DEP_${id}_${Date.now()}`;
-    const amountPaise     = depositAmount * 100;
 
-    const token = await getAccessToken();
-
-    const resp = await fetch(`${apiBase()}/checkout/v2/pay`, {
-      method: "POST",
-      headers: {
-        "Content-Type":  "application/json",
-        "Authorization": `O-Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        merchantOrderId,
-        amount:      amountPaise,
-        expireAfter: 1200,
-        paymentFlow: {
-          type:         "PG_CHECKOUT",
-          message:      `Advance deposit for pre-order`,
-          merchantUrls: { redirectUrl: resolvedUrl },
-        },
-        metaInfo: { udf1: String(preOrder.customerPhone) },
-      }),
+    const result = await phonePe.pay({
+      merchantOrderId,
+      amountPaise:   depositAmount * 100,
+      redirectUrl:   resolvedUrl,
+      message:       `Advance deposit for pre-order`,
+      customerPhone: String(preOrder.customerPhone),
     });
-
-    const json = await resp.json() as Record<string, unknown>;
-
-    if (!resp.ok) {
-      console.error("PhonePe deposit initiate failed:", json);
-      return next(
-        createHttpError(502, (json.message as string) ?? "PhonePe initiation failed")
-      );
-    }
+    if (!result.ok) return next(createHttpError(502, result.message ?? "PhonePe initiation failed"));
 
     // Persist the depositAmount so callback can record it
     await PreOrderRepo.update(id, { depositAmount });
@@ -358,7 +295,7 @@ export async function initiateDepositPayment(
     res.json({
       success: true,
       data: {
-        redirectUrl:           json.redirectUrl,
+        redirectUrl:           result.redirectUrl,
         merchantTransactionId: merchantOrderId,
         depositAmount,
       },

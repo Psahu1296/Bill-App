@@ -9,7 +9,8 @@ export async function connectMongo(): Promise<void> {
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error("MONGODB_URI environment variable is not set");
 
-  await mongoose.connect(uri, { dbName: "dhaba-pos" });
+  // A hung query would hold a table's lock forever.
+  await mongoose.connect(uri, { dbName: "dhaba-pos", socketTimeoutMS: 45_000 });
   connected = true;
   console.log("✅ MongoDB connected");
 

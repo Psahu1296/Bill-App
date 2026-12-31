@@ -25,7 +25,17 @@
   /* ─── Semantic ─── */
   --dhaba-success: 142 60% 45%;
   --dhaba-danger: 0 72% 51%;
-  --dhaba-info: 210 80% 55%;
+  /* Red that stays readable as text on the dark surfaces. */
+  --dhaba-danger-text: 0 91% 71%;
+  --dhaba-warning: 32 95% 58%;
+  --dhaba-info: 30 45% 64%;
+
+  /* Height of the phone top bar; pages that fill the screen subtract it. */
+  --topbar-h: 3.5rem;
+}
+
+@media (min-width: 768px) {
+  :root { --topbar-h: 0px; }
 }
 
 * {
@@ -36,40 +46,50 @@
 body {
   font-family: 'DM Sans', sans-serif;
   background-color: hsl(var(--dhaba-bg));
+  /* A warm glow, like a tandoor in the corner. A plain gradient: it costs nothing to draw. */
+  background-image:
+    radial-gradient(900px 480px at 100% 0%, hsl(var(--dhaba-orange) / 0.10), transparent 70%),
+    radial-gradient(700px 420px at 0% 100%, hsl(var(--dhaba-accent) / 0.06), transparent 70%);
+  background-attachment: fixed;
   color: hsl(var(--dhaba-text));
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ─── Glass panels ─── */
+/* ─── Surfaces ─── solid on purpose: blur is slow on the counter PC. */
 @layer components {
-  .glass {
-    background: hsl(var(--dhaba-surface) / 0.7);
-    backdrop-filter: blur(16px) saturate(1.4);
-    border: 1px solid hsl(var(--dhaba-border) / 0.5);
+  .surface,
+  .panel {
+    background: linear-gradient(160deg, hsl(var(--dhaba-card)), hsl(var(--dhaba-surface)));
+    border: 1px solid hsl(var(--dhaba-border) / 0.7);
+    /* The light top edge gives depth without blur. */
+    box-shadow: inset 0 1px 0 hsl(40 60% 90% / 0.05), 0 4px 16px -8px hsl(0 0% 0% / 0.6);
   }
 
-  .glass-card {
-    background: linear-gradient(
-      145deg,
-      hsl(var(--dhaba-surface) / 0.8),
-      hsl(var(--dhaba-card) / 0.6)
-    );
-    backdrop-filter: blur(12px) saturate(1.3);
-    border: 1px solid hsl(var(--dhaba-border) / 0.4);
-    box-shadow: 0 4px 24px -4px hsl(0 0% 0% / 0.4);
-    will-change: transform, box-shadow;
-    transition-property: transform, box-shadow, background-color, border-color, opacity, color !important;
+  .panel {
+    border-color: hsl(var(--dhaba-border));
+    box-shadow: inset 0 1px 0 hsl(40 60% 90% / 0.07), 0 24px 64px -12px hsl(0 0% 0% / 0.8), 0 0 48px -24px hsl(var(--dhaba-accent) / 0.5);
   }
 
-  .glass-input {
+  .nav-active {
+    background: linear-gradient(90deg, hsl(var(--dhaba-accent) / 0.20), hsl(var(--dhaba-orange) / 0.06));
+    box-shadow: inset 3px 0 0 hsl(var(--dhaba-accent));
+  }
+
+  .icon-btn {
+    @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-dhaba-muted transition-colors hover:bg-dhaba-surface-hover hover:text-dhaba-text disabled:opacity-40;
+  }
+
+  .press { transition: transform 0.12s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease; }
+  .press:active { transform: scale(0.97); }
+
+  .field-box {
     background: hsl(var(--dhaba-bg) / 0.6);
     border: 1px solid hsl(var(--dhaba-border) / 0.5);
-    backdrop-filter: blur(8px);
     transition: all 0.2s ease;
   }
 
-  .glass-input:focus-within {
+  .field-box:focus-within {
     border-color: hsl(var(--dhaba-accent) / 0.6);
     box-shadow: 0 0 0 3px hsl(var(--dhaba-accent) / 0.15);
   }
@@ -107,15 +127,37 @@ body {
     transform: none;
     box-shadow: none;
   }
+}
 
-  .status-chip {
-    @apply px-3 py-1 rounded-full text-xs font-bold tracking-wide uppercase;
-  }
+/* ─── Pop-ups ─── Radix sets data-state and waits for the closing animation. */
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes pop-in { from { opacity: 0; scale: 0.96; } }
+@keyframes pop-out { to { opacity: 0; scale: 0.97; } }
+@keyframes from-right { from { translate: 100% 0; } }
+@keyframes to-right { to { translate: 100% 0; } }
+@keyframes from-left { from { translate: -100% 0; } }
+@keyframes to-left { to { translate: -100% 0; } }
 
-  .section-title {
-    font-family: 'Playfair Display', serif;
-    @apply text-xl font-bold tracking-wide;
-  }
+.overlay-fade[data-state="open"] { animation: fade-in 0.15s ease-out; }
+.overlay-fade[data-state="closed"] { animation: fade-out 0.12s ease-in forwards; }
+.dialog-pop[data-state="open"], .palette-pop[data-state="open"], .menu-pop { animation: pop-in 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.dialog-pop[data-state="closed"], .palette-pop[data-state="closed"], .menu-pop[data-state="closed"] { animation: pop-out 0.12s ease-in forwards; }
+.sheet-slide[data-state="open"] { animation: from-right 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.sheet-slide[data-state="closed"] { animation: to-right 0.16s ease-in forwards; }
+.drawer-slide[data-state="open"] { animation: from-left 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.drawer-slide[data-state="closed"] { animation: to-left 0.16s ease-in forwards; }
+
+:where(button, a, input, select, textarea, [tabindex="0"]):where(:focus-visible) {
+  outline: 2px solid hsl(var(--dhaba-accent));
+  outline-offset: 2px;
+}
+
+.scrollbar-none { scrollbar-width: none; }
+.scrollbar-none::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
 /* ─── FullScreenLoader ─── */
@@ -180,8 +222,8 @@ body {
 
 /* ── Print styles ─────────────────────────────────────────────────────────── */
 @media print {
-  /* Hide the entire React app */
-  body > #root { display: none !important; }
+  /* Hide the app and any open pop-up (they sit beside #root) */
+  body > :not(#bill-print-root) { display: none !important; }
 
   /* Show only the bill */
   #bill-print-root { display: block !important; }

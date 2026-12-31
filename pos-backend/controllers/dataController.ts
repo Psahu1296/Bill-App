@@ -5,29 +5,29 @@ import { CustomRequest as Request } from "../types";
 import mongoose from "mongoose";
 import {
   Order, Staff, Consumable, Table, Dish,
-  CustomerLedger, Payment, Expense, DailyEarning,
+  CustomerLedger, ArchivedLedger, Payment, Expense, DailyEarning,
 } from "../models";
-import * as earningRepo from "../repositories/earningRepo";
 import * as userRepo from "../repositories/userRepo";
-import { getZonedStartOfDayUtc } from "./earningController";
+import { dayRangeFilter } from "../utils/istDays";
 
 // ─── Stats ────────────────────────────────────────────────────────────────────
 
 export const getStats = async (_req: Request, res: Response, next: NextFunction) => {
   try {
-    const [orders, staff, consumables, tables, dishes, ledger] = await Promise.all([
+    const [orders, staff, consumables, tables, dishes, ledger, storage] = await Promise.all([
       Order.countDocuments(),
       Staff.countDocuments(),
       Consumable.countDocuments(),
       Table.countDocuments(),
       Dish.countDocuments(),
       CustomerLedger.countDocuments(),
+      mongoose.connection.db!.stats(),
     ]);
 
     const counts = { orders, staff, consumables, tables, dishes, ledger };
     const totalRecords = Object.values(counts).reduce((a, b) => a + b, 0);
 
-    res.json({ success: true, data: { totalRecords, counts, dbSize: "MongoDB Atlas" } });
+    res.json({ success: true, data: { totalRecords, counts, dbSize: `${((storage.storageSize + storage.indexSize) / 1024 / 1024).toFixed(1)} MB` } });
   } catch (err) {
     next(err);
   }
@@ -40,24 +40,15 @@ async function fetchModuleRows(
   startDate?: string,
   endDate?: string
 ): Promise<Record<string, unknown>[]> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const dateRange = (col: string): Record<string, any> | null => {
-    if (!startDate && !endDate) return null;
-    const q: Record<string, unknown> = {};
-    if (startDate) q.$gte = new Date(startDate);
-    if (endDate) { const e = new Date(endDate); e.setUTCHours(23,59,59,999); q.$lte = e; }
-    return { [col]: q };
-  };
-
   if (mod === "orders") {
-    const q = dateRange("orderDate") ?? {};
+    const q = dayRangeFilter("orderDate", startDate, endDate);
     return (await Order.find(q).sort({ orderDate: -1 }).lean()).map(d => ({
       ...d, _id: String(d._id),
       table: d.table ? String(d.table) : null,
     }));
   }
   if (mod === "consumables") {
-    const q = dateRange("timestamp") ?? {};
+    const q = dayRangeFilter("timestamp", startDate, endDate);
     return (await Consumable.find(q).sort({ timestamp: -1 }).lean()).map(d => ({
       ...d, _id: String(d._id),
       orderId: d.orderId ? String(d.orderId) : null,
@@ -170,14 +161,7 @@ export const deletePreview = async (req: Request, res: Response, next: NextFunct
     const counts: Record<string, number> = {};
     const cascaded: Record<string, number> = {};
 
-    const dateQuery = (col: string) => {
-      if (!startDate && !endDate) return {};
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const q: Record<string, any> = {};
-      if (startDate) q.$gte = new Date(startDate);
-      if (endDate) { const e = new Date(endDate); e.setUTCHours(23,59,59,999); q.$lte = e; }
-      return { [col]: q };
-    };
+    const dateQuery = (col: string) => dayRangeFilter(col, startDate, endDate);
 
     const ModelMap: Record<string, typeof mongoose.Model> = {
       orders: Order, consumables: Consumable, staff: Staff,
@@ -238,32 +222,19 @@ export const deleteData = async (req: Request, res: Response, next: NextFunction
 
     const counts: Record<string, number> = {};
 
-    const dateQ = (col: string) => {
-      if (!startDate && !endDate) return {};
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const q: Record<string, any> = {};
-      if (startDate) q.$gte = new Date(startDate);
-      if (endDate) { const e = new Date(endDate); e.setUTCHours(23,59,59,999); q.$lte = e; }
-      return { [col]: q };
-    };
+    const dateQ = (col: string) => dayRangeFilter(col, startDate, endDate);
 
     if (modules.includes("orders")) {
       const ordQ = dateQ("orderDate");
-      const orderDocs = await Order.find(ordQ).select("_id orderDate amountPaid").lean();
+      const orderDocs = await Order.find(ordQ).select("_id").lean();
       const orderIds = orderDocs.map(o => o._id);
 
       if (orderIds.length > 0) {
-        // Reverse earnings for consumables linked to orders
+        // Delete consumables linked to orders
         const custConsumables = await Consumable.find({
           orderId: { $in: orderIds },
           consumerType: "customer",
-        }).select("timestamp quantity pricePerUnit").lean();
-        for (const c of custConsumables) {
-          try {
-            const key = getZonedStartOfDayUtc(new Date(c.timestamp as Date)).toISOString();
-            await earningRepo.incrementEarnings(key, -((c.quantity as number) * (c.pricePerUnit as number)));
-          } catch { /* ignore */ }
-        }
+        }).select("_id").lean();
         await Consumable.deleteMany({ orderId: { $in: orderIds } });
         counts["consumables"] = (counts["consumables"] ?? 0) + custConsumables.length;
 
@@ -288,17 +259,6 @@ export const deleteData = async (req: Request, res: Response, next: NextFunction
               $pull: { transactions: { orderId: { $in: orderIds } } },
               $inc: { balanceDue: delta },
             });
-          }
-        }
-
-        // Reverse daily_earnings for orders
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        for (const o of orderDocs as any[]) {
-          if (o.amountPaid > 0) {
-            try {
-              const key = getZonedStartOfDayUtc(new Date(o.orderDate)).toISOString();
-              await earningRepo.incrementEarnings(key, -o.amountPaid);
-            } catch { /* ignore */ }
           }
         }
       }
@@ -330,6 +290,8 @@ export const deleteData = async (req: Request, res: Response, next: NextFunction
         const r = await Dish.deleteMany({});
         counts["dishes"] = r.deletedCount;
       } else if (mod === "ledger") {
+        // Archived first, so dues already collected still count as earnings.
+        await CustomerLedger.aggregate([{ $merge: { into: ArchivedLedger.collection.name, whenMatched: "replace" } }]);
         const r = await CustomerLedger.deleteMany({});
         counts["ledger"] = r.deletedCount;
       }
@@ -373,17 +335,11 @@ export const importData = async (req: Request, res: Response, next: NextFunction
           paymentStatus: raw["paymentStatus"],
           amountPaid: raw["amountPaid"] ?? 0,
           balanceDueOnOrder: raw["balanceDueOnOrder"] ?? 0,
+          paidFromDues: raw["paidFromDues"] ?? 0,
           orderType: raw["orderType"] ?? "dine-in",
           deliveryAddress: raw["deliveryAddress"] ?? "",
           idempotencyKey: idempKey ?? null,
         } }, { upsert: true });
-        const amountPaid = Number(raw["amountPaid"]);
-        if (amountPaid > 0 && raw["orderDate"]) {
-          try {
-            const key = getZonedStartOfDayUtc(new Date(raw["orderDate"] as string)).toISOString();
-            await earningRepo.incrementEarnings(key, amountPaid);
-          } catch { /* ignore */ }
-        }
         cnt++;
       }
       counts["orders"] = cnt;
@@ -416,16 +372,6 @@ export const importData = async (req: Request, res: Response, next: NextFunction
           ...cData,
           timestamp: cData["timestamp"] ? new Date(cData["timestamp"] as string) : new Date(),
         }).catch(() => { /* skip duplicates */ });
-        if (cData["consumerType"] === "customer" && cData["orderId"] != null) {
-          const qty = Number(cData["quantity"]);
-          const ppu = Number(cData["pricePerUnit"] ?? cData["price_per_unit"]);
-          if (qty > 0 && ppu > 0 && cData["timestamp"]) {
-            try {
-              const key = getZonedStartOfDayUtc(new Date(cData["timestamp"] as string)).toISOString();
-              await earningRepo.incrementEarnings(key, qty * ppu);
-            } catch { /* ignore */ }
-          }
-        }
         cnt++;
       }
       counts["consumables"] = cnt;
@@ -504,45 +450,6 @@ export const importData = async (req: Request, res: Response, next: NextFunction
   }
 };
 
-// ─── Recalculate daily_earnings ───────────────────────────────────────────────
-
-export const recalcEarnings = async (_req: Request, res: Response, next: NextFunction) => {
-  try {
-    const orders = await Order.find({ amountPaid: { $gt: 0 } })
-      .select("orderDate amountPaid").lean();
-    const consumables = await Consumable.find({ consumerType: "customer", orderId: { $ne: null } })
-      .select("timestamp quantity pricePerUnit").lean();
-
-    const totals = new Map<string, number>();
-
-    for (const o of orders) {
-      try {
-        const key = getZonedStartOfDayUtc(new Date(o.orderDate as Date)).toISOString();
-        totals.set(key, (totals.get(key) ?? 0) + (o.amountPaid as number));
-      } catch { /* skip */ }
-    }
-    for (const c of consumables) {
-      try {
-        const key = getZonedStartOfDayUtc(new Date(c.timestamp as Date)).toISOString();
-        totals.set(key, (totals.get(key) ?? 0) + (c.quantity as number) * (c.pricePerUnit as number));
-      } catch { /* skip */ }
-    }
-
-    await DailyEarning.deleteMany({});
-    for (const [dateIso, total] of totals) {
-      await earningRepo.incrementEarnings(dateIso, total);
-    }
-
-    res.json({
-      success: true,
-      message: `Recalculated earnings for ${totals.size} day(s).`,
-      data: Object.fromEntries(totals),
-    });
-  } catch (err) {
-    next(err);
-  }
-};
-
 // ─── Full DB Reset ─────────────────────────────────────────────────────────────
 
 export const resetDb = async (req: Request, res: Response, next: NextFunction) => {
@@ -566,12 +473,13 @@ export const resetDb = async (req: Request, res: Response, next: NextFunction) =
     }
     const isMatch = await bcrypt.compare(password, (user as Record<string, unknown>).password as string);
     if (!isMatch) {
-      res.status(401).json({ success: false, message: "Incorrect password." });
+      res.status(403).json({ success: false, message: "Incorrect password." });
       return;
     }
 
     await Promise.all([
       CustomerLedger.deleteMany({}),
+      ArchivedLedger.deleteMany({}),
       Consumable.deleteMany({}),
       Order.deleteMany({}),
       Payment.deleteMany({}),

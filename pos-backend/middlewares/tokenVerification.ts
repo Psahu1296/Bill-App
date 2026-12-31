@@ -4,6 +4,7 @@ import createHttpError from "http-errors";
 import jwt from "jsonwebtoken";
 import config from "../config/config";
 import * as userRepo from "../repositories/userRepo";
+import { isOutdated, shouldRenew, startSession } from "../utils/session";
 
 const isVerifiedUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -21,9 +22,19 @@ const isVerifiedUser = async (req: Request, res: Response, next: NextFunction) =
       return next(createHttpError(401, "User does not exist!"));
     }
 
+    if (isOutdated(decodeToken.iat ?? 0, user.passwordChangedAt)) {
+      return next(createHttpError(401, "The password was changed. Please sign in again."));
+    }
+
+    if (shouldRenew(decodeToken.iat ?? 0) && !res.headersSent && req.path !== "/logout") {
+      startSession(res, user._id);
+    }
+
     next();
-  } catch {
-    next(createHttpError(401, "Invalid Token!"));
+  } catch (error) {
+    // Only a bad token means signed out. A database failure must not sign everyone out.
+    if (error instanceof jwt.JsonWebTokenError) return next(createHttpError(401, "Invalid Token!"));
+    next(error);
   }
 };
 

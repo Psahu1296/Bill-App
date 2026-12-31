@@ -1,72 +1,39 @@
-import React, { useEffect, useState } from "react";
-const restaurant = "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?q=80&w=1200&auto=format&fit=crop";
-const logo = "/dhaba_logo.webp";
-import Register from "../components/auth/Register";
+import React, { useEffect } from "react";
 import Login from "../components/auth/Login";
 
+const restaurant = "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?q=80&w=1200&auto=format&fit=crop";
+const logo = "/dhaba_logo.webp";
+
 const Auth: React.FC = () => {
-  useEffect(() => { document.title = "Dhaba POS | Login"; }, []);
-  const [isRegister, setIsRegister] = useState(false);
+  useEffect(() => { document.title = "Dhaba POS | Sign in"; }, []);
 
   return (
     <div className="flex min-h-screen w-full bg-dhaba-bg">
-      {/* Left — Hero */}
-      <div className="w-1/2 relative flex items-center justify-center overflow-hidden">
-        <img className="w-full h-full object-cover scale-105" src={restaurant} alt="Restaurant" />
-        <div className="absolute inset-0 bg-gradient-to-br from-dhaba-bg/90 via-dhaba-bg/70 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-dhaba-bg via-transparent to-transparent" />
-
-        <div className="absolute bottom-12 left-10 right-10">
-          <h2 className="font-display text-5xl font-bold text-dhaba-text leading-tight mb-4">
-            Welcome to <br />
-            <span className="text-dhaba-accent">Dhaba</span>POS
-          </h2>
-          <p className="text-dhaba-muted text-lg max-w-md leading-relaxed">
+      <div className="relative hidden w-1/2 overflow-hidden md:block">
+        <img className="h-full w-full object-cover" src={restaurant} alt="" />
+        <div className="absolute inset-0 bg-gradient-to-t from-dhaba-bg via-dhaba-bg/50 to-transparent" />
+        <figure className="absolute bottom-12 left-10 right-10">
+          <blockquote className="max-w-md text-lg leading-relaxed text-dhaba-text">
             "Serve customers the best food with love and they'll keep coming back."
-          </p>
-          <p className="text-dhaba-accent font-semibold mt-4 text-sm tracking-wider uppercase">
-            — Dhaba Founder
-          </p>
-        </div>
+          </blockquote>
+          <figcaption className="mt-3 text-sm font-semibold text-dhaba-accent">— Dhaba Founder</figcaption>
+        </figure>
       </div>
 
-      {/* Right — Form */}
-      <div className="w-1/2 min-h-screen flex flex-col justify-center p-16">
-        <div className="max-w-md mx-auto w-full">
-          <div className="flex flex-col items-center gap-3 mb-10">
-            <div className="relative">
-              <img src={logo} alt="Logo" className="h-16 w-16 object-contain" />
-              <div className="absolute -inset-2 bg-dhaba-accent/20 rounded-2xl blur-lg" />
-            </div>
+      <main className="flex min-h-screen flex-1 flex-col justify-center p-6">
+        <div className="mx-auto w-full max-w-sm space-y-6">
+          <div className="flex flex-col items-center gap-3">
+            <img src={logo} alt="" className="h-16 w-16 object-contain" />
             <h1 className="font-display text-2xl font-bold text-dhaba-text">
-              Dhaba<span className="text-dhaba-accent">POS</span>
+              Dhaba <span className="text-dhaba-accent">POS</span>
             </h1>
           </div>
-
-          <h2 className="font-display text-3xl text-center font-bold text-dhaba-text mb-2">
-            {isRegister ? "Create Account" : "Sign In"}
-          </h2>
-          <p className="text-dhaba-muted text-center text-sm mb-8">
-            {isRegister ? "Register as a new employee" : "Enter your credentials to continue"}
-          </p>
-
-          <div className="glass-card rounded-3xl p-8">
-            {isRegister ? <Register setIsRegister={setIsRegister} /> : <Login />}
+          <div className="surface rounded-2xl p-6">
+            <Login />
           </div>
-
-          <div className="flex justify-center mt-6">
-            <p className="text-sm text-dhaba-muted">
-              {isRegister ? "Already have an account? " : "Don't have an account? "}
-              <button
-                onClick={() => setIsRegister(!isRegister)}
-                className="text-dhaba-accent font-bold hover:underline"
-              >
-                {isRegister ? "Sign in" : "Sign up"}
-              </button>
-            </p>
-          </div>
+          <p className="text-center text-sm text-dhaba-muted">Ask the owner for an account.</p>
         </div>
-      </div>
+      </main>
     </div>
   );
 };

@@ -1,5 +1,7 @@
 import React from "react";
 import type { Order } from "../../types";
+import { extraCharge, extraChargeLabel } from "../../utils/bill";
+import { hasRealTable, isWalkIn, placeOf, variantLabel } from "../../utils/order";
 
 interface Props { order: Order; }
 
@@ -9,6 +11,7 @@ const BillTemplate: React.FC<Props> = ({ order }) => {
     hour: "2-digit", minute: "2-digit",
   });
 
+  const extra = extraCharge(order);
   const balanceDue = Math.max(0, order.bills.totalWithTax - (order.amountPaid || 0));
 
   return (
@@ -25,9 +28,9 @@ const BillTemplate: React.FC<Props> = ({ order }) => {
       <div style={{ marginBottom: "4px" }}>
         <Row label="Order #" value={order._id.slice(-6).toUpperCase()} />
         <Row label="Date" value={date} />
-        <Row label="Customer" value={order.customerDetails.name} />
-        {order.customerDetails.phone && <Row label="Phone" value={order.customerDetails.phone} />}
-        <Row label="Table" value={`T-${order.table?.tableNo ?? "N/A"}  |  Guests: ${order.customerDetails.guests}`} />
+        {!isWalkIn(order) && <Row label="Customer" value={order.customerDetails.name} />}
+        {!isWalkIn(order) && order.customerDetails.phone && <Row label="Phone" value={order.customerDetails.phone} />}
+        <Row label={placeOf(order)} value={hasRealTable(order) ? `Guests: ${order.customerDetails.guests}` : ""} />
       </div>
 
       <hr style={{ border: "none", borderTop: "1px dashed #999", margin: "8px 0" }} />
@@ -41,7 +44,7 @@ const BillTemplate: React.FC<Props> = ({ order }) => {
         return (
           <div key={i} style={{ marginBottom: "4px" }}>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>{item.name}{item.variantSize ? ` (${item.variantSize})` : ""} ×{item.quantity}</span>
+              <span>{item.name}{variantLabel(item.variantSize) && ` (${variantLabel(item.variantSize)})`} ×{item.quantity}</span>
               <span style={{ flexShrink: 0, marginLeft: "8px" }}>₹{item.price.toFixed(2)}</span>
             </div>
             {savedPerUnit > 0 && (
@@ -56,8 +59,9 @@ const BillTemplate: React.FC<Props> = ({ order }) => {
       <hr style={{ border: "none", borderTop: "1px dashed #999", margin: "8px 0" }} />
 
       {/* Bill breakdown */}
-      <Row label="Subtotal" value={`₹${order.bills.total.toFixed(2)}`} />
+      <Row label="Subtotal" value={`₹${(order.bills.total - extra).toFixed(2)}`} />
       {!!order.bills.discount && <Row label="Discount" value={`-₹${order.bills.discount.toFixed(2)}`} />}
+      {extra > 0 && <Row label={extraChargeLabel(order)} value={`₹${extra.toFixed(2)}`} />}
       {/* Round off is intentionally not shown — total is already rounded, no need to explain the gap */}
 
       <hr style={{ border: "none", borderTop: "1px solid #000", margin: "8px 0" }} />
@@ -68,7 +72,7 @@ const BillTemplate: React.FC<Props> = ({ order }) => {
       <hr style={{ border: "none", borderTop: "1px solid #000", margin: "8px 0" }} />
 
       {/* Payment */}
-      <Row label={`Paid (${order.paymentMethod})`} value={`₹${(order.amountPaid || 0).toFixed(2)}`} />
+      {order.amountPaid > 0 && <Row label={`Paid (${order.paymentMethod ?? "Cash"})`} value={`₹${order.amountPaid.toFixed(2)}`} />}
       {balanceDue > 0 && <Row label="Balance Due" value={`₹${balanceDue.toFixed(2)}`} bold />}
 
       {/* Savings banner */}

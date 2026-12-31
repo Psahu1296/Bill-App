@@ -1,9 +1,12 @@
-import React, { useRef, useEffect, useState } from "react";
-import { IoNotificationsOutline, IoNotifications } from "react-icons/io5";
-import { MdReceiptLong, MdPeopleAlt, MdAccountBalanceWallet } from "react-icons/md";
-import { IoCheckmarkDone, IoClose } from "react-icons/io5";
+import React, { useState } from "react";
+import { Popover } from "radix-ui";
+import { IoCheckmarkDone, IoClose, IoNotifications, IoNotificationsOutline } from "react-icons/io5";
+import { MdAccountBalanceWallet, MdPeopleAlt, MdReceiptLong } from "react-icons/md";
 import { useNavigate } from "react-router-dom";
+import { Button } from "../ui";
 import type { ReminderItem } from "../../hooks/useReminders";
+import { daysAgo, isoDay } from "../../utils/dates";
+import { rupees } from "../../utils/money";
 
 interface Props {
   reminders: ReminderItem[];
@@ -12,9 +15,9 @@ interface Props {
 }
 
 const ICON_MAP: Record<ReminderItem["type"], React.ReactNode> = {
-  expense_reminder: <MdReceiptLong className="text-dhaba-accent text-lg flex-shrink-0" />,
-  labor_reminder: <MdPeopleAlt className="text-orange-400 text-lg flex-shrink-0" />,
-  credit_reminder: <MdAccountBalanceWallet className="text-dhaba-danger text-lg flex-shrink-0" />,
+  expense_reminder: <MdReceiptLong className="shrink-0 text-lg text-dhaba-accent" />,
+  labor_reminder: <MdPeopleAlt className="shrink-0 text-lg text-dhaba-orange" />,
+  credit_reminder: <MdAccountBalanceWallet className="shrink-0 text-lg text-dhaba-danger-text" />,
 };
 
 const NAV_MAP: Record<ReminderItem["type"], string> = {
@@ -24,118 +27,66 @@ const NAV_MAP: Record<ReminderItem["type"], string> = {
 };
 
 function formatDate(iso: string): string {
-  const today = new Date().toISOString().slice(0, 10);
-  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  if (iso === today) return "Today";
-  if (iso === yesterday) return "Yesterday";
+  if (iso === isoDay()) return "Today";
+  if (iso === daysAgo(1)) return "Yesterday";
   return iso;
 }
 
 const ReminderBell: React.FC<Props> = ({ reminders, onDismiss, onAcknowledge }) => {
   const [open, setOpen] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const count = reminders.length;
-
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: MouseEvent) => {
-      if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [open]);
+  const label = count > 0 ? `${count} reminder${count === 1 ? "" : "s"}` : "Reminders";
 
   return (
-    <div className="relative" ref={panelRef}>
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className="glass-card rounded-xl p-2.5 hover:bg-dhaba-surface-hover transition-all duration-200 group relative"
-        title={count > 0 ? `${count} reminder(s) pending` : "No pending reminders"}
-      >
-        {count > 0 ? (
-          <IoNotifications className="text-dhaba-accent text-xl" />
-        ) : (
-          <IoNotificationsOutline className="text-dhaba-muted text-xl group-hover:text-dhaba-accent transition-colors" />
-        )}
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger aria-label={label} title={label} className="icon-btn relative">
+        {count > 0 ? <IoNotifications className="text-xl text-dhaba-accent" /> : <IoNotificationsOutline className="text-xl" />}
         {count > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full bg-dhaba-danger text-white text-[10px] font-bold flex items-center justify-center px-1 border-2 border-dhaba-surface">
+          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-dhaba-danger-text px-1 text-xs font-bold text-dhaba-bg">
             {count > 9 ? "9+" : count}
           </span>
         )}
-      </button>
-
-      {open && (
-        <div className="absolute right-0 top-full mt-2 w-80 glass-card rounded-2xl shadow-glow border border-dhaba-border/30 z-50 overflow-hidden">
-          <div className="px-4 py-3 border-b border-dhaba-border/20 flex items-center justify-between">
-            <span className="text-sm font-bold text-dhaba-text tracking-wide">
-              {count > 0 ? `${count} Reminder${count > 1 ? "s" : ""}` : "All clear"}
-            </span>
-            <button onClick={() => setOpen(false)} className="text-dhaba-muted hover:text-dhaba-text transition-colors">
-              <IoClose className="text-lg" />
-            </button>
-          </div>
-
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content side="top" align="start" sideOffset={8} collisionPadding={8} className="menu-pop panel z-[60] w-80 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl">
+          <p className="border-b border-dhaba-border/50 px-4 py-3 text-sm font-bold text-dhaba-text">{label}</p>
           {count === 0 ? (
-            <div className="px-4 py-6 text-center text-dhaba-muted text-sm">
-              No pending reminders
-            </div>
+            <p className="px-4 py-6 text-center text-sm text-dhaba-muted">All clear</p>
           ) : (
-            <ul className="divide-y divide-dhaba-border/10 max-h-96 overflow-y-auto">
+            <ul className="max-h-96 divide-y divide-dhaba-border/40 overflow-y-auto">
               {reminders.map((r, i) => (
-                <li key={`${r.type}-${r.date}-${i}`} className="px-4 py-3 flex flex-col gap-2">
+                <li key={`${r.type}-${r.date}-${i}`} className="space-y-2 px-4 py-3">
                   <div className="flex items-start gap-2">
                     {ICON_MAP[r.type]}
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-dhaba-text leading-snug">{r.message}</p>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-[10px] text-dhaba-muted font-medium uppercase tracking-wide">
-                          {formatDate(r.date)}
-                        </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm leading-snug text-dhaba-text">{r.message}</p>
+                      <p className="mt-0.5 flex gap-2 text-xs text-dhaba-muted">
+                        <span>{formatDate(r.date)}</span>
                         {r.type === "credit_reminder" && r.totalAmount != null && (
-                          <span className="text-[10px] text-dhaba-danger font-semibold">
-                            ₹{r.totalAmount.toLocaleString("en-IN")} due
-                          </span>
+                          <span className="font-semibold text-dhaba-danger-text">{rupees(r.totalAmount)} due</span>
                         )}
-                      </div>
+                      </p>
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-2 pl-6">
-                    <button
-                      onClick={() => { navigate(NAV_MAP[r.type]); setOpen(false); }}
-                      className="text-[11px] text-dhaba-accent font-semibold hover:underline"
-                    >
-                      Go there →
-                    </button>
-                    <div className="flex-1" />
-                    <button
-                      onClick={() => onDismiss(r)}
-                      title="Dismiss until next reminder"
-                      className="flex items-center gap-1 text-[11px] text-dhaba-muted hover:text-dhaba-text transition-colors px-2 py-1 rounded-lg hover:bg-dhaba-surface-hover"
-                    >
-                      <IoClose className="text-sm" />
+                  <div className="flex items-center justify-end gap-1">
+                    <Button size="sm" variant="ghost" className="mr-auto" onClick={() => { navigate(NAV_MAP[r.type]); setOpen(false); }}>
+                      Open
+                    </Button>
+                    <Button size="sm" variant="ghost" icon={<IoClose />} title="Dismiss until next reminder" onClick={() => onDismiss(r)}>
                       Dismiss
-                    </button>
-                    <button
-                      onClick={() => onAcknowledge(r)}
-                      title="Mark as handled — won't show again today"
-                      className="flex items-center gap-1 text-[11px] text-dhaba-success font-semibold hover:text-dhaba-success/80 transition-colors px-2 py-1 rounded-lg hover:bg-dhaba-success/10"
-                    >
-                      <IoCheckmarkDone className="text-sm" />
+                    </Button>
+                    <Button size="sm" variant="success" icon={<IoCheckmarkDone />} title="Mark as handled, hidden for today" onClick={() => onAcknowledge(r)}>
                       Done
-                    </button>
+                    </Button>
                   </div>
                 </li>
               ))}
             </ul>
           )}
-        </div>
-      )}
-    </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 };
 

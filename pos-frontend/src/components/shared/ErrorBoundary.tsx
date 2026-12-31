@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Button } from "../ui";
 
 interface Props {
   children: ReactNode;
@@ -29,12 +30,7 @@ export class ErrorBoundary extends Component<Props, State> {
       return this.props.fallback ?? (
         <div className="flex flex-col items-center justify-center h-screen gap-4 text-dhaba-muted">
           <p className="text-lg font-semibold">Something went wrong.</p>
-          <button
-            className="glass-input rounded-xl px-4 py-2 text-sm hover:text-dhaba-text transition-colors"
-            onClick={() => this.setState({ hasError: false, error: null })}
-          >
-            Try again
-          </button>
+          <Button onClick={() => this.setState({ hasError: false, error: null })}>Try again</Button>
         </div>
       );
     }
