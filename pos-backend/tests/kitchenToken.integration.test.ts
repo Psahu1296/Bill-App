@@ -178,3 +178,16 @@ test("two first rounds for one free table share one order", async () => {
   assert.equal(a.body.data.orderId, b.body.data.orderId);
   assert.equal((await order(a.body.data.orderId)).bills.totalWithTax, 200);
 });
+
+test("retry after a lost token works even if the dish sold out meanwhile", async () => {
+  const t5 = await models.Table.create({ tableNo: 5 });
+  const first = await send("lost-000001", t5);
+  await models.KitchenToken.deleteOne({ clientKey: "lost-000001" });
+  await models.Dish.updateOne({ _id: dal._id }, { isAvailable: false });
+  const again = await send("lost-000001", t5);
+  await models.Dish.updateOne({ _id: dal._id }, { isAvailable: true });
+  assert.equal(again.status, 201);
+  assert.equal(again.body.data.orderId, first.body.data.orderId);
+  assert.ok(again.body.data.token);
+  assert.equal((await order(first.body.data.orderId)).items.length, 1);
+});

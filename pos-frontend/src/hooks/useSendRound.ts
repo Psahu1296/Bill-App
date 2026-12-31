@@ -42,11 +42,16 @@ export function useSendRound() {
     },
     onError: (error) => {
       const status = isAxiosError(error) ? error.response?.status : undefined;
-      if (isAxiosError(error) && status && status >= 400 && status < 500) {
-        // Rejected, so nothing was saved.
+      const message = isAxiosError(error) ? error.response?.data?.message : undefined;
+      if (status && status >= 400 && status < 500) {
+        // A rejected retry says nothing about the first try, so stay locked on the same key.
+        if (unsure) {
+          enqueueSnackbar(message ?? "The order was not accepted.", { variant: "error" });
+          return;
+        }
+        // First try rejected, so nothing was saved.
         clientKey.current = crypto.randomUUID();
-        setUnsure(false);
-        enqueueSnackbar(error.response?.data?.message ?? "The order was not accepted.", { variant: "error" });
+        enqueueSnackbar(message ?? "The order was not accepted.", { variant: "error" });
         return;
       }
       setUnsure(true);

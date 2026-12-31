@@ -45,7 +45,8 @@ const QuickOrder: React.FC = () => {
 
           {round.unsure && (
             <div role="alert" className="shrink-0 rounded-xl border border-dhaba-danger/40 bg-dhaba-danger/10 p-3 text-sm text-dhaba-danger space-y-2">
-              <p className="font-bold">Connection problem. Tap Send again, it won't be cooked twice.</p>
+              <p className="font-bold">Connection problem. Press Send again, it won't be billed twice.</p>
+              <p>Before you discard, check Tokens: it may already be saved.</p>
               <button type="button" onClick={round.discard} disabled={round.sending} className="rounded-lg border border-dhaba-danger/40 px-3 py-1 text-xs font-bold">
                 Discard
               </button>

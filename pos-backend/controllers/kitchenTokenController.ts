@@ -53,11 +53,14 @@ const placeRound = async (req: Request, res: Response, next: NextFunction) => {
       .map((line: RoundLineInput) => line?.dishId)
       .filter((id): id is string => typeof id === "string");
     const dishes = await dishRepo.findByIds(dishIds);
-    const round = buildRound(lines, new Map(dishes.map(d => [d._id, d as RoundDish])), clientKey);
+    // Set when the order was saved but token creation failed last time. A dish that sold out
+    // since then must not block the retry: that order already exists.
+    let order = await orderRepo.findByRoundKey(clientKey);
+    const alreadySaved = order !== null;
+    const round = buildRound(lines, new Map(dishes.map(d =>
+      [d._id, { ...d, isAvailable: d.isAvailable || alreadySaved } as RoundDish])), clientKey);
 
     const isVirtual = Boolean(table.isVirtual);
-    // Set when the order was saved but token creation failed last time.
-    let order = await orderRepo.findByRoundKey(clientKey);
 
     if (!order) {
       if (!isVirtual && table.currentOrder) {
