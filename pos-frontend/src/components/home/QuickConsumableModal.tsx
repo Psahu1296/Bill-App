@@ -4,7 +4,7 @@ import { addConsumable, getAllStaff, getDishes } from "../../https";
 import { enqueueSnackbar } from "notistack";
 import type { ConsumableType, ConsumerType, StaffMember, Dish } from "../../types";
 import { QK, refreshOrders } from "../../constants/queryKeys";
-import { CONSUMERS, DEFAULT_TYPES, dishToType, type TypeConfig } from "../../constants/consumables";
+import { CONSUMERS, DEFAULT_TYPES, withDishPrices, type TypeConfig } from "../../constants/consumables";
 import { rupees } from "../../utils/money";
 import { Button, Dialog, Field, inputClass, Tabs } from "../ui";
 import ChipPicker from "./ChipPicker";
@@ -39,15 +39,7 @@ const QuickConsumableModal: React.FC<QuickConsumableModalProps> = ({ onClose }) 
     getDishes()
       .then((res) => {
         const dishes: Dish[] = res.data?.data ?? [];
-        setTypes((prev) =>
-          prev.map((cfg) => {
-            const match = dishes.find((d) => dishToType(d) === cfg.id);
-            if (match && match.variants.length > 0) {
-              return { ...cfg, variants: match.variants.map((v) => ({ label: v.size, price: v.price })) };
-            }
-            return cfg;
-          })
-        );
+        setTypes((prev) => withDishPrices(prev, dishes));
       })
       .catch(() => {});
   }, []);

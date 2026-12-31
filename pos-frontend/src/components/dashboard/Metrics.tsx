@@ -11,18 +11,19 @@ import {
   getDailySummary,
   getDailySummaryRange,
 } from "../../https";
-import MatrixCard from "../matrix/MatrixCard";
 import DashboardCharts from "./DashboardCharts";
 import type { Dish, Order, Table } from "../../types";
-import { FaUtensils, FaTable, FaHourglassHalf, FaLayerGroup } from "react-icons/fa";
-import { MdCalendarMonth } from "react-icons/md";
 import { QK } from "../../constants/queryKeys";
+import { daysAgo, isoDay } from "../../utils/dates";
+import { rupees } from "../../utils/money";
+import { inputClass, StatStrip, Tabs } from "../ui";
 
-const PRESET_TYPES = [
-  { value: "day",   label: "Today"     },
-  { value: "week",  label: "This Week" },
-  { value: "month", label: "This Month"},
-  { value: "year",  label: "This Year" },
+const PERIOD_TABS = [
+  { id: "day", label: "Today" },
+  { id: "week", label: "This week" },
+  { id: "month", label: "This month" },
+  { id: "year", label: "This year" },
+  { id: "custom", label: "Custom" },
 ];
 
 const TypeMap: Record<string, string> = {
@@ -36,30 +37,20 @@ interface DailySummaryItem {
   expenses: { total: number };
 }
 
-function fmt(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-function subDays(d: Date, n: number): Date {
-  const r = new Date(d);
-  r.setDate(r.getDate() - n);
-  return r;
-}
-
 function getPeriodRange(period: string): { from: string; to: string } {
   const today = new Date();
-  const todayStr = fmt(today);
+  const todayStr = isoDay(today);
   switch (period) {
     case "week": {
       const day = today.getDay();
       const monday = new Date(today);
       monday.setDate(today.getDate() - (day === 0 ? 6 : day - 1));
-      return { from: fmt(monday), to: todayStr };
+      return { from: isoDay(monday), to: todayStr };
     }
     case "month":
-      return { from: fmt(new Date(today.getFullYear(), today.getMonth(), 1)), to: todayStr };
+      return { from: isoDay(new Date(today.getFullYear(), today.getMonth(), 1)), to: todayStr };
     case "year":
-      return { from: fmt(new Date(today.getFullYear(), 0, 1)), to: todayStr };
+      return { from: isoDay(new Date(today.getFullYear(), 0, 1)), to: todayStr };
     default:
       return { from: todayStr, to: todayStr };
   }
@@ -69,8 +60,8 @@ const Metrics: React.FC = () => {
   const [period, setPeriod] = React.useState("day");
   const isCustom = period === "custom";
 
-  const todayStr = fmt(new Date());
-  const [customFrom, setCustomFrom] = React.useState(() => fmt(subDays(new Date(), 6)));
+  const todayStr = isoDay();
+  const [customFrom, setCustomFrom] = React.useState(() => daysAgo(6));
   const [customTo, setCustomTo] = React.useState(todayStr);
 
   // ── Preset financial data ────────────────────────────────────────────────────
@@ -202,143 +193,32 @@ const Metrics: React.FC = () => {
   const activeOrders    = inProgress.length + ready.length;
   const uniqueCategories = new Set(dishes.map((d) => d.type)).size;
 
-  const liveCards = [
-    {
-      icon: <FaUtensils />,
-      title: "Dishes",
-      value: `${availableDishes} / ${totalDishes}`,
-      sub: "available",
-      color: "text-dhaba-accent",
-      iconBg: "bg-dhaba-accent/15",
-    },
-    {
-      icon: <FaLayerGroup />,
-      title: "Categories",
-      value: String(uniqueCategories),
-      sub: "dish types",
-      color: "text-dhaba-warning",
-      iconBg: "bg-dhaba-warning/15",
-    },
-    {
-      icon: <FaTable />,
-      title: "Tables",
-      value: `${bookedTables} / ${totalTables}`,
-      sub: "occupied",
-      color: "text-dhaba-success",
-      iconBg: "bg-dhaba-success/15",
-    },
-    {
-      icon: <FaHourglassHalf />,
-      title: "Active Orders",
-      value: String(activeOrders),
-      sub: `${inProgress.length} cooking · ${ready.length} ready`,
-      color: activeOrders > 0 ? "text-dhaba-danger" : "text-dhaba-muted",
-      iconBg: activeOrders > 0 ? "bg-dhaba-danger/15" : "bg-dhaba-surface",
-      pulse: activeOrders > 0,
-    },
-  ];
-
   const chartPeriodLabel = isCustom ? "custom" : period;
+  const dateClass = `${inputClass} !w-auto`;
+  const summary = (dailySummaryRes?.data as { data?: { avg_order_value: number } })?.data;
 
   return (
-    <div className="container mx-auto px-6">
-      {/* ── Header + period selector ── */}
-      <div className="flex flex-wrap justify-between items-start gap-4 mb-6">
-        <div>
-          <h2 className="font-display text-xl font-bold text-dhaba-text">Overall Performance</h2>
-          <p className="text-sm text-dhaba-muted mt-1">Track your dhaba's growth and metrics</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Preset period tabs */}
-          <div className="flex items-center gap-1 p-1 bg-dhaba-surface/50 rounded-xl border border-dhaba-border/50">
-            {PRESET_TYPES.map((t) => (
-              <button
-                key={t.value}
-                onClick={() => setPeriod(t.value)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
-                  period === t.value
-                    ? "bg-dhaba-accent/10 text-dhaba-accent border border-dhaba-accent/30"
-                    : "text-dhaba-muted hover:text-dhaba-text border border-transparent"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-            <button
-              onClick={() => setPeriod("custom")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
-                isCustom
-                  ? "bg-dhaba-accent/10 text-dhaba-accent border border-dhaba-accent/30"
-                  : "text-dhaba-muted hover:text-dhaba-text border border-transparent"
-              }`}
-            >
-              <MdCalendarMonth className="text-sm" />
-              Custom
-            </button>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <Tabs label="Period" items={PERIOD_TABS} value={period} onChange={setPeriod} />
+        {isCustom && (
+          <div className="flex items-center gap-2 text-sm text-dhaba-muted">
+            <input type="date" aria-label="From" value={customFrom} max={customTo} onChange={(e) => setCustomFrom(e.target.value)} className={dateClass} />
+            to
+            <input type="date" aria-label="To" value={customTo} min={customFrom} max={todayStr} onChange={(e) => setCustomTo(e.target.value)} className={dateClass} />
           </div>
-
-          {/* Date inputs — only visible in custom mode */}
-          {isCustom && (
-            <div className="flex items-center gap-2">
-              <input
-                type="date"
-                value={customFrom}
-                max={customTo}
-                onChange={(e) => setCustomFrom(e.target.value)}
-                className="glass-input rounded-xl px-3 py-2 text-dhaba-text text-xs font-medium focus:outline-none focus:ring-1 focus:ring-dhaba-accent/50"
-              />
-              <span className="text-dhaba-muted text-xs font-bold">to</span>
-              <input
-                type="date"
-                value={customTo}
-                min={customFrom}
-                max={todayStr}
-                onChange={(e) => setCustomTo(e.target.value)}
-                className="glass-input rounded-xl px-3 py-2 text-dhaba-text text-xs font-medium focus:outline-none focus:ring-1 focus:ring-dhaba-accent/50"
-              />
-            </div>
-          )}
-        </div>
+        )}
       </div>
 
-      {/* ── Financial cards ── */}
-      <div className="grid grid-cols-2 gap-4 mb-8">
-        <MatrixCard metric={{
-          title: "Expenses",
-          value: displayExpenses != null ? `₹${Math.floor(displayExpenses).toLocaleString("en-IN")}` : "No Data",
-          percentage: undefined,
-          color: "hsl(var(--dhaba-danger))",
-          isIncrease: false,
-        }} />
-        <MatrixCard metric={{
-          title: "Income",
-          value: `₹${displayIncome.toLocaleString("en-IN")}`,
-          percentage: percent ? `${percent}%` : undefined,
-          color: "hsl(var(--dhaba-success))",
-          isIncrease: (percent ?? 0) >= 0,
-        }} />
-      </div>
-
-      {/* ── Live stats ── */}
-      <div>
-        <h2 className="font-display text-xl font-bold text-dhaba-text mb-1">Live Stats</h2>
-        <p className="text-sm text-dhaba-muted mb-5">Real-time inventory &amp; order overview</p>
-        <div className="grid grid-cols-4 gap-4">
-          {liveCards.map(({ icon, title, value, sub, color, iconBg, pulse }) => (
-            <div key={title} className="glass-card rounded-2xl p-5 hover:shadow-glow transition-all duration-200 space-y-3">
-              <div className="flex items-center justify-between">
-                <p className="text-dhaba-muted text-xs font-bold tracking-wider uppercase">{title}</p>
-                <div className={`h-8 w-8 rounded-xl ${iconBg} ${color} flex items-center justify-center text-sm ${pulse ? "animate-pulse" : ""}`}>
-                  {icon}
-                </div>
-              </div>
-              <p className={`font-display text-3xl font-bold ${color}`}>{value}</p>
-              <p className="text-xs text-dhaba-muted">{sub}</p>
-            </div>
-          ))}
-        </div>
-      </div>
+      <StatStrip stats={[
+        { label: "Income", value: rupees(displayIncome), tone: "good", hint: percent ? `${percent > 0 ? "+" : ""}${percent}%` : undefined },
+        { label: "Expenses", value: displayExpenses != null ? rupees(Math.floor(displayExpenses)) : "No data", tone: "bad" },
+        ...(summary?.avg_order_value != null ? [{ label: "Avg order today", value: rupees(summary.avg_order_value) }] : []),
+        { label: "Active orders", value: activeOrders, tone: "accent", hint: `${inProgress.length} cooking · ${ready.length} ready` },
+        { label: "Tables occupied", value: `${bookedTables} / ${totalTables}` },
+        { label: "Dishes available", value: `${availableDishes} / ${totalDishes}` },
+        { label: "Dish types", value: uniqueCategories },
+      ]} />
 
       {/* ── Charts ── */}
       <DashboardCharts
@@ -348,7 +228,6 @@ const Metrics: React.FC = () => {
         customRange={isCustom ? { from: customFrom, to: customTo } : undefined}
         topDishes={(topDishesRes?.data as { data?: { name: string; totalRevenue: number; totalQuantity: number; orderCount: number }[] })?.data}
         paymentSplit={(dailySummaryRes?.data as { data?: { payment_split: { cash: number; upi: number; card: number; credit: number } } })?.data?.payment_split}
-        avgOrderValue={(dailySummaryRes?.data as { data?: { avg_order_value: number } })?.data?.avg_order_value}
       />
     </div>
   );

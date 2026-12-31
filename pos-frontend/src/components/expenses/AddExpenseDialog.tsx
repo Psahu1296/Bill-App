@@ -4,9 +4,9 @@ import { enqueueSnackbar } from "notistack";
 import PresetPicker from "./PresetPicker";
 import QuantityFields from "./QuantityFields";
 import { useActiveStaff, useExpensePresets } from "./useExpenses";
-import { EXPENSE_TYPES, guessUnit, typeLabel } from "./constants";
+import { EXPENSE_TYPES, guessUnit, presetCategory, typeLabel } from "./constants";
 import { Button, Dialog, Field, inputClass } from "../ui";
-import { addExpense, addStaffPayment } from "../../https";
+import { addExpense, addStaffPayment, createExpensePreset } from "../../https";
 import { QK } from "../../constants/queryKeys";
 import { isoDay } from "../../utils/dates";
 import { rupees } from "../../utils/money";
@@ -29,7 +29,7 @@ const AddExpenseDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [preset, setPreset] = useState<ExpensePreset | null>(null);
   const [editingPresets, setEditingPresets] = useState(false);
   const [presetDraft, setPresetDraft] = useState<{ name?: string } | null>(null);
-  const [showSavePrompt, setShowSavePrompt] = useState(false);
+  const [saveForNextTime, setSaveForNextTime] = useState(false);
   const [form, setForm] = useState(() => ({
     ...presetValues(null), quantity: "", unit: "", description: "", expenseDate: isoDay(), staffId: "",
   }));
@@ -38,12 +38,21 @@ const AddExpenseDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const isCustom = preset === null;
   const isStaffLinked = preset?.isStaffLinked ?? false;
   const lastThree = preset?.priceHistory?.slice(-3).reverse() ?? [];
+  const name = form.name.trim();
+  const canSaveAsPreset = isCustom && name !== "" && !presets.some((p) => p.name.toLowerCase() === name.toLowerCase());
 
   const selectPreset = (next: ExpensePreset | null) => {
     setPreset(next);
     set(presetValues(next));
     setTimeout(() => amountRef.current?.focus(), 100);
   };
+
+  // Its own request after the expense: if it fails, the expense stays saved.
+  const savePreset = useMutation({
+    mutationFn: () => createExpensePreset({ name, type: form.type, category: presetCategory(form.type), isStaffLinked: false }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [QK.expenses, "presets"] }),
+    onError: (err) => enqueueSnackbar(errorMessage(err, "Expense saved, but the preset was not."), { variant: "error" }),
+  });
 
   const expense = useMutation({
     mutationFn: () => addExpense({
@@ -59,6 +68,7 @@ const AddExpenseDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     onSuccess: () => {
       enqueueSnackbar("Expense added!", { variant: "success" });
       queryClient.invalidateQueries({ queryKey: [QK.expenses] });
+      if (saveForNextTime && canSaveAsPreset) savePreset.mutate();
       onClose();
     },
     onError: (err) => enqueueSnackbar(errorMessage(err, "Failed to add expense."), { variant: "error" }),
@@ -89,7 +99,6 @@ const AddExpenseDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       try { await staffPayment.mutateAsync(); } catch { return; }
     }
     expense.mutate();
-    if (isCustom && !presetDraft && !showSavePrompt) setShowSavePrompt(true);
   };
 
   return (
@@ -159,12 +168,11 @@ const AddExpenseDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           <Field label="Notes (optional)">
             <input value={form.description} onChange={(e) => set({ description: e.target.value })} className={inputClass} />
           </Field>
-          {showSavePrompt && isCustom && form.name.trim() && (
-            <div className="flex flex-wrap items-center gap-2 text-sm text-dhaba-muted">
-              <span className="mr-auto">Save "{form.name.trim()}" as a preset?</span>
-              <Button size="sm" variant="ghost" onClick={() => setShowSavePrompt(false)}>Skip</Button>
-              <Button size="sm" onClick={() => { setPresetDraft({ name: form.name.trim() }); setShowSavePrompt(false); }}>Save preset</Button>
-            </div>
+          {canSaveAsPreset && (
+            <label className="flex h-9 items-center gap-2 text-sm font-semibold text-dhaba-muted">
+              <input type="checkbox" checked={saveForNextTime} onChange={(e) => setSaveForNextTime(e.target.checked)} className="h-4 w-4 accent-[hsl(var(--dhaba-accent))]" />
+              Save for next time
+            </label>
           )}
         </form>
       </div>

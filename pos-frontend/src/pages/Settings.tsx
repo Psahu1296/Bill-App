@@ -3,16 +3,16 @@ import { useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { Page, Tabs } from "../components/ui";
 import type { RootState } from "../redux/store";
-import AppUpdate from "./AppUpdate";
-import DataManagement from "./DataManagement";
-import OnlineConfig from "./OnlineConfig";
-import ServerStatus from "./ServerStatus";
+import DataSection from "../components/settings/DataSection";
+import OnlineSection from "../components/settings/OnlineSection";
+import ServerSection from "../components/settings/ServerSection";
+import UpdateSection from "../components/settings/UpdateSection";
 
 const SECTIONS = [
-  { id: "online", label: "Online orders", adminOnly: true, Section: OnlineConfig },
-  { id: "data", label: "Backup & data", adminOnly: true, Section: DataManagement },
-  { id: "server", label: "Server", adminOnly: true, Section: ServerStatus },
-  { id: "update", label: "App update", adminOnly: false, Section: AppUpdate },
+  { id: "online", label: "Online orders", adminOnly: true, Section: OnlineSection },
+  { id: "data", label: "Backup & data", adminOnly: true, Section: DataSection },
+  { id: "server", label: "Server", adminOnly: true, Section: ServerSection },
+  { id: "update", label: "App update", adminOnly: false, Section: UpdateSection },
 ];
 
 const Settings: React.FC = () => {

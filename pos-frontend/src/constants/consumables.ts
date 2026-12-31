@@ -47,6 +47,18 @@ export const dishToType = (dish: Dish): ConsumableType | null => {
   return null;
 };
 
+/** The Tea & Gutka page also sells snacks; their sizes and prices come from the dish itself. */
+export const PAGE_TYPES: TypeConfig[] = [...DEFAULT_TYPES, { id: "snack", label: "Snacks", unit: "item", variants: [] }];
+
+/** The default sizes, replaced by the menu's where a dish of that name has its own. */
+export const withDishPrices = (types: TypeConfig[], dishes: Dish[]): TypeConfig[] =>
+  types.map((config) => {
+    const match = dishes.find((dish) => dishToType(dish) === config.id);
+    return match && match.variants.length > 0
+      ? { ...config, variants: match.variants.map((v) => ({ label: v.size, price: v.price })) }
+      : config;
+  });
+
 export const CONSUMERS: readonly { id: ConsumerType; label: string }[] = [
   { id: "customer", label: "Customer" },
   { id: "staff",    label: "Staff"    },

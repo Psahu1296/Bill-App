@@ -59,3 +59,7 @@ export const CATEGORY_TO_TYPE: Record<string, string> = {
   "Utilities": "utility_bill",
   "Other": "other",
 };
+
+/** The preset group a hand-typed expense goes under. Staff presets are linked to a person, so never that one. */
+export const presetCategory = (type: string) =>
+  PRESET_CATEGORIES.find((category) => category !== "Staff" && CATEGORY_TO_TYPE[category] === type) ?? "Other";
