@@ -5,7 +5,7 @@ const DishesPage: React.FC = () => {
   useEffect(() => { document.title = "Dhaba POS | Dishes"; }, []);
 
   return (
-    <div className="bg-dhaba-bg min-h-[calc(100vh-4rem)] pb-8">
+    <div className="min-h-[calc(100dvh-var(--topbar-h))] pb-8">
       <DishesList />
     </div>
   );

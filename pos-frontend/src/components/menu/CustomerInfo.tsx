@@ -13,10 +13,10 @@ const CustomerInfo: React.FC = () => {
         <h3 className="text-sm text-dhaba-text font-semibold">
           {customerData.customerName || "Customer Name"}
         </h3>
-        <p className="text-[10px] text-dhaba-muted mt-0.5">
+        <p className="text-xs text-dhaba-muted mt-0.5">
           #{customerData.orderId || "N/A"} · Dine in
         </p>
-        <p className="text-[10px] text-dhaba-muted mt-1">
+        <p className="text-xs text-dhaba-muted mt-1">
           {formatDate(dateTime)}
         </p>
       </div>

@@ -18,6 +18,7 @@ import { type LocalCartItem } from "../components/orders/PastOrderItemBuilder";
 import PastOrderSummary from "../components/orders/PastOrderSummary";
 import DishBoard from "../components/quickOrder/DishBoard";
 import LocalCartDisplay from "../components/orders/LocalCartDisplay";
+import { QK, refreshOrders } from "../constants/queryKeys";
 
 const AddPastOrderPage: React.FC = () => {
   const navigate    = useNavigate();
@@ -46,7 +47,7 @@ const AddPastOrderPage: React.FC = () => {
 
   // ── Tables ────────────────────────────────────────────────────
   const { data: tablesRes, isLoading: tablesLoading } = useQuery({
-    queryKey: ["tables"],
+    queryKey: [QK.tables],
     queryFn: getTables,
     staleTime: 60_000,
   });
@@ -147,12 +148,7 @@ const AddPastOrderPage: React.FC = () => {
     mutationFn: addOrder,
     onSuccess: () => {
       enqueueSnackbar("Past order added successfully!", { variant: "success" });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.invalidateQueries({ queryKey: ["tables"] });
-      queryClient.invalidateQueries({ queryKey: ["customerLedgers"] });
-      queryClient.invalidateQueries({ queryKey: ["customerProfiles"] });
-      queryClient.invalidateQueries({ queryKey: ["earnings"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboardEarnings"] });
+      refreshOrders(queryClient);
       navigate("/orders");
     },
     onError: (err) => {
@@ -200,10 +196,10 @@ const AddPastOrderPage: React.FC = () => {
   const totalQty = cartItems.reduce((s, i) => s + i.quantity, 0);
 
   return (
-    <div className="h-screen bg-dhaba-bg flex flex-col overflow-hidden">
+    <div className="h-[calc(100dvh-var(--topbar-h))] flex flex-col overflow-hidden">
 
       {/* Top bar */}
-      <div className="shrink-0 bg-dhaba-bg/90 backdrop-blur-md border-b border-dhaba-border/20 px-4 sm:px-6 py-4 flex items-center gap-4">
+      <div className="shrink-0 bg-dhaba-bg/90  border-b border-dhaba-border/20 px-4 sm:px-6 py-4 flex items-center gap-4">
         <button
           onClick={() => navigate("/orders")}
           className="p-2 rounded-xl hover:bg-dhaba-surface/60 text-dhaba-muted hover:text-dhaba-text transition-colors"
@@ -216,7 +212,7 @@ const AddPastOrderPage: React.FC = () => {
           </div>
           <div>
             <h1 className="font-display text-base font-bold text-dhaba-text">Add Past Order</h1>
-            <p className="text-[11px] text-dhaba-muted">Record an old order and update consumables</p>
+            <p className="text-xs text-dhaba-muted">Record an old order and update consumables</p>
           </div>
         </div>
       </div>
@@ -240,12 +236,12 @@ const AddPastOrderPage: React.FC = () => {
             {/* Customer */}
             <section>
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-[11px] font-bold uppercase tracking-wider text-dhaba-muted">Customer</h2>
+                <h2 className="text-xs font-bold uppercase tracking-wider text-dhaba-muted">Customer</h2>
                 <button
                   onClick={handleToggleDriver}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
                     isDriver
-                      ? "bg-blue-500/20 border-blue-500/40 text-blue-400"
+                      ? "bg-amber-500/20 border-amber-500/40 text-amber-400"
                       : "glass-input text-dhaba-muted hover:text-dhaba-text"
                   }`}
                 >
@@ -263,7 +259,7 @@ const AddPastOrderPage: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3 mt-3">
                 <div>
-                  <label className="text-[11px] text-dhaba-muted mb-1.5 block font-semibold">Guests</label>
+                  <label className="text-xs text-dhaba-muted mb-1.5 block font-semibold">Guests</label>
                   <div className="glass-input rounded-xl flex items-center overflow-hidden h-[42px]">
                     <button onClick={() => setGuests((g) => Math.max(1, g - 1))} className="px-3 h-full text-dhaba-accent font-bold hover:bg-dhaba-surface transition-colors">
                       <FaMinus className="text-xs" />
@@ -275,7 +271,7 @@ const AddPastOrderPage: React.FC = () => {
                   </div>
                 </div>
                 <div>
-                  <label className="text-[11px] text-dhaba-muted mb-1.5 block font-semibold">Order Date</label>
+                  <label className="text-xs text-dhaba-muted mb-1.5 block font-semibold">Order Date</label>
                   <input
                     type="date"
                     value={orderDate}
@@ -288,7 +284,7 @@ const AddPastOrderPage: React.FC = () => {
 
             {/* Order type & table */}
             <section>
-              <label className="text-[11px] text-dhaba-muted mb-2 block font-bold uppercase tracking-wider">Order Type & Table</label>
+              <label className="text-xs text-dhaba-muted mb-2 block font-bold uppercase tracking-wider">Order Type & Table</label>
               {tablesLoading ? (
                 <div className="glass-input rounded-xl px-4 py-3 text-sm text-dhaba-muted">Loading tables…</div>
               ) : (
@@ -304,7 +300,7 @@ const AddPastOrderPage: React.FC = () => {
                   <button
                     onClick={() => handleSelectOrderType("delivery")}
                     className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all ${
-                      orderType === "delivery" ? "bg-blue-500/20 border-blue-500/40 text-blue-400" : "glass-input text-dhaba-muted hover:text-dhaba-text"
+                      orderType === "delivery" ? "bg-amber-500/20 border-amber-500/40 text-amber-400" : "glass-input text-dhaba-muted hover:text-dhaba-text"
                     }`}
                   >
                     <PiTruckTrailerLight className="text-xs" /> Delivery
@@ -327,7 +323,7 @@ const AddPastOrderPage: React.FC = () => {
             {/* Cart items — always visible here, never below the menu */}
             {cartItems.length > 0 ? (
               <section>
-                <h2 className="text-[11px] font-bold uppercase tracking-wider text-dhaba-muted mb-2">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-dhaba-muted mb-2">
                   Order Items <span className="text-dhaba-accent">({totalQty})</span>
                 </h2>
                 <LocalCartDisplay

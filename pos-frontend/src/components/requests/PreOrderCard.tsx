@@ -54,14 +54,14 @@ const PreOrderCard: React.FC<PreOrderCardProps> = ({ item, onUpdate, onDelete })
 
   // Dynamic styling based on order type
   const orderTypeColors: Record<string, string> = {
-    delivery: "bg-purple-500/15 text-purple-400 border-purple-500/20",
-    pickup: "bg-teal-500/15 text-teal-400 border-teal-500/20",
-    "dine-in": "bg-blue-500/15 text-blue-400 border-blue-500/20",
+    delivery: "bg-orange-500/15 text-orange-400 border-orange-500/20",
+    pickup: "bg-emerald-500/15 text-emerald-400 border-emerald-500/20",
+    "dine-in": "bg-amber-500/15 text-amber-400 border-amber-500/20",
   };
   const typeBadgeClass = orderTypeColors[item.orderType.toLowerCase()] || "bg-gray-500/15 text-gray-400 border-gray-500/20";
 
   return (
-    <div className={`group relative bg-[#1A1C23]/80 backdrop-blur-md rounded-2xl overflow-hidden border border-white/5 shadow-xl hover:shadow-2xl transition-all duration-300 flex flex-col h-full`}>
+    <div className={`group relative bg-[#241e1b]/80  rounded-2xl overflow-hidden border border-white/5 shadow-xl hover:shadow-2xl transition-all duration-300 flex flex-col h-full`}>
       {/* Decorative vertical band matching status color */}
       <div className={`absolute top-0 bottom-0 left-0 w-1.5 ${cfg.border} shadow-[0_0_10px_currentColor] opacity-70`} />
       
@@ -78,35 +78,35 @@ const PreOrderCard: React.FC<PreOrderCardProps> = ({ item, onUpdate, onDelete })
             <div>
               <h3 className="font-bold text-white text-base leading-tight">{item.customerName}</h3>
               <div className="flex items-center gap-1.5 text-xs text-dhaba-muted mt-0.5">
-                <FaPhone className="text-[10px]" /> {item.customerPhone}
+                <FaPhone className="text-xs" /> {item.customerPhone}
               </div>
             </div>
           </div>
-          <span className={`px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-wider uppercase border shadow-sm ${cfg.badge}`}>
+          <span className={`px-2.5 py-1 rounded-lg text-xs font-bold tracking-wider uppercase border shadow-sm ${cfg.badge}`}>
             {cfg.label}
           </span>
         </div>
 
         {/* Info Tags Row */}
         <div className="flex flex-wrap items-center gap-2 mt-2">
-          <span className={`px-2 py-1 rounded border text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 ${typeBadgeClass}`}>
+          <span className={`px-2 py-1 rounded border text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${typeBadgeClass}`}>
             {item.orderType}
           </span>
-          <span className="px-2 py-1 rounded bg-black/30 border border-white/5 text-[10px] text-dhaba-muted flex items-center gap-1.5 font-medium">
+          <span className="px-2 py-1 rounded bg-black/30 border border-white/5 text-xs text-dhaba-muted flex items-center gap-1.5 font-medium">
             <FaUsers className="text-white/50" /> {item.guestCount} GUESTS
           </span>
-          <span className="px-2 py-1 rounded bg-black/30 border border-white/5 text-[10px] text-dhaba-accent flex items-center gap-1.5 font-bold">
+          <span className="px-2 py-1 rounded bg-black/30 border border-white/5 text-xs text-dhaba-accent flex items-center gap-1.5 font-bold">
              <FaCalendarAlt /> {fmtScheduled(item.scheduledFor)}
           </span>
           {item.depositPaid && (
-            <span className="px-2 py-1 rounded bg-dhaba-success/15 border border-dhaba-success/30 text-[10px] text-dhaba-success flex items-center gap-1.5 font-bold shadow-[0_0_8px_rgba(34,197,94,0.15)]">
+            <span className="px-2 py-1 rounded bg-dhaba-success/15 border border-dhaba-success/30 text-xs text-dhaba-success flex items-center gap-1.5 font-bold shadow-[0_0_8px_rgba(34,197,94,0.15)]">
               <FaCheck /> ₹{item.depositAmount} ADVANCE
             </span>
           )}
         </div>
 
         {item.orderType === "delivery" && item.deliveryAddress && (
-          <div className="mt-3 flex items-start gap-2 text-[11px] text-dhaba-muted/80 bg-black/20 p-2 rounded-lg border border-white/5">
+          <div className="mt-3 flex items-start gap-2 text-xs text-dhaba-muted/80 bg-black/20 p-2 rounded-lg border border-white/5">
             <FaMapMarkerAlt className="text-dhaba-danger mt-0.5 shrink-0" />
             <span className="line-clamp-2 leading-relaxed">{item.deliveryAddress}</span>
           </div>
@@ -117,7 +117,7 @@ const PreOrderCard: React.FC<PreOrderCardProps> = ({ item, onUpdate, onDelete })
       <div className="p-5 bg-transparent flex-1 relative z-10 flex flex-col gap-4">
         {/* Order Items */}
         <div>
-          <h4 className="text-[10px] uppercase font-bold text-dhaba-muted tracking-widest mb-2 flex items-center gap-1.5">
+          <h4 className="text-xs uppercase font-bold text-dhaba-muted tracking-widest mb-2 flex items-center gap-1.5">
             <FaClipboardList className="text-white/40" /> Order Summary
           </h4>
           <div className="bg-black/20 rounded-xl p-3 border border-white/5">
@@ -215,7 +215,7 @@ const PreOrderCard: React.FC<PreOrderCardProps> = ({ item, onUpdate, onDelete })
               {item.status === "confirmed" && (
                 <button
                   onClick={() => setShowPaymentModal(true)}
-                  className="px-4 py-1.5 rounded-lg text-xs font-bold bg-blue-500/20 text-blue-400 hover:bg-blue-500 hover:text-white border border-blue-500/30 transition-colors shadow-sm"
+                  className="px-4 py-1.5 rounded-lg text-xs font-bold bg-amber-500/20 text-amber-400 hover:bg-amber-500 hover:text-white border border-amber-500/30 transition-colors shadow-sm"
                 >
                   Complete
                 </button>

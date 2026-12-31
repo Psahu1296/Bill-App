@@ -44,20 +44,20 @@ const DishCard: React.FC<DishCardProps> = ({ dish, onEdit, onDelete }) => {
         {/* Top Badges */}
         <div className="absolute top-3 left-3 right-3 flex justify-between items-start">
           {/* Veg/Non-Veg Badge */}
-          <div className={`px-2.5 py-1 rounded-lg border flex items-center gap-1.5 backdrop-blur-md shadow-sm ${badge.bg}`}>
+          <div className={`px-2.5 py-1 rounded-lg border flex items-center gap-1.5  shadow-sm ${badge.bg}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${badge.dot} shadow-[0_0_5px_currentColor]`} />
-            <span className="text-[9px] font-black tracking-widest uppercase">{badge.label}</span>
+            <span className="text-xs font-black tracking-widest uppercase">{badge.label}</span>
           </div>
 
           {/* Feature Badges (Fire, Globe) */}
           <div className="flex flex-col gap-1.5 items-end">
             {dish.isFrequent && (
-              <div className="bg-dhaba-bg/80 text-dhaba-orange p-1.5 rounded-lg border border-dhaba-orange/30 backdrop-blur-md shadow-md" title="Frequently Ordered">
+              <div className="bg-dhaba-bg/80 text-dhaba-orange p-1.5 rounded-lg border border-dhaba-orange/30  shadow-md" title="Frequently Ordered">
                 <FaFire size={12} />
               </div>
             )}
             {dish.isOnlineAvailable && (
-              <div className="bg-dhaba-bg/80 text-dhaba-info p-1.5 rounded-lg border border-dhaba-info/30 backdrop-blur-md shadow-md" title="Available Online">
+              <div className="bg-dhaba-bg/80 text-dhaba-info p-1.5 rounded-lg border border-dhaba-info/30  shadow-md" title="Available Online">
                 <FaGlobe size={12} />
               </div>
             )}
@@ -66,7 +66,7 @@ const DishCard: React.FC<DishCardProps> = ({ dish, onEdit, onDelete }) => {
 
         {/* Unavailable Overlay */}
         {!dish.isAvailable && (
-          <div className="absolute inset-0 bg-dhaba-bg/60 backdrop-blur-sm flex items-center justify-center z-10">
+          <div className="absolute inset-0 bg-dhaba-bg/60  flex items-center justify-center z-10">
             <span className="text-dhaba-danger font-black text-xs tracking-[0.2em] uppercase bg-dhaba-danger/10 border border-dhaba-danger/30 px-4 py-2 rounded-xl shadow-[0_0_20px_hsl(var(--dhaba-danger)/0.2)]">
               Unavailable
             </span>
@@ -76,12 +76,12 @@ const DishCard: React.FC<DishCardProps> = ({ dish, onEdit, onDelete }) => {
         {/* Base Price Float */}
         <div className="absolute bottom-3 right-3 flex flex-col items-end">
           {dish.variants?.[0]?.markedPrice != null && dish.variants[0].markedPrice > dish.variants[0].price && (
-            <div className="text-[10px] font-bold line-through text-dhaba-muted mb-0.5 tracking-wide">
+            <div className="text-xs font-bold line-through text-dhaba-muted mb-0.5 tracking-wide">
               ₹{dish.variants[0].markedPrice}
             </div>
           )}
-          <div className="bg-dhaba-bg/80 backdrop-blur-md px-3 py-1.5 rounded-xl border border-dhaba-border shadow-lg flex items-center gap-1.5">
-            <span className="text-[9px] font-black text-dhaba-muted tracking-widest uppercase">From</span>
+          <div className="bg-dhaba-bg/80  px-3 py-1.5 rounded-xl border border-dhaba-border shadow-lg flex items-center gap-1.5">
+            <span className="text-xs font-black text-dhaba-muted tracking-widest uppercase">From</span>
             <span className="font-display text-lg font-black text-dhaba-accent drop-shadow-[0_0_8px_hsl(var(--dhaba-accent)/0.5)]">
               ₹{dish.variants?.[0]?.price ?? "—"}
             </span>
@@ -96,11 +96,11 @@ const DishCard: React.FC<DishCardProps> = ({ dish, onEdit, onDelete }) => {
             {dish.name}
           </h3>
           <div className="flex items-center gap-2 mt-2">
-            <span className="text-[9px] text-dhaba-muted font-black tracking-widest uppercase bg-dhaba-surface px-2 py-0.5 rounded border border-dhaba-border/50">
+            <span className="text-xs text-dhaba-muted font-black tracking-widest uppercase bg-dhaba-surface px-2 py-0.5 rounded border border-dhaba-border/50">
               {dish.numberOfOrders} orders
             </span>
             {dish.numberOfOrders > 100 && (
-              <span className="text-[8px] bg-dhaba-accent/10 border border-dhaba-accent/30 text-dhaba-accent px-1.5 py-0.5 rounded shadow-[0_0_8px_hsl(var(--dhaba-accent)/0.3)] font-black tracking-widest">
+              <span className="text-xs bg-dhaba-accent/10 border border-dhaba-accent/30 text-dhaba-accent px-1.5 py-0.5 rounded shadow-[0_0_8px_hsl(var(--dhaba-accent)/0.3)] font-black tracking-widest">
                 BESTSELLER
               </span>
             )}
@@ -113,7 +113,7 @@ const DishCard: React.FC<DishCardProps> = ({ dish, onEdit, onDelete }) => {
             dish.variants.map((v, i) => (
               <div
                 key={i}
-                className="bg-dhaba-surface/80 border border-dhaba-border/50 text-[10px] font-bold text-dhaba-text/80 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 shadow-inner"
+                className="bg-dhaba-surface/80 border border-dhaba-border/50 text-xs font-bold text-dhaba-text/80 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 shadow-inner"
               >
                 <span className="text-dhaba-text">{v.size}</span>
                 <span className="opacity-30">|</span>
@@ -131,7 +131,7 @@ const DishCard: React.FC<DishCardProps> = ({ dish, onEdit, onDelete }) => {
               </div>
             ))
           ) : (
-            <span className="text-[10px] font-bold text-dhaba-danger/80 tracking-widest uppercase">No variants</span>
+            <span className="text-xs font-bold text-dhaba-danger/80 tracking-widest uppercase">No variants</span>
           )}
         </div>
 
@@ -142,7 +142,7 @@ const DishCard: React.FC<DishCardProps> = ({ dish, onEdit, onDelete }) => {
           {onEdit && (
             <button
               onClick={() => onEdit(dish)}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-dhaba-surface/50 border border-dhaba-border/50 text-[10px] font-black uppercase tracking-widest text-dhaba-muted hover:text-dhaba-accent hover:bg-dhaba-accent/10 hover:border-dhaba-accent/30 hover:shadow-glow transition-all"
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-dhaba-surface/50 border border-dhaba-border/50 text-xs font-black uppercase tracking-widest text-dhaba-muted hover:text-dhaba-accent hover:bg-dhaba-accent/10 hover:border-dhaba-accent/30 hover:shadow-glow transition-all"
             >
               <FaEdit size={12} /> Edit
             </button>
@@ -150,7 +150,7 @@ const DishCard: React.FC<DishCardProps> = ({ dish, onEdit, onDelete }) => {
           {onDelete && (
             <button
               onClick={() => onDelete(dish._id)}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-dhaba-surface/50 border border-dhaba-border/50 text-[10px] font-black uppercase tracking-widest text-dhaba-muted hover:text-dhaba-danger hover:bg-dhaba-danger/10 hover:border-dhaba-danger/30 hover:shadow-[0_0_15px_hsl(var(--dhaba-danger)/0.2)] transition-all"
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-dhaba-surface/50 border border-dhaba-border/50 text-xs font-black uppercase tracking-widest text-dhaba-muted hover:text-dhaba-danger hover:bg-dhaba-danger/10 hover:border-dhaba-danger/30 hover:shadow-[0_0_15px_hsl(var(--dhaba-danger)/0.2)] transition-all"
             >
               <FaTrash size={12} /> Delete
             </button>

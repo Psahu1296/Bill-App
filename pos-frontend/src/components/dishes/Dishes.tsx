@@ -9,6 +9,7 @@ import DefaultDishesTab from "./DefaultDishesTab";
 import Skeleton from "../shared/Skeleton";
 import { FaSearch, FaCloudUploadAlt, FaPlus, FaUtensils, FaBookOpen } from "react-icons/fa";
 import type { Dish } from "../../types";
+import { QK } from "../../constants/queryKeys";
 
 const DishesList: React.FC = () => {
   const queryClient = useQueryClient();
@@ -23,8 +24,8 @@ const DishesList: React.FC = () => {
     mutationFn: seedDefaultDishes,
     onSuccess: () => {
       enqueueSnackbar("Default menu loaded!", { variant: "success" });
-      queryClient.invalidateQueries({ queryKey: ["dishes"] });
-      queryClient.invalidateQueries({ queryKey: ["popularDishes"] });
+      queryClient.invalidateQueries({ queryKey: [QK.dishes] });
+      queryClient.invalidateQueries({ queryKey: [QK.popularDishes] });
     },
     onError: () => {
       enqueueSnackbar("Failed to load default menu.", { variant: "error" });
@@ -32,7 +33,7 @@ const DishesList: React.FC = () => {
   });
 
   const { data: dishes, isLoading, isError, error } = useQuery({
-    queryKey: ["dishes"],
+    queryKey: [QK.dishes],
     queryFn: getDishes,
   });
 
@@ -40,7 +41,7 @@ const DishesList: React.FC = () => {
     mutationFn: (id: string) => deleteDish(id),
     onSuccess: (data) => {
       enqueueSnackbar((data.data as { message?: string })?.message || "Dish deleted!", { variant: "success" });
-      queryClient.invalidateQueries({ queryKey: ["dishes"] });
+      queryClient.invalidateQueries({ queryKey: [QK.dishes] });
     },
     onError: (error: { response?: { data?: { message?: string } } }) => {
       enqueueSnackbar(error.response?.data?.message || "Failed to delete dish.", { variant: "error" });

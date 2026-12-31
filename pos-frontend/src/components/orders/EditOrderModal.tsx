@@ -6,6 +6,7 @@ import { updateOrder } from "../../https";
 import { enqueueSnackbar } from "notistack";
 import { errorMessage } from "../../utils/orderGuard";
 import type { Order, PaymentMethod } from "../../types";
+import { QK, refreshOrders } from "../../constants/queryKeys";
 
 interface EditOrderModalProps {
   order: Order;
@@ -48,18 +49,13 @@ const EditOrderModal: React.FC<EditOrderModalProps> = ({ order, onClose }) => {
         paymentStatus: isFullPaid ? "Paid" : "Pending",
       } as unknown as { id: string; [key: string]: unknown }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.invalidateQueries({ queryKey: ["earnings"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboardEarnings"] });
-      queryClient.invalidateQueries({ queryKey: ["tables"] });
-      queryClient.invalidateQueries({ queryKey: ["customerLedgers"] });
-      queryClient.invalidateQueries({ queryKey: ["customerProfiles"] });
+      refreshOrders(queryClient);
       enqueueSnackbar("Order updated.", { variant: "success" });
       onClose();
     },
     onError: (err) => {
       enqueueSnackbar(errorMessage(err, "Failed to update order."), { variant: "error" });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: [QK.orders] });
     },
   });
 
@@ -69,7 +65,7 @@ const EditOrderModal: React.FC<EditOrderModalProps> = ({ order, onClose }) => {
   return (
     <AnimatePresence>
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-dhaba-bg/80 backdrop-blur-sm p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-dhaba-bg/80  p-4"
         onClick={onClose}
       >
         <motion.div
@@ -150,7 +146,7 @@ const EditOrderModal: React.FC<EditOrderModalProps> = ({ order, onClose }) => {
                   { label: "Balance", value: `₹${balance.toFixed(2)}`, color: balance > 0 ? "text-dhaba-danger" : "text-dhaba-success" },
                 ].map(({ label, value, color }) => (
                   <div key={label} className="px-2 py-2 text-center">
-                    <p className="text-[9px] font-bold text-dhaba-muted uppercase tracking-wider">{label}</p>
+                    <p className="text-xs font-bold text-dhaba-muted uppercase tracking-wider">{label}</p>
                     <p className={`font-display text-sm font-bold mt-0.5 ${color}`}>{value}</p>
                   </div>
                 ))}
@@ -163,13 +159,13 @@ const EditOrderModal: React.FC<EditOrderModalProps> = ({ order, onClose }) => {
                     <div className="flex gap-3">
                       <button
                         onClick={() => setAmountPaid("0")}
-                        className="text-[10px] font-bold text-dhaba-warning hover:underline"
+                        className="text-xs font-bold text-dhaba-warning hover:underline"
                       >
                         Unpaid
                       </button>
                       <button
                         onClick={() => setAmountPaid(total.toFixed(2))}
-                        className="text-[10px] font-bold text-dhaba-accent hover:underline"
+                        className="text-xs font-bold text-dhaba-accent hover:underline"
                       >
                         Full
                       </button>
@@ -183,7 +179,7 @@ const EditOrderModal: React.FC<EditOrderModalProps> = ({ order, onClose }) => {
                     step="0.01"
                     className={inputCls}
                   />
-                  <p className={`text-[10px] font-semibold mt-1 ${isFullPaid ? "text-dhaba-success" : "text-dhaba-warning"}`}>
+                  <p className={`text-xs font-semibold mt-1 ${isFullPaid ? "text-dhaba-success" : "text-dhaba-warning"}`}>
                     {isFullPaid ? "✓ Fully paid" : `₹${balance.toFixed(2)} will remain outstanding`}
                   </p>
                 </div>

@@ -286,7 +286,7 @@ const DashboardCharts: React.FC<DashboardChartsProps> = ({
                     </div>
                     <div className="flex items-center gap-1.5">
                       <span className="text-xs font-bold text-dhaba-text">{d.value}</span>
-                      <span className="text-[10px] text-dhaba-muted">
+                      <span className="text-xs text-dhaba-muted">
                         ({Math.round((d.value / totalPayments) * 100)}%)
                       </span>
                     </div>

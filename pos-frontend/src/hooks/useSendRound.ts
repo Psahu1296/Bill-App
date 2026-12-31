@@ -7,6 +7,7 @@ import { isAutoPrintOn, printToken } from "../utils/printToken";
 import { clearDraft, loadDraft, saveDraft } from "../utils/roundDraft";
 import { useRoundCart } from "./useRoundCart";
 import type { SendRoundResult } from "../types";
+import { QK } from "../constants/queryKeys";
 
 export function useSendRound(initialTableId = "") {
   const [draft] = useState(loadDraft);
@@ -50,9 +51,9 @@ export function useSendRound(initialTableId = "") {
       clearDraft();
       reset();
       setResult(data);
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.invalidateQueries({ queryKey: ["tables"] });
-      queryClient.invalidateQueries({ queryKey: ["kitchen-tokens"] });
+      queryClient.invalidateQueries({ queryKey: [QK.orders] });
+      queryClient.invalidateQueries({ queryKey: [QK.tables] });
+      queryClient.invalidateQueries({ queryKey: [QK.kitchenTokens] });
       if (data.token && isAutoPrintOn()) printToken(data.token);
     },
     onError: (error) => {

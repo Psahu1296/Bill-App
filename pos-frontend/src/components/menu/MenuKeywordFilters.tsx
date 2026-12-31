@@ -23,7 +23,7 @@ interface MenuKeywordFiltersProps {
 
 const MenuKeywordFilters: React.FC<MenuKeywordFiltersProps> = ({ active, onChange }) => (
   <div className="px-6 mb-3 flex flex-wrap items-center gap-1.5">
-    <span className="text-[10px] font-bold uppercase tracking-wider text-dhaba-muted/60 mr-1 shrink-0">
+    <span className="text-xs font-bold uppercase tracking-wider text-dhaba-muted/60 mr-1 shrink-0">
       Ingredient
     </span>
     {KEYWORD_FILTERS.map((f) => (

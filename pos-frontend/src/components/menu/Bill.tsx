@@ -16,6 +16,7 @@ import type { Order, AddOrderPayload, PaymentMethod, OrderStatus } from "../../t
 import { usePendingOrders } from "../../context/PendingOrdersContext";
 import { useSubmitKey } from "../../hooks/useSubmitKey";
 import { errorMessage, lastBatch, seen } from "../../utils/orderGuard";
+import { QK, refreshOrders } from "../../constants/queryKeys";
 
 interface BillProps {
   /** The saved order being edited, once it has loaded. */
@@ -113,17 +114,14 @@ const Bill: React.FC<BillProps> = ({ loadedOrder }) => {
       setOrderInfo(data);
       dispatch(removeCustomer());
       dispatch(removeAllItems());
-      queryClient.invalidateQueries({ queryKey: ["earnings"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboardEarnings"] });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.invalidateQueries({ queryKey: ["tables"] });
+      refreshOrders(queryClient);
       enqueueSnackbar("Order Processed!", { variant: "success" });
       setIsPayModalOpen(false);
       navigate("/", { replace: true });
     },
     onError: (error) => {
       enqueueSnackbar(errorMessage(error, "Failed to place order."), { variant: "error" });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: [QK.orders] });
     },
   });
 
@@ -142,10 +140,7 @@ const Bill: React.FC<BillProps> = ({ loadedOrder }) => {
       setOrderInfo(data);
       dispatch(removeCustomer());
       dispatch(removeAllItems());
-      queryClient.invalidateQueries({ queryKey: ["earnings"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboardEarnings"] });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.invalidateQueries({ queryKey: ["tables"] });
+      refreshOrders(queryClient);
       enqueueSnackbar("Order Processed!", { variant: "success" });
       setIsPayModalOpen(false);
       navigate("/", { replace: true });
@@ -179,7 +174,7 @@ const Bill: React.FC<BillProps> = ({ loadedOrder }) => {
       completeOrder(orderId, paidAmount, payMethod, isFullyPaid)
         .catch((error) => {
           enqueueSnackbar(errorMessage(error, "Failed to process payment."), { variant: "error" });
-          queryClient.invalidateQueries({ queryKey: ["orders"] });
+          queryClient.invalidateQueries({ queryKey: [QK.orders] });
         })
         .finally(() => setIsPaymentProcessing(false));
     } else {
@@ -208,7 +203,7 @@ const Bill: React.FC<BillProps> = ({ loadedOrder }) => {
     } catch (error) {
       if (pendingUpi.current) pendingUpi.current.confirmFailed = true;
       enqueueSnackbar(errorMessage(error, "Failed to record payment."), { variant: "error" });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: [QK.orders] });
     } finally {
       setIsUpiConfirming(false);
     }

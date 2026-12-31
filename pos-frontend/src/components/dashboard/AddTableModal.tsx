@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addTable, getTables } from "../../https";
 import { enqueueSnackbar } from "notistack";
 import type { Table } from "../../types";
+import { QK } from "../../constants/queryKeys";
 
 interface AddTableModalProps {
   setIsTableModalOpen: () => void;
@@ -16,7 +17,7 @@ const AddTableModal: React.FC<AddTableModalProps> = ({ setIsTableModalOpen }) =>
   const [tableData, setTableData] = useState({ tableNo: "", seats: "4" });
 
   const { data: tablesRes } = useQuery({
-    queryKey: ["tables"],
+    queryKey: [QK.tables],
     queryFn: getTables,
   });
 
@@ -45,7 +46,7 @@ const AddTableModal: React.FC<AddTableModalProps> = ({ setIsTableModalOpen }) =>
     mutationFn: (reqData: { tableNo: string; seats: string }) => addTable(reqData),
     onSuccess: (res) => {
       enqueueSnackbar((res.data as { message: string }).message, { variant: "success" });
-      queryClient.invalidateQueries({ queryKey: ["tables"] });
+      queryClient.invalidateQueries({ queryKey: [QK.tables] });
       setIsTableModalOpen();
     },
     onError: (error: { response?: { data?: { message?: string } } }) => {
@@ -59,7 +60,7 @@ const AddTableModal: React.FC<AddTableModalProps> = ({ setIsTableModalOpen }) =>
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-dhaba-bg/80 backdrop-blur-sm p-4">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-dhaba-bg/80  p-4">
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}

@@ -24,7 +24,7 @@ const LocalCartDisplay: React.FC<LocalCartDisplayProps> = ({ cartItems, onChange
           >
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-dhaba-text truncate">{item.name}</p>
-              <p className="text-[11px] text-dhaba-muted">{item.variantSize} · ₹{item.pricePerQuantity} each</p>
+              <p className="text-xs text-dhaba-muted">{item.variantSize} · ₹{item.pricePerQuantity} each</p>
             </div>
             <div className="flex items-center gap-3 ml-3">
               <div className="flex items-center glass-card rounded-lg overflow-hidden">
@@ -32,14 +32,14 @@ const LocalCartDisplay: React.FC<LocalCartDisplayProps> = ({ cartItems, onChange
                   onClick={() => onChangeQty(item.id, item.variantSize, -1)}
                   className="px-2 py-1 text-dhaba-accent font-bold text-sm hover:bg-dhaba-surface transition-colors"
                 >
-                  <FaMinus className="text-[9px]" />
+                  <FaMinus className="text-xs" />
                 </button>
                 <span className="px-2 text-sm font-bold text-dhaba-text min-w-[24px] text-center">{item.quantity}</span>
                 <button
                   onClick={() => onChangeQty(item.id, item.variantSize, 1)}
                   className="px-2 py-1 text-dhaba-accent font-bold text-sm hover:bg-dhaba-surface transition-colors"
                 >
-                  <FaPlus className="text-[9px]" />
+                  <FaPlus className="text-xs" />
                 </button>
               </div>
               <span className="text-sm font-bold text-dhaba-text w-16 text-right">₹{item.price}</span>

@@ -6,6 +6,7 @@ import { enqueueSnackbar } from "notistack";
 import { useForm, useFieldArray } from "react-hook-form";
 import { addDish, updateDish } from "../../https";
 import type { Dish, AddDishPayload } from "../../types";
+import { QK } from "../../constants/queryKeys";
 
 const DISH_TYPES = ["veg", "non-veg"];
 const DISH_CATEGORIES = ["rice", "roti", "sabji", "drinks", "snacks", "other"];
@@ -81,7 +82,7 @@ const AddDishModal: React.FC<AddDishModalProps> = ({
         (res.data as { message?: string })?.message || "Dish added successfully!",
         { variant: "success" }
       );
-      queryClient.invalidateQueries({ queryKey: ["dishes"] });
+      queryClient.invalidateQueries({ queryKey: [QK.dishes] });
       reset();
       onClose();
       onDishAdded?.();
@@ -98,7 +99,7 @@ const AddDishModal: React.FC<AddDishModalProps> = ({
         (data.data as { message?: string })?.message || "Dish updated!",
         { variant: "success" }
       );
-      queryClient.invalidateQueries({ queryKey: ["dishes"] });
+      queryClient.invalidateQueries({ queryKey: [QK.dishes] });
       onClose();
       onDishAdded?.();
     },
@@ -153,15 +154,15 @@ const AddDishModal: React.FC<AddDishModalProps> = ({
   const isActionPending = isFormSubmitting || addDishMutation.isPending || updateDishMutation.isPending;
 
   const inputClass =
-    "w-full bg-black/20 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm font-medium focus:outline-none focus:ring-2 ring-blue-500/50 placeholder:text-white/20 transition-all";
+    "w-full bg-black/20 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm font-medium focus:outline-none focus:ring-2 ring-amber-500/50 placeholder:text-white/20 transition-all";
   const selectClass =
-    "w-full bg-black/20 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm font-medium focus:outline-none focus:ring-2 ring-blue-500/50 appearance-none transition-all";
-  const labelClass = "block text-[10px] font-black text-white/40 uppercase tracking-widest mb-1.5 ml-1";
+    "w-full bg-black/20 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm font-medium focus:outline-none focus:ring-2 ring-amber-500/50 appearance-none transition-all";
+  const labelClass = "block text-xs font-black text-white/40 uppercase tracking-widest mb-1.5 ml-1";
 
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60  p-4">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -172,14 +173,14 @@ const AddDishModal: React.FC<AddDishModalProps> = ({
             {/* Header */}
             <div className="flex items-center justify-between px-8 py-6 border-b border-white/5 shrink-0 bg-black/20">
               <div className="flex items-center gap-4">
-                <div className="h-12 w-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center shadow-[0_0_15px_rgba(59,130,246,0.15)]">
-                  <FaUtensils className="text-blue-400 text-lg" />
+                <div className="h-12 w-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shadow-[0_0_15px_rgba(59,130,246,0.15)]">
+                  <FaUtensils className="text-amber-400 text-lg" />
                 </div>
                 <div>
                   <h2 className="font-display text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-white/70 tracking-wide">
                     {isEditMode ? "Edit Dish" : "Add New Dish"}
                   </h2>
-                  <p className="text-[11px] font-bold text-white/40 uppercase tracking-widest mt-0.5">
+                  <p className="text-xs font-bold text-white/40 uppercase tracking-widest mt-0.5">
                     {isEditMode ? "Update dish details" : "Fill in the dish details below"}
                   </p>
                 </div>
@@ -209,7 +210,7 @@ const AddDishModal: React.FC<AddDishModalProps> = ({
                     className={inputClass}
                     placeholder="e.g. Paneer Butter Masala"
                   />
-                  {errors.name && <p className="text-red-400 text-[10px] font-bold mt-1.5 ml-1">{errors.name.message}</p>}
+                  {errors.name && <p className="text-red-400 text-xs font-bold mt-1.5 ml-1">{errors.name.message}</p>}
                 </div>
 
                 {/* Category */}
@@ -217,7 +218,7 @@ const AddDishModal: React.FC<AddDishModalProps> = ({
                   <label className={labelClass}>Category *</label>
                   <select {...register("category", { required: true })} className={selectClass}>
                     {DISH_CATEGORIES.map((c) => (
-                      <option key={c} value={c} className="bg-[#1a1f2e] text-white">
+                      <option key={c} value={c} className="bg-[#241e1b] text-white">
                         {c.charAt(0).toUpperCase() + c.slice(1)}
                       </option>
                     ))}
@@ -229,7 +230,7 @@ const AddDishModal: React.FC<AddDishModalProps> = ({
                   <label className={labelClass}>Dietary Type *</label>
                   <select {...register("type", { required: true })} className={selectClass}>
                     {DISH_TYPES.map((t) => (
-                      <option key={t} value={t} className="bg-[#1a1f2e] text-white">
+                      <option key={t} value={t} className="bg-[#241e1b] text-white">
                         {t === "non-veg" ? "Non-Veg" : "Veg"}
                       </option>
                     ))}
@@ -254,10 +255,10 @@ const AddDishModal: React.FC<AddDishModalProps> = ({
                 <div className="rounded-2xl border border-white/10 overflow-hidden bg-black/10">
                   {/* Table header */}
                   <div className="grid grid-cols-[1.5fr_2fr_1.5fr_1.5fr_3rem] gap-3 px-5 py-3 bg-white/5 border-b border-white/5">
-                    <span className="text-[10px] font-black text-white/40 uppercase tracking-widest">Size</span>
-                    <span className="text-[10px] font-black text-white/40 uppercase tracking-widest">Base Price</span>
-                    <span className="text-[10px] font-black text-white/40 uppercase tracking-widest">MRP <span className="opacity-50">(Opt)</span></span>
-                    <span className="text-[10px] font-black text-white/40 uppercase tracking-widest">Online <span className="opacity-50">(Opt)</span></span>
+                    <span className="text-xs font-black text-white/40 uppercase tracking-widest">Size</span>
+                    <span className="text-xs font-black text-white/40 uppercase tracking-widest">Base Price</span>
+                    <span className="text-xs font-black text-white/40 uppercase tracking-widest">MRP <span className="opacity-50">(Opt)</span></span>
+                    <span className="text-xs font-black text-white/40 uppercase tracking-widest">Online <span className="opacity-50">(Opt)</span></span>
                     <span />
                   </div>
 
@@ -277,13 +278,13 @@ const AddDishModal: React.FC<AddDishModalProps> = ({
                             })}
                             className={`${selectClass} py-2 text-xs`}
                           >
-                            <option value="" disabled className="bg-[#1a1f2e]">Select</option>
+                            <option value="" disabled className="bg-[#241e1b]">Select</option>
                             {DISH_VARIANT_SIZES.map((s) => (
-                              <option key={s} value={s} className="bg-[#1a1f2e] text-white">{s}</option>
+                              <option key={s} value={s} className="bg-[#241e1b] text-white">{s}</option>
                             ))}
                           </select>
                           {errors.variants?.[index]?.size && (
-                            <p className="text-red-400 text-[9px] font-bold mt-1 ml-1">{errors.variants[index]?.size?.message}</p>
+                            <p className="text-red-400 text-xs font-bold mt-1 ml-1">{errors.variants[index]?.size?.message}</p>
                           )}
                         </div>
 
@@ -302,12 +303,12 @@ const AddDishModal: React.FC<AddDishModalProps> = ({
                               placeholder="0"
                             />
                             <div className="flex flex-col gap-0.5 shrink-0">
-                              <button type="button" onClick={() => { const cur = Number(getValues(`variants.${index}.price`)) || 0; setValue(`variants.${index}.price`, cur + 10, { shouldValidate: true }); }} className="h-4 w-6 rounded bg-white/10 hover:bg-blue-500/30 flex items-center justify-center transition-colors text-[8px] text-white/70 hover:text-blue-400"><FaPlus /></button>
-                              <button type="button" onClick={() => { const cur = Number(getValues(`variants.${index}.price`)) || 0; setValue(`variants.${index}.price`, Math.max(0, cur - 10), { shouldValidate: true }); }} className="h-4 w-6 rounded bg-white/10 hover:bg-red-500/30 flex items-center justify-center transition-colors text-[8px] text-white/70 hover:text-red-400"><FaMinus /></button>
+                              <button type="button" onClick={() => { const cur = Number(getValues(`variants.${index}.price`)) || 0; setValue(`variants.${index}.price`, cur + 10, { shouldValidate: true }); }} className="h-4 w-6 rounded bg-white/10 hover:bg-amber-500/30 flex items-center justify-center transition-colors text-xs text-white/70 hover:text-amber-400"><FaPlus /></button>
+                              <button type="button" onClick={() => { const cur = Number(getValues(`variants.${index}.price`)) || 0; setValue(`variants.${index}.price`, Math.max(0, cur - 10), { shouldValidate: true }); }} className="h-4 w-6 rounded bg-white/10 hover:bg-red-500/30 flex items-center justify-center transition-colors text-xs text-white/70 hover:text-red-400"><FaMinus /></button>
                             </div>
                           </div>
                           {errors.variants?.[index]?.price && (
-                            <p className="text-red-400 text-[9px] font-bold mt-1 ml-1">{errors.variants[index]?.price?.message}</p>
+                            <p className="text-red-400 text-xs font-bold mt-1 ml-1">{errors.variants[index]?.price?.message}</p>
                           )}
                         </div>
 
@@ -329,7 +330,7 @@ const AddDishModal: React.FC<AddDishModalProps> = ({
                             placeholder="Opt."
                           />
                           {errors.variants?.[index]?.markedPrice && (
-                            <p className="text-red-400 text-[9px] font-bold mt-1 ml-1">{errors.variants[index]?.markedPrice?.message}</p>
+                            <p className="text-red-400 text-xs font-bold mt-1 ml-1">{errors.variants[index]?.markedPrice?.message}</p>
                           )}
                         </div>
 
@@ -345,7 +346,7 @@ const AddDishModal: React.FC<AddDishModalProps> = ({
                             placeholder="Opt."
                           />
                           {errors.variants?.[index]?.onlinePrice && (
-                            <p className="text-red-400 text-[9px] font-bold mt-1 ml-1">{errors.variants[index]?.onlinePrice?.message}</p>
+                            <p className="text-red-400 text-xs font-bold mt-1 ml-1">{errors.variants[index]?.onlinePrice?.message}</p>
                           )}
                         </div>
 
@@ -369,9 +370,9 @@ const AddDishModal: React.FC<AddDishModalProps> = ({
                     <button
                       type="button"
                       onClick={() => append({ size: "", price: "", markedPrice: "", onlinePrice: "" })}
-                      className="flex items-center gap-2 text-blue-400 text-[11px] font-black uppercase tracking-widest hover:text-blue-300 transition-colors"
+                      className="flex items-center gap-2 text-amber-400 text-xs font-black uppercase tracking-widest hover:text-amber-300 transition-colors"
                     >
-                      <div className="h-5 w-5 rounded bg-blue-500/20 flex items-center justify-center"><FaPlus size={8} /></div>
+                      <div className="h-5 w-5 rounded bg-amber-500/20 flex items-center justify-center"><FaPlus size={8} /></div>
                       Add Variant
                     </button>
                   </div>
@@ -410,7 +411,7 @@ const AddDishModal: React.FC<AddDishModalProps> = ({
                       className="flex items-center justify-between cursor-pointer bg-black/20 border border-white/5 rounded-xl px-4 py-3.5 hover:bg-white/5 hover:border-white/10 transition-all group"
                     >
                       <div className="flex items-center gap-2.5">
-                        <Icon className="text-white/40 group-hover:text-blue-400 transition-colors text-lg" />
+                        <Icon className="text-white/40 group-hover:text-amber-400 transition-colors text-lg" />
                         <span className="text-white/80 text-xs font-bold tracking-wide">{label}</span>
                       </div>
                       <div className="relative flex items-center justify-center">
@@ -419,7 +420,7 @@ const AddDishModal: React.FC<AddDishModalProps> = ({
                           {...register(id)}
                           className="peer sr-only"
                         />
-                        <div className="w-9 h-5 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-500"></div>
+                        <div className="w-9 h-5 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
                       </div>
                     </label>
                   ))}
@@ -440,7 +441,7 @@ const AddDishModal: React.FC<AddDishModalProps> = ({
                 type="submit"
                 form="dish-form"
                 disabled={isActionPending}
-                className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-400 hover:to-indigo-500 text-white px-8 py-2.5 rounded-xl font-black text-sm tracking-wide flex items-center gap-2 shadow-[0_0_20px_rgba(59,130,246,0.3)] transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-blue-400/50"
+                className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white px-8 py-2.5 rounded-xl font-black text-sm tracking-wide flex items-center gap-2 shadow-[0_0_20px_rgba(59,130,246,0.3)] transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-amber-400/50"
               >
                 {isActionPending && (
                   <div className="h-4 w-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />

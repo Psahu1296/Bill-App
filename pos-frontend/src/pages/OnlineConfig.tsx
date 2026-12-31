@@ -12,6 +12,7 @@ import {
   toggleDeliveryArea,
 } from "../https";
 import type { OnlineConfigFlags, DeliveryArea } from "../types";
+import { QK } from "../constants/queryKeys";
 
 interface AreaEditState {
   deliveryFee: string;
@@ -25,7 +26,7 @@ const OnlineConfig: React.FC = () => {
 
   // ── Flags ────────────────────────────────────────────────────────────────────
   const { data: flagsData, isLoading: flagsLoading } = useQuery<OnlineConfigFlags>({
-    queryKey: ["online-config", "flags"],
+    queryKey: [QK.onlineConfig, "flags"],
     queryFn: () => getOnlineConfigFlags().then(r => r.data.data),
     staleTime: 30 * 1000,
   });
@@ -44,7 +45,7 @@ const OnlineConfig: React.FC = () => {
   const flagsMutation = useMutation({
     mutationFn: (data: Partial<OnlineConfigFlags>) => updateOnlineConfigFlags(data).then(r => r.data.data),
     onSuccess: (data) => {
-      queryClient.setQueryData(["online-config", "flags"], data);
+      queryClient.setQueryData([QK.onlineConfig, "flags"], data);
       setConfirmToggle(null);
     },
   });
@@ -64,7 +65,7 @@ const OnlineConfig: React.FC = () => {
 
   // ── Delivery Areas ────────────────────────────────────────────────────────────
   const { data: areas = [], isLoading: areasLoading } = useQuery<DeliveryArea[]>({
-    queryKey: ["online-config", "areas"],
+    queryKey: [QK.onlineConfig, "areas"],
     queryFn: () => getDeliveryAreas(true).then(r => r.data.data),
   });
 
@@ -81,7 +82,7 @@ const OnlineConfig: React.FC = () => {
     mutationFn: ({ name, fee, min }: { name: string; fee: number; min: number }) =>
       addDeliveryArea(name, fee, min).then(r => r.data.data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["online-config", "areas"] });
+      queryClient.invalidateQueries({ queryKey: [QK.onlineConfig, "areas"] });
       setNewAreaName(""); setNewAreaFee("0"); setNewAreaMin("0");
       setAreasError(null);
     },
@@ -91,7 +92,7 @@ const OnlineConfig: React.FC = () => {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteDeliveryArea(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["online-config", "areas"] });
+      queryClient.invalidateQueries({ queryKey: [QK.onlineConfig, "areas"] });
       setDeleteConfirmId(null);
     },
   });
@@ -102,7 +103,7 @@ const OnlineConfig: React.FC = () => {
       return toggleDeliveryArea(id, rest as { isActive?: boolean; deliveryFee?: number; minOrderAmount?: number }).then(r => r.data.data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["online-config", "areas"] });
+      queryClient.invalidateQueries({ queryKey: [QK.onlineConfig, "areas"] });
       setEditingId(null);
     },
   });
@@ -128,7 +129,7 @@ const OnlineConfig: React.FC = () => {
   };
 
   return (
-    <div className="bg-dhaba-bg min-h-[calc(100vh-4rem)] pb-8">
+    <div className="min-h-[calc(100dvh-var(--topbar-h))] pb-8">
       <div className="container mx-auto px-6 py-6 max-w-3xl">
 
         {/* Page header */}
@@ -307,7 +308,7 @@ const OnlineConfig: React.FC = () => {
                       </div>
 
                       {/* Active badge */}
-                      <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full flex-shrink-0 ${
+                      <span className={`text-xs font-bold px-2.5 py-1 rounded-full flex-shrink-0 ${
                         area.isActive ? "bg-dhaba-success/15 text-dhaba-success" : "bg-dhaba-muted/15 text-dhaba-muted"
                       }`}>
                         {area.isActive ? "Active" : "Inactive"}
@@ -385,7 +386,7 @@ const OnlineConfig: React.FC = () => {
 
       {/* ── Confirm Toggle Dialog ──────────────────────────────────────────────── */}
       {confirmToggle && flagsData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60  px-4">
           <div className="glass-card rounded-2xl p-6 w-full max-w-sm shadow-glow">
             <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 mx-auto ${
               confirmToggle.next ? "bg-dhaba-success/15" : "bg-dhaba-danger/15"
@@ -436,7 +437,7 @@ const OnlineConfig: React.FC = () => {
 
       {/* ── Confirm Delete Dialog ──────────────────────────────────────────────── */}
       {deleteConfirmId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60  px-4">
           <div className="glass-card rounded-2xl p-6 w-full max-w-sm shadow-glow">
             <div className="w-12 h-12 rounded-xl bg-dhaba-danger/15 flex items-center justify-center mb-4 mx-auto">
               <FiTrash2 className="text-dhaba-danger text-xl" />

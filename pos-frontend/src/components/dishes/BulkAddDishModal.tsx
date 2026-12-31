@@ -3,6 +3,7 @@ import { FaCloudUploadAlt, FaTimes, FaCode, FaCheck } from "react-icons/fa";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { bulkAddDishes } from "../../https";
 import { enqueueSnackbar } from "notistack";
+import { QK } from "../../constants/queryKeys";
 
 interface BulkAddDishModalProps {
   isOpen: boolean;
@@ -32,7 +33,7 @@ const BulkAddDishModal: React.FC<BulkAddDishModalProps> = ({ isOpen, onClose }) 
     mutationFn: (data: any[]) => bulkAddDishes(data),
     onSuccess: (res) => {
       enqueueSnackbar(res.data?.message || "Dishes added successfully!", { variant: "success" });
-      queryClient.invalidateQueries({ queryKey: ["dishes"] });
+      queryClient.invalidateQueries({ queryKey: [QK.dishes] });
       onClose();
       setJsonInput("");
     },
@@ -61,7 +62,7 @@ const BulkAddDishModal: React.FC<BulkAddDishModalProps> = ({ isOpen, onClose }) 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-dhaba-bg/80 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-dhaba-bg/80  p-4">
       <div className="glass-card w-full max-w-2xl rounded-3xl overflow-hidden animate-in fade-in zoom-in duration-200">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-dhaba-border/20">
@@ -103,7 +104,7 @@ const BulkAddDishModal: React.FC<BulkAddDishModalProps> = ({ isOpen, onClose }) 
 
           <div className="bg-dhaba-accent/5 rounded-2xl p-4 border border-dhaba-accent/10">
             <h4 className="text-xs font-bold text-dhaba-accent uppercase tracking-wider mb-2">Instructions</h4>
-            <ul className="text-[11px] text-dhaba-muted space-y-1">
+            <ul className="text-xs text-dhaba-muted space-y-1">
               <li>• Input must be a valid JSON array.</li>
               <li>• Required fields: <code>name</code>, <code>image</code>, <code>type</code>, <code>category</code>, <code>variants</code>.</li>
               <li>• <code>type</code> can be: starter, main_course, dessert, beverage, etc.</li>

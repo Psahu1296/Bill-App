@@ -34,7 +34,6 @@ const Auth: React.FC = () => {
           <div className="flex flex-col items-center gap-3 mb-10">
             <div className="relative">
               <img src={logo} alt="Logo" className="h-16 w-16 object-contain" />
-              <div className="absolute -inset-2 bg-dhaba-accent/20 rounded-2xl blur-lg" />
             </div>
             <h1 className="font-display text-2xl font-bold text-dhaba-text">
               Dhaba<span className="text-dhaba-accent">POS</span>

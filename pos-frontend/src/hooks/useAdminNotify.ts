@@ -4,6 +4,7 @@ import { useNotifications } from "../context/NotificationContext";
 import { enqueueSnackbar } from "notistack";
 import type { ReminderItem } from "./useReminders";
 import { apiBaseURL } from "../https/axiosWrapper";
+import { QK } from "../constants/queryKeys";
 
 // ── Notification sound ────────────────────────────────────────────────────────
 // Drop the file at public/new-order.mp3 to enable audio alerts.
@@ -48,14 +49,14 @@ export function useAdminNotify(enabled = true, onReminders?: (r: ReminderItem[])
 
         // Kitchen tokens only refresh lists: no card highlight, toast or sound.
         if (data.type === "kitchen_token") {
-          queryClient.invalidateQueries({ queryKey: ["kitchen-tokens"] });
-          queryClient.invalidateQueries({ queryKey: ["orders"] });
-          queryClient.invalidateQueries({ queryKey: ["tables"] });
+          queryClient.invalidateQueries({ queryKey: [QK.kitchenTokens] });
+          queryClient.invalidateQueries({ queryKey: [QK.orders] });
+          queryClient.invalidateQueries({ queryKey: [QK.tables] });
           return;
         }
 
         // Refetch orders list so the updated card appears immediately
-        queryClient.invalidateQueries({ queryKey: ["orders"] });
+        queryClient.invalidateQueries({ queryKey: [QK.orders] });
 
         addNotification(data);
 

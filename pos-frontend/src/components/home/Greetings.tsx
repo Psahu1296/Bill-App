@@ -29,8 +29,6 @@ const Greetings: React.FC = () => {
   return (
     <div className="glass-card rounded-3xl p-6 relative overflow-hidden">
       {/* Decorative gradient blob */}
-      <div className="absolute -top-8 -right-8 h-32 w-32 rounded-full bg-dhaba-accent/10 blur-2xl pointer-events-none" />
-      <div className="absolute -bottom-4 -left-4 h-20 w-20 rounded-full bg-dhaba-success/8 blur-xl pointer-events-none" />
 
       <div className="relative flex justify-between items-center">
         {/* Left: greeting */}

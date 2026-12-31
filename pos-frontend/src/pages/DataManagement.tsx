@@ -23,12 +23,12 @@ interface DataModule {
 }
 
 const dataModules: DataModule[] = [
-  { id: "orders",      label: "Orders",          icon: <FaFileExport />, description: "All order records with items & billing",          color: "text-blue-400" },
+  { id: "orders",      label: "Orders",          icon: <FaFileExport />, description: "All order records with items & billing",          color: "text-amber-400" },
   { id: "staff",       label: "Staff",            icon: <FaDatabase />,   description: "Staff profiles & payment history",               color: "text-emerald-400" },
   { id: "consumables", label: "Consumables",      icon: <MdStorage />,    description: "Tea, gutka, cigarette tracking entries",         color: "text-amber-400" },
-  { id: "tables",      label: "Tables",           icon: <FaDatabase />,   description: "Table configurations & status",                  color: "text-purple-400" },
+  { id: "tables",      label: "Tables",           icon: <FaDatabase />,   description: "Table configurations & status",                  color: "text-orange-400" },
   { id: "dishes",      label: "Dishes / Menu",    icon: <FaDatabase />,   description: "Menu items, variants & categories",              color: "text-rose-400" },
-  { id: "ledger",      label: "Customer Ledger",  icon: <FaDatabase />,   description: "Customer balances & transactions",               color: "text-cyan-400" },
+  { id: "ledger",      label: "Customer Ledger",  icon: <FaDatabase />,   description: "Customer balances & transactions",               color: "text-amber-400" },
 ];
 
 type ActionTab = "download" | "backup" | "sync" | "delete";
@@ -161,7 +161,7 @@ const DataManagement: React.FC = () => {
 
   if (!isAdmin) {
     return (
-      <div className="bg-dhaba-bg min-h-[calc(100vh-4rem)] flex items-center justify-center">
+      <div className="min-h-[calc(100dvh-var(--topbar-h))] flex items-center justify-center">
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -189,7 +189,7 @@ const DataManagement: React.FC = () => {
   ];
 
   return (
-    <section className="bg-dhaba-bg min-h-[calc(100vh-4rem)] pb-8">
+    <section className="min-h-[calc(100dvh-var(--topbar-h))] pb-8">
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-5">
         <div className="flex items-center gap-4">
@@ -206,7 +206,7 @@ const DataManagement: React.FC = () => {
           ].map((s) => (
             <div key={s.label} className="glass-card rounded-2xl px-4 py-2.5 text-center">
               <p className="text-dhaba-accent font-bold text-sm">{s.value}</p>
-              <p className="text-dhaba-muted text-[10px] font-medium uppercase tracking-wider">{s.label}</p>
+              <p className="text-dhaba-muted text-xs font-medium uppercase tracking-wider">{s.label}</p>
             </div>
           ))}
         </div>
@@ -345,7 +345,7 @@ const DataManagement: React.FC = () => {
                 }`}>
                   {activeTab === "download" && <FaCloudDownloadAlt className="text-dhaba-accent text-2xl" />}
                   {activeTab === "backup"   && <FaSave className="text-emerald-400 text-2xl" />}
-                  {activeTab === "sync"     && <FaSync className="text-blue-400 text-2xl" />}
+                  {activeTab === "sync"     && <FaSync className="text-amber-400 text-2xl" />}
                   {activeTab === "delete"   && <MdDeleteSweep className="text-red-400 text-3xl" />}
                 </div>
                 <h3 className="font-display text-lg font-bold text-dhaba-text">
@@ -399,7 +399,7 @@ const DataManagement: React.FC = () => {
               {/* Sync (Migrate) panel */}
               {activeTab === "sync" && (
                 <div className="space-y-4">
-                  <div className="p-4 rounded-xl bg-dhaba-info/10 border border-dhaba-info/20 text-blue-300 text-sm text-center leading-relaxed">
+                  <div className="p-4 rounded-xl bg-dhaba-info/10 border border-dhaba-info/20 text-amber-300 text-sm text-center leading-relaxed">
                     <strong>One-Click Cloud Migration</strong><br/>
                     Push your local SQLite database firmly into the cloud.
                     This will find your old local `dhaba-pos.db` exactly where it is natively and automatically upload it.
@@ -426,7 +426,7 @@ const DataManagement: React.FC = () => {
                       }
                     }}
                     disabled={processing}
-                    className="w-full py-3 rounded-2xl bg-blue-500 hover:bg-blue-600 text-white font-bold text-sm transition-all disabled:opacity-50"
+                    className="w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition-all disabled:opacity-50"
                   >
                     {processing ? "Uploading & Migrating Please Wait..." : "Migrate Local Database to Cloud Server Now"}
                   </button>
@@ -455,7 +455,7 @@ const DataManagement: React.FC = () => {
                 <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
                   {deletePreview && (
                     <div className="glass rounded-xl p-3 space-y-1.5">
-                      <p className="text-dhaba-muted text-[10px] uppercase tracking-wider font-semibold mb-2">Selected</p>
+                      <p className="text-dhaba-muted text-xs uppercase tracking-wider font-semibold mb-2">Selected</p>
                       {Object.entries(deletePreview.counts).map(([mod, cnt]) => (
                         <div key={mod} className="flex justify-between text-xs">
                           <span className="text-dhaba-muted capitalize">{mod}</span>
@@ -464,7 +464,7 @@ const DataManagement: React.FC = () => {
                       ))}
                       {Object.keys(deletePreview.cascaded).length > 0 && (
                         <>
-                          <p className="text-amber-400 text-[10px] uppercase tracking-wider font-semibold pt-2">Also deleted (cascade)</p>
+                          <p className="text-amber-400 text-xs uppercase tracking-wider font-semibold pt-2">Also deleted (cascade)</p>
                           {Object.entries(deletePreview.cascaded).map(([label, cnt]) => (
                             <div key={label} className="flex justify-between text-xs">
                               <span className="text-amber-300/70 capitalize">{label}</span>

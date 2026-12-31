@@ -6,6 +6,7 @@ import { updateOrder } from "../../https";
 import { enqueueSnackbar } from "notistack";
 import { errorMessage, seen } from "../../utils/orderGuard";
 import type { Order, PaymentMethod, OrderStatus } from "../../types";
+import { QK, refreshOrders } from "../../constants/queryKeys";
 
 interface PayRemainingModalProps {
   onClose: () => void;
@@ -47,18 +48,13 @@ const PayRemainingModal: React.FC<PayRemainingModalProps> = ({
     mutationFn: (updates: Partial<Order> & { id: string; expected: ReturnType<typeof seen> }) =>
       updateOrder(updates as unknown as { id: string; [key: string]: unknown }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["earnings"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboardEarnings"] });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.invalidateQueries({ queryKey: ["tables"] });
-      queryClient.invalidateQueries({ queryKey: ["customerLedgers"] });
-      queryClient.invalidateQueries({ queryKey: ["customerProfiles"] });
+      refreshOrders(queryClient);
       enqueueSnackbar("Payment recorded successfully!", { variant: "success" });
       onSuccess();
     },
     onError: (error) => {
       enqueueSnackbar(errorMessage(error, "Failed to process payment."), { variant: "error" });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: [QK.orders] });
     },
   });
 
@@ -99,7 +95,7 @@ const PayRemainingModal: React.FC<PayRemainingModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-dhaba-bg/80 backdrop-blur-sm p-4">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-dhaba-bg/80  p-4">
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -134,7 +130,7 @@ const PayRemainingModal: React.FC<PayRemainingModalProps> = ({
               { label: "Outstanding", value: `₹${balanceDue.toFixed(2)}`,               color: "text-dhaba-danger" },
             ].map(({ label, value, color }) => (
               <div key={label} className="px-3 py-3 text-center">
-                <p className="text-[10px] font-bold text-dhaba-muted uppercase tracking-wider">{label}</p>
+                <p className="text-xs font-bold text-dhaba-muted uppercase tracking-wider">{label}</p>
                 <p className={`font-display text-base font-bold mt-0.5 ${color}`}>{value}</p>
               </div>
             ))}
@@ -150,14 +146,14 @@ const PayRemainingModal: React.FC<PayRemainingModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setAmount("0")}
-                    className="text-[10px] font-bold text-dhaba-warning hover:underline"
+                    className="text-xs font-bold text-dhaba-warning hover:underline"
                   >
                     Pay Later
                   </button>
                   <button
                     type="button"
                     onClick={() => setAmount(balanceDue.toFixed(2))}
-                    className="text-[10px] font-bold text-dhaba-accent hover:underline"
+                    className="text-xs font-bold text-dhaba-accent hover:underline"
                   >
                     Pay Full
                   </button>
@@ -173,7 +169,7 @@ const PayRemainingModal: React.FC<PayRemainingModalProps> = ({
                 placeholder={balanceDue.toFixed(2)}
               />
               {hasInput && (
-                <p className={`text-[10px] font-semibold mt-1 ${
+                <p className={`text-xs font-semibold mt-1 ${
                   isOverpay ? "text-dhaba-success"
                   : isFullPay ? "text-dhaba-success"
                   : "text-dhaba-warning"

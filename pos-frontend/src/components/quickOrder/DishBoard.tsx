@@ -7,6 +7,7 @@ import CustomItemPopover from "../menu/CustomItemPopover";
 import VoiceOrderButton from "../menu/VoiceOrderButton";
 import DishTile from "./DishTile";
 import type { Dish, DishVariant } from "../../types";
+import { QK } from "../../constants/queryKeys";
 
 export interface DishBoardHandle {
   focusSearch: () => void;
@@ -48,7 +49,7 @@ const DishBoard = forwardRef<DishBoardHandle, Props>(({ onAdd, onAddCustom, coun
   const inputRef = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => ({ focusSearch: () => inputRef.current?.focus() }), []);
 
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["dishes"], queryFn: getDishes });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: [QK.dishes], queryFn: getDishes });
   const dishes: Dish[] = useMemo(() => data?.data?.data ?? [], [data]);
 
   // Frozen per set of dishes, not per order count, so tiles never move under a thumb.
@@ -150,7 +151,7 @@ const DishBoard = forwardRef<DishBoardHandle, Props>(({ onAdd, onAddCustom, coun
           {sections.map((section) => (
             <section key={section.title} className="space-y-2">
               {section.title && (
-                <h2 className="text-[11px] font-bold uppercase tracking-wider text-dhaba-muted">{section.title}</h2>
+                <h2 className="text-xs font-bold uppercase tracking-wider text-dhaba-muted">{section.title}</h2>
               )}
               <div className={GRID}>
                 {section.dishes.map((dish) => (

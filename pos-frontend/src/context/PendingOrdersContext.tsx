@@ -8,6 +8,7 @@ import { updateList } from "../redux/slices/cartSlice";
 import { setCustomer, updateTable } from "../redux/slices/customerSlice";
 import { addOrder } from "../https";
 import type { AddOrderPayload, CartItem } from "../types";
+import { refreshOrders } from "../constants/queryKeys";
 
 export type PendingStatus = "submitting" | "saved" | "failed";
 
@@ -61,10 +62,7 @@ export function PendingOrdersProvider({ children }: { children: React.ReactNode 
   ordersRef.current = orders;
 
   const invalidate = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ["orders"] });
-    queryClient.invalidateQueries({ queryKey: ["tables"] });
-    queryClient.invalidateQueries({ queryKey: ["earnings"] });
-    queryClient.invalidateQueries({ queryKey: ["dashboardEarnings"] });
+    refreshOrders(queryClient);
   }, [queryClient]);
 
   const restoreAndEdit = useCallback((localId: string) => {

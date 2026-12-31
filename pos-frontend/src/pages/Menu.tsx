@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { enqueueSnackbar } from "notistack";
-import BottomNav from "../components/shared/BottomNav";
 import BackButton from "../components/shared/BackButton";
 import { MdRestaurantMenu } from "react-icons/md";
 import MenuContainer from "../components/menu/MenuContainer";
@@ -135,7 +134,6 @@ const Menu: React.FC = () => {
         <hr className="border-[#2a2a2a] border-t-2" />
         <Bill loadedOrder={loadedOrder} />
       </div>
-      <BottomNav />
     </section>
   );
 };

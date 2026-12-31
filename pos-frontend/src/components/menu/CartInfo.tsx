@@ -35,7 +35,7 @@ const CartInfo: React.FC = () => {
                 <div className="flex items-center gap-1.5 flex-1 min-w-0 mr-2">
                   <h4 className="text-dhaba-text text-xs font-semibold truncate">{item.name}</h4>
                   {item.variantSize && (
-                    <span className="shrink-0 text-[10px] font-bold text-dhaba-accent bg-dhaba-accent/15 px-1.5 py-0.5 rounded-md">
+                    <span className="shrink-0 text-xs font-bold text-dhaba-accent bg-dhaba-accent/15 px-1.5 py-0.5 rounded-md">
                       {item.variantSize}
                     </span>
                   )}

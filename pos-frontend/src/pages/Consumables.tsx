@@ -268,7 +268,7 @@ const Consumables: React.FC = () => {
   const tabs: ConsumableType[] = ["tea", "gutka", "cigarette", "snack"];
 
   return (
-    <div className="bg-dhaba-bg min-h-[calc(100vh-4rem)] pb-8">
+    <div className="min-h-[calc(100dvh-var(--topbar-h))] pb-8">
       <div className="container mx-auto px-6 py-6">
         {/* ── Header ── */}
         <div className="flex items-center justify-between mb-6">
@@ -372,7 +372,7 @@ const Consumables: React.FC = () => {
                       <p className={`text-sm font-bold ${entry.consumerType === "customer" ? "text-dhaba-success" : "text-dhaba-danger"}`}>
                         {entry.consumerType === "customer" ? "+" : "-"}₹{entry.quantity * entry.pricePerUnit}
                       </p>
-                      <p className="text-[10px] text-dhaba-muted uppercase tracking-wider">{entry.quantity} × ₹{entry.pricePerUnit}</p>
+                      <p className="text-xs text-dhaba-muted uppercase tracking-wider">{entry.quantity} × ₹{entry.pricePerUnit}</p>
                     </div>
                     <button onClick={() => handleDelete(entry._id)} className="p-2 rounded-lg hover:bg-dhaba-danger/10 text-dhaba-muted hover:text-dhaba-danger transition-colors">
                       <FaTrash size={12} />
@@ -387,7 +387,7 @@ const Consumables: React.FC = () => {
 
       {/* ── Add Entry Modal ── */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => { setShowAddModal(false); resetForm(); }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 " onClick={() => { setShowAddModal(false); resetForm(); }}>
           <div className="glass-card rounded-2xl p-6 w-full max-w-lg mx-4 space-y-5 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
 
             {/* Header */}
@@ -426,7 +426,7 @@ const Consumables: React.FC = () => {
                       </button>
                     ))}
                   </div>
-                  {formSelectedStaff.length > 0 && <p className="text-[10px] text-dhaba-accent font-semibold">{formSelectedStaff.length} staff selected</p>}
+                  {formSelectedStaff.length > 0 && <p className="text-xs text-dhaba-accent font-semibold">{formSelectedStaff.length} staff selected</p>}
                 </div>
               ) : (
                 <select value={formName} onChange={(e) => setFormName(e.target.value)}
@@ -550,7 +550,7 @@ const Consumables: React.FC = () => {
                   className="glass-input w-full rounded-xl px-4 py-2.5 text-dhaba-text text-sm outline-none placeholder:text-dhaba-muted/50"
                 />
                 {formAmountPaid !== "" && formAmountPaid < cartTotal && (
-                  <p className={`mt-1.5 text-[11px] font-semibold ${formPhone ? "text-dhaba-warning" : "text-dhaba-danger"}`}>
+                  <p className={`mt-1.5 text-xs font-semibold ${formPhone ? "text-dhaba-warning" : "text-dhaba-danger"}`}>
                     {formPhone
                       ? `₹${cartTotal - formAmountPaid} will be added to ${formName || "customer"}'s ledger`
                       : "Phone required to record due in ledger"}

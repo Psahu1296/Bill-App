@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo } from "react";
-import BottomNav from "../components/shared/BottomNav";
 import Greetings from "../components/home/Greetings";
 import RecentOrders from "../components/home/RecentOrders";
 import OnlineOrders from "../components/home/OnlineOrders";
@@ -16,6 +15,7 @@ import {
 import { BsCashCoin } from "react-icons/bs";
 import type { Order } from "../types";
 import { useToday } from "../hooks/useToday";
+import { QK } from "../constants/queryKeys";
 
 function dayBefore(day: string) {
   const d = new Date(`${day}T12:00:00`);
@@ -31,21 +31,21 @@ const Home: React.FC = () => {
   const yesterdayStr = dayBefore(todayStr);
 
   const { data: earningsRes, isError } = useQuery({
-    queryKey: ["earnings"],
+    queryKey: [QK.earnings],
     queryFn: getDailyEarnings,
     placeholderData: keepPreviousData,
     refetchInterval: 30_000,
   });
 
   const { data: todayOrdersRes } = useQuery({
-    queryKey: ["orders", "today", todayStr],
+    queryKey: [QK.orders, "today", todayStr],
     queryFn: () => getOrders({ startDate: todayStr, endDate: todayStr }),
     placeholderData: keepPreviousData,
     refetchInterval: 30_000,
   });
 
   const { data: yesterdayOrdersRes } = useQuery({
-    queryKey: ["orders", "yesterday", yesterdayStr],
+    queryKey: [QK.orders, "yesterday", yesterdayStr],
     queryFn: () => getOrders({ startDate: yesterdayStr, endDate: yesterdayStr }),
     placeholderData: keepPreviousData,
   });
@@ -55,7 +55,7 @@ const Home: React.FC = () => {
   }, [isError]);
 
   const { data: todayExpensesRes } = useQuery({
-    queryKey: ["expenses", "today", todayStr],
+    queryKey: [QK.expenses, "today", todayStr],
     queryFn: () => getAllExpenses({ startDate: todayStr, endDate: todayStr }),
     placeholderData: keepPreviousData,
   });
@@ -120,12 +120,12 @@ const Home: React.FC = () => {
   ];
 
   const { data: pendingDishRes } = useQuery({
-    queryKey: ["dish-requests", "pending"],
+    queryKey: [QK.dishRequests, "pending"],
     queryFn: () => getDishRequests({ status: "pending" }),
     staleTime: 2 * 60_000,
   });
   const { data: pendingPreOrderRes } = useQuery({
-    queryKey: ["pre-orders", "pending"],
+    queryKey: [QK.preOrders, "pending"],
     queryFn: () => getPreOrders({ status: "pending" }),
     staleTime: 2 * 60_000,
   });
@@ -146,10 +146,7 @@ const Home: React.FC = () => {
   ];
 
   return (
-    <section className="bg-dhaba-bg min-h-[calc(100vh-4rem)] pb-24 overflow-y-auto relative">
-      {/* Ambient Orbs */}
-      <div className="fixed top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-500/10 rounded-full blur-[100px] z-0 pointer-events-none" />
-      <div className="fixed top-[20%] right-[-10%] w-[30%] h-[30%] bg-purple-500/10 rounded-full blur-[100px] z-0 pointer-events-none" />
+    <section className="min-h-[calc(100dvh-var(--topbar-h))] pb-8 overflow-y-auto relative">
 
       <div className="relative z-10 px-4 sm:px-6 md:px-8 pt-8 space-y-8 max-w-[1600px] mx-auto w-full">
 
@@ -165,7 +162,7 @@ const Home: React.FC = () => {
               <div className={`absolute inset-0 bg-gradient-to-br ${iconBg.replace('/15', '/10')} opacity-50 pointer-events-none`} />
               
               <div className="relative z-10 flex items-center justify-between">
-                <p className="text-dhaba-muted text-[11px] font-bold uppercase tracking-wider">{label}</p>
+                <p className="text-dhaba-muted text-xs font-bold uppercase tracking-wider">{label}</p>
                 <div className={`h-10 w-10 rounded-xl ${iconBg} ${color} flex items-center justify-center text-lg shadow-sm border border-white/5 ${pulse ? "animate-pulse ring-2 ring-current ring-offset-2 ring-offset-dhaba-bg" : ""}`}>
                   {icon}
                 </div>
@@ -178,7 +175,7 @@ const Home: React.FC = () => {
               {label === "Today's Revenue" && (
                 <div className="relative z-10 flex items-center gap-2 flex-wrap pt-1">
                   <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-dhaba-danger/10 text-dhaba-danger text-xs font-bold border border-dhaba-danger/20">
-                    <FaArrowDown className="text-[10px]" />
+                    <FaArrowDown className="text-xs" />
                     Exp: ₹{todayExpenses.toLocaleString("en-IN")}
                   </span>
                   <span className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${netEarnings >= 0 ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" : "bg-red-500/10 text-red-500 border-red-500/20"}`}>
@@ -191,10 +188,10 @@ const Home: React.FC = () => {
                 <div className="relative z-10 flex items-center gap-2 pt-1">
                   <span className={`flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full border
                     ${pct >= 0 ? "bg-dhaba-success/10 text-dhaba-success border-dhaba-success/20" : "bg-dhaba-danger/10 text-dhaba-danger border-dhaba-danger/20"}`}>
-                    {pct >= 0 ? <FaArrowUp className="text-[10px]" /> : <FaArrowDown className="text-[10px]" />}
+                    {pct >= 0 ? <FaArrowUp className="text-xs" /> : <FaArrowDown className="text-xs" />}
                     {Math.abs(pct)}%
                   </span>
-                  <span className="text-dhaba-muted text-[11px] font-medium">vs yesterday</span>
+                  <span className="text-dhaba-muted text-xs font-medium">vs yesterday</span>
                 </div>
               )}
             </div>
@@ -212,7 +209,7 @@ const Home: React.FC = () => {
 
           <button
             onClick={() => setShowQuickConsumable(true)}
-            className="flex items-center gap-2.5 px-6 py-4 rounded-2xl font-bold text-sm bg-gradient-to-r from-emerald-500 to-teal-600 text-white flex-1 justify-center hover:shadow-lg hover:shadow-emerald-500/30 active:scale-[0.98] transition-all border border-emerald-400/20"
+            className="flex items-center gap-2.5 px-6 py-4 rounded-2xl font-bold text-sm bg-gradient-to-r from-emerald-500 to-emerald-600 text-white flex-1 justify-center hover:shadow-lg hover:shadow-emerald-500/30 active:scale-[0.98] transition-all border border-emerald-400/20"
           >
             <FaCoffee className="text-lg" /> Quick Chai / Snacks
           </button>
@@ -221,14 +218,14 @@ const Home: React.FC = () => {
             <button
               key={label}
               onClick={() => navigate(path)}
-              className="relative flex items-center gap-2.5 px-6 py-4 rounded-2xl font-bold text-sm bg-gradient-to-r from-blue-500 to-indigo-600 text-white flex-1 justify-center hover:shadow-lg hover:shadow-blue-500/30 active:scale-[0.98] transition-all border border-blue-400/20"
+              className="relative flex items-center gap-2.5 px-6 py-4 rounded-2xl font-bold text-sm bg-gradient-to-r from-amber-500 to-orange-600 text-white flex-1 justify-center hover:shadow-lg hover:shadow-amber-500/30 active:scale-[0.98] transition-all border border-amber-400/20"
             >
               <span className="text-lg opacity-90">{icon}</span>
               {label}
               {badge > 0 && (
                 <span
                   title={badgeTitle}
-                  className="absolute -top-2 -right-2 min-w-[1.375rem] h-[1.375rem] px-1.5 rounded-full bg-dhaba-warning text-dhaba-bg text-[10px] font-extrabold flex items-center justify-center shadow-md ring-2 ring-dhaba-bg animate-pulse"
+                  className="absolute -top-2 -right-2 min-w-[1.375rem] h-[1.375rem] px-1.5 rounded-full bg-dhaba-warning text-dhaba-bg text-xs font-extrabold flex items-center justify-center shadow-md ring-2 ring-dhaba-bg animate-pulse"
                 >
                   {badge > 99 ? "99+" : badge}
                 </span>
@@ -241,7 +238,7 @@ const Home: React.FC = () => {
             onClick={() => navigate("/requests")}
             className={`group relative flex items-center justify-between px-5 py-3 rounded-[1.5rem] flex-1 transition-all duration-500 overflow-hidden active:scale-95 ${
               pendingPreOrder > 0 || pendingDish > 0
-                ? "border-none shadow-[0_0_50px_-10px_rgba(59,130,246,0.5)] hover:shadow-[0_0_65px_-5px_rgba(59,130,246,0.7)] hover:-translate-y-1 bg-[#0f172a]"
+                ? "border-none shadow-[0_0_50px_-10px_rgba(59,130,246,0.5)] hover:shadow-[0_0_65px_-5px_rgba(59,130,246,0.7)] hover:-translate-y-1 bg-[#1a1512]"
                 : "glass-card text-dhaba-text hover:bg-dhaba-surface border border-dhaba-border/20 hover:shadow-md"
             }`}
           >
@@ -251,19 +248,14 @@ const Home: React.FC = () => {
                 className="absolute inset-[-150%] animate-spin z-0 pointer-events-none" 
                 style={{ 
                   animationDuration: '4s', 
-                  background: 'conic-gradient(from 180deg at 50% 50%, #3b82f6 0deg, #a855f7 180deg, transparent 360deg)' 
+                  background: 'conic-gradient(from 180deg at 50% 50%, #fbbf24 0deg, #fb923c 180deg, transparent 360deg)' 
                 }} 
               />
             )}
             
             {/* 2) Inner Dark Mask (Leaves a 2px gap showing the spinning edge) */}
             {(pendingPreOrder > 0 || pendingDish > 0) && (
-              <div className="absolute inset-[2px] bg-[#0c111d] rounded-[1.4rem] z-0 shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] pointer-events-none" />
-            )}
-
-            {/* 3) Ambient Background Orb */}
-            {(pendingPreOrder > 0 || pendingDish > 0) && (
-              <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/20 rounded-full blur-[30px] z-0 animate-pulse pointer-events-none" />
+              <div className="absolute inset-[2px] bg-[#17120f] rounded-[1.4rem] z-0 shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] pointer-events-none" />
             )}
 
             {/* 4) Main Content Container */}
@@ -271,25 +263,25 @@ const Home: React.FC = () => {
               
               {/* Left Side: Icon & Title */}
               <div className="flex items-center gap-3">
-                <div className={`relative flex items-center justify-center w-12 h-12 rounded-[1rem] transition-all duration-300 ${pendingPreOrder > 0 || pendingDish > 0 ? "bg-gradient-to-br from-blue-500/20 to-purple-500/20 border border-white/10 shadow-inner" : "bg-blue-500/10 text-blue-500"}`}>
-                  <FaClipboardList className={`text-xl ${pendingPreOrder > 0 || pendingDish > 0 ? "text-blue-400 drop-shadow-[0_0_10px_rgba(96,165,250,0.8)]" : ""}`} />
+                <div className={`relative flex items-center justify-center w-12 h-12 rounded-[1rem] transition-all duration-300 ${pendingPreOrder > 0 || pendingDish > 0 ? "bg-gradient-to-br from-amber-500/20 to-orange-500/20 border border-white/10 shadow-inner" : "bg-amber-500/10 text-amber-500"}`}>
+                  <FaClipboardList className={`text-xl ${pendingPreOrder > 0 || pendingDish > 0 ? "text-amber-400 drop-shadow-[0_0_10px_rgba(96,165,250,0.8)]" : ""}`} />
                   
                   {/* Ping Dot on Icon */}
                   {(pendingPreOrder > 0 || pendingDish > 0) && (
-                     <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-[#0c111d] animate-bounce shadow-[0_0_10px_rgba(239,68,68,0.8)]" />
+                     <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-[#17120f] animate-bounce shadow-[0_0_10px_rgba(239,68,68,0.8)]" />
                   )}
                 </div>
                 
                 <div className="flex flex-col items-start text-left">
-                  <span className={`text-sm md:text-base font-black tracking-wide ${pendingPreOrder > 0 || pendingDish > 0 ? "text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-300 to-purple-400" : "text-dhaba-text"}`}>
+                  <span className={`text-sm md:text-base font-black tracking-wide ${pendingPreOrder > 0 || pendingDish > 0 ? "text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-300 to-orange-400" : "text-dhaba-text"}`}>
                     Requests
                   </span>
                   {(pendingPreOrder > 0 || pendingDish > 0) ? (
-                    <span className="text-[9px] md:text-[10px] font-bold text-white/50 uppercase tracking-[0.2em] mt-0.5">
+                    <span className="text-xs md:text-xs font-bold text-white/50 uppercase tracking-[0.2em] mt-0.5">
                       New Action
                     </span>
                   ) : (
-                    <span className="text-[10px] text-dhaba-muted uppercase tracking-widest mt-0.5">Manage</span>
+                    <span className="text-xs text-dhaba-muted uppercase tracking-widest mt-0.5">Manage</span>
                   )}
                 </div>
               </div>
@@ -300,10 +292,10 @@ const Home: React.FC = () => {
                   
                   {/* Pre-Orders Counter */}
                   {pendingPreOrder > 0 && (
-                    <div className="group/badge relative flex items-center justify-between gap-3 bg-[#1e293b]/80 px-2.5 py-1.5 rounded-xl border border-white/10 shadow-[0_4px_15px_rgba(0,0,0,0.3)] backdrop-blur-md overflow-hidden min-w-[100px]">
-                       <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-transparent opacity-0 group-hover/badge:opacity-100 transition-opacity" />
-                       <span className="relative z-10 text-white text-[10px] md:text-[11px] font-black tracking-widest uppercase">Bookings</span>
-                       <span className="relative z-10 flex items-center justify-center bg-blue-500 text-white min-w-[20px] h-5 px-1.5 rounded text-[10px] md:text-xs font-black shadow-[0_0_10px_rgba(59,130,246,0.8)] border border-blue-400/50">
+                    <div className="group/badge relative flex items-center justify-between gap-3 bg-[#2b2320]/80 px-2.5 py-1.5 rounded-xl border border-white/10 shadow-[0_4px_15px_rgba(0,0,0,0.3)]  overflow-hidden min-w-[100px]">
+                       <div className="absolute inset-0 bg-gradient-to-r from-amber-500/20 to-transparent opacity-0 group-hover/badge:opacity-100 transition-opacity" />
+                       <span className="relative z-10 text-white text-xs md:text-xs font-black tracking-widest uppercase">Bookings</span>
+                       <span className="relative z-10 flex items-center justify-center bg-amber-500 text-white min-w-[20px] h-5 px-1.5 rounded text-xs md:text-xs font-black shadow-[0_0_10px_rgba(59,130,246,0.8)] border border-amber-400/50">
                          {pendingPreOrder}
                        </span>
                     </div>
@@ -311,9 +303,9 @@ const Home: React.FC = () => {
                   
                   {/* Dishes Counter */}
                   {pendingDish > 0 && (
-                    <div className="flex items-center justify-between gap-3 bg-[#1e293b]/60 px-2.5 py-1 rounded-xl border border-white/5 backdrop-blur-sm min-w-[100px]">
-                       <span className="text-white/60 text-[9px] md:text-[10px] font-bold tracking-widest uppercase">Dishes</span>
-                       <span className="flex items-center justify-center bg-dhaba-warning/15 text-dhaba-warning min-w-[18px] h-4 px-1 rounded text-[9px] md:text-[10px] font-black border border-dhaba-warning/20">
+                    <div className="flex items-center justify-between gap-3 bg-[#2b2320]/60 px-2.5 py-1 rounded-xl border border-white/5  min-w-[100px]">
+                       <span className="text-white/60 text-xs md:text-xs font-bold tracking-widest uppercase">Dishes</span>
+                       <span className="flex items-center justify-center bg-dhaba-warning/15 text-dhaba-warning min-w-[18px] h-4 px-1 rounded text-xs md:text-xs font-black border border-dhaba-warning/20">
                          {pendingDish}
                        </span>
                     </div>
@@ -336,7 +328,6 @@ const Home: React.FC = () => {
         </div>
 
       </div>
-      <BottomNav />
       {showQuickConsumable && <QuickConsumableModal onClose={() => setShowQuickConsumable(false)} />}
     </section>
   );

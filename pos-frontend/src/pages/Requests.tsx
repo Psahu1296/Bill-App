@@ -102,15 +102,13 @@ const Requests: React.FC = () => {
   const depositPaidCount = preOrders.filter((p) => p.depositPaid).length;
 
   return (
-    <div className="bg-[#0f1115] min-h-[calc(100vh-4rem)] pb-24 text-white font-sans selection:bg-dhaba-accent/30 selection:text-white">
+    <div className="bg-[#17120f] min-h-[calc(100dvh-var(--topbar-h))] pb-8 text-white font-sans selection:bg-dhaba-accent/30 selection:text-white">
       {/* Background Ambience */}
-      <div className="absolute top-0 inset-x-0 h-[500px] bg-gradient-to-b from-dhaba-accent/10 via-[#1A1C23]/20 to-transparent pointer-events-none opacity-60 mix-blend-screen" />
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-dhaba-accent/20 rounded-full blur-[100px] pointer-events-none opacity-30" />
-      <div className="absolute top-48 right-1/4 w-80 h-80 bg-orange-500/10 rounded-full blur-[100px] pointer-events-none opacity-40" />
+      <div className="absolute top-0 inset-x-0 h-[500px] bg-gradient-to-b from-dhaba-accent/10 via-[#241e1b]/20 to-transparent pointer-events-none opacity-60 mix-blend-screen" />
 
       <div className="px-6 sm:px-10 pt-8 space-y-10 max-w-[1600px] mx-auto relative z-10">
         {/* ── Page hero ── */}
-        <div className="relative overflow-hidden rounded-[2rem] bg-black/40 backdrop-blur-xl border border-white/10 p-8 sm:p-12 shadow-[0_8px_30px_rgb(0,0,0,0.4)]">
+        <div className="relative overflow-hidden rounded-[2rem] bg-black/40  border border-white/10 p-8 sm:p-12 shadow-[0_8px_30px_rgb(0,0,0,0.4)]">
           <div className="relative z-10 flex flex-col xl:flex-row xl:items-end justify-between gap-8">
             <div className="max-w-2xl">
               <div className="inline-flex items-center justify-center p-4 bg-gradient-to-br from-dhaba-accent/20 to-dhaba-accent/5 ring-1 ring-dhaba-accent/30 text-dhaba-accent rounded-2xl mb-6 shadow-inner">
@@ -126,20 +124,20 @@ const Requests: React.FC = () => {
 
             {/* Summary Chips */}
             <div className="flex flex-wrap items-center gap-3 xl:justify-end">
-              <div className="bg-dhaba-warning/10 border border-dhaba-warning/20 px-5 py-3 rounded-2xl flex items-center gap-3 backdrop-blur-md shadow-xl transition-transform hover:scale-105">
+              <div className="bg-dhaba-warning/10 border border-dhaba-warning/20 px-5 py-3 rounded-2xl flex items-center gap-3  shadow-xl transition-transform hover:scale-105">
                 <div className="w-2.5 h-2.5 rounded-full bg-dhaba-warning animate-pulse shadow-[0_0_10px_currentColor]" />
                 <span className="text-white font-bold text-sm md:text-base">
                   {pendingDish} <span className="text-dhaba-muted font-normal text-sm ml-1">Dish Requests</span>
                 </span>
               </div>
-              <div className="bg-blue-500/10 border border-blue-500/20 px-5 py-3 rounded-2xl flex items-center gap-3 backdrop-blur-md shadow-xl transition-transform hover:scale-105">
-                <div className="w-2.5 h-2.5 rounded-full bg-blue-400 animate-pulse shadow-[0_0_10px_currentColor]" />
+              <div className="bg-amber-500/10 border border-amber-500/20 px-5 py-3 rounded-2xl flex items-center gap-3  shadow-xl transition-transform hover:scale-105">
+                <div className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shadow-[0_0_10px_currentColor]" />
                 <span className="text-white font-bold text-sm md:text-base">
                   {pendingPreOrder} <span className="text-dhaba-muted font-normal text-sm ml-1">Pre-Orders</span>
                 </span>
               </div>
               {depositPaidCount > 0 && (
-                <div className="bg-dhaba-success/15 border border-dhaba-success/30 px-5 py-3 rounded-2xl flex items-center gap-3 backdrop-blur-md shadow-[0_0_15px_rgba(34,197,94,0.1)] transition-transform hover:scale-105">
+                <div className="bg-dhaba-success/15 border border-dhaba-success/30 px-5 py-3 rounded-2xl flex items-center gap-3  shadow-[0_0_15px_rgba(34,197,94,0.1)] transition-transform hover:scale-105">
                   <FaCheck className="text-dhaba-success" />
                   <span className="text-white font-bold text-sm md:text-base">
                     {depositPaidCount} <span className="text-dhaba-success/80 font-normal text-sm ml-1">Paid Deposits</span>
@@ -151,7 +149,7 @@ const Requests: React.FC = () => {
         </div>
 
         {/* ── Controls Row (Tabs + Filters) ── */}
-        <div className="flex flex-col 2xl:flex-row items-center gap-6 justify-between bg-[#1A1C23]/60 p-3 rounded-[2rem] border border-white/5 backdrop-blur-xl shadow-xl">
+        <div className="flex flex-col 2xl:flex-row items-center gap-6 justify-between bg-[#241e1b]/60 p-3 rounded-[2rem] border border-white/5  shadow-xl">
 
           {/* Tabs Switcher */}
           <div className="flex w-full 2xl:w-auto bg-black/40 p-1.5 rounded-3xl border border-white/5 relative">
@@ -179,7 +177,7 @@ const Requests: React.FC = () => {
               <React.Fragment>
                 <div className="flex items-center gap-2 pr-4 border-r border-white/10 shrink-0 hidden sm:flex">
                   <div className="w-1 h-4 bg-dhaba-muted/30 rounded-full" />
-                  <span className="text-[11px] font-bold text-dhaba-muted/60 uppercase tracking-[0.2em]">Filter</span>
+                  <span className="text-xs font-bold text-dhaba-muted/60 uppercase tracking-[0.2em]">Filter</span>
                 </div>
                 {["all", ...DISH_STATUSES].map((s) => (
                   <button
@@ -198,7 +196,7 @@ const Requests: React.FC = () => {
               <React.Fragment>
                 <div className="flex items-center gap-2 pr-4 border-r border-white/10 shrink-0 hidden sm:flex">
                   <div className="w-1 h-4 bg-dhaba-muted/30 rounded-full" />
-                  <span className="text-[11px] font-bold text-dhaba-muted/60 uppercase tracking-[0.2em]">Filter</span>
+                  <span className="text-xs font-bold text-dhaba-muted/60 uppercase tracking-[0.2em]">Filter</span>
                 </div>
                 {["all", ...PREORDER_STATUSES].map((s) => (
                   <button
@@ -220,13 +218,13 @@ const Requests: React.FC = () => {
         {/* ── Content Grid ── */}
         <div className="min-h-[40vh] relative">
           {loading ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/20 backdrop-blur-sm rounded-[2rem] border border-white/5 z-20">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/20  rounded-[2rem] border border-white/5 z-20">
               <FaSpinner className="animate-spin text-5xl text-dhaba-accent mb-4 drop-shadow-[0_0_15px_currentColor]" />
               <p className="text-white/80 font-medium tracking-wide">Loading data...</p>
             </div>
           ) : activeTab === "dish" ? (
             dishRequests.length === 0 ? (
-              <div className="flex flex-col items-center justify-center p-16 bg-[#1A1C23]/40 border border-white/5 rounded-[2rem] text-center space-y-5">
+              <div className="flex flex-col items-center justify-center p-16 bg-[#241e1b]/40 border border-white/5 rounded-[2rem] text-center space-y-5">
                 <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center mb-2">
                   <FaClipboardList className="text-4xl text-white/20" />
                 </div>
@@ -247,7 +245,7 @@ const Requests: React.FC = () => {
             )
           ) : (
             preOrders.length === 0 ? (
-              <div className="flex flex-col items-center justify-center p-16 bg-[#1A1C23]/40 border border-white/5 rounded-[2rem] text-center space-y-5">
+              <div className="flex flex-col items-center justify-center p-16 bg-[#241e1b]/40 border border-white/5 rounded-[2rem] text-center space-y-5">
                 <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center mb-2">
                   <FaCalendarAlt className="text-4xl text-white/20" />
                 </div>

@@ -30,7 +30,7 @@ const DishRequestCard: React.FC<DishRequestCardProps> = ({ item, onSave, onDelet
   }
 
   return (
-    <div className="group relative bg-[#1A1C23]/80 backdrop-blur-md rounded-2xl p-5 border border-white/5 shadow-xl hover:shadow-2xl hover:border-dhaba-accent/30 transition-all duration-300">
+    <div className="group relative bg-[#241e1b]/80  rounded-2xl p-5 border border-white/5 shadow-xl hover:shadow-2xl hover:border-dhaba-accent/30 transition-all duration-300">
       {/* Glow Effect */}
       <div className="absolute inset-0 bg-gradient-to-br from-dhaba-accent/5 to-transparent opacity-0 group-hover:opacity-100 rounded-2xl transition-opacity duration-500 pointer-events-none" />
 
@@ -43,12 +43,12 @@ const DishRequestCard: React.FC<DishRequestCardProps> = ({ item, onSave, onDelet
         <div className="flex-1 min-w-0 flex flex-col justify-center h-12">
           <div className="flex items-center gap-2 mb-1">
             <h3 className="font-bold text-white text-base truncate">{item.customerName}</h3>
-            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase shadow-sm ${cfg.badge}`}>
+            <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold tracking-wide uppercase shadow-sm ${cfg.badge}`}>
               {cfg.label}
             </span>
           </div>
           <div className="flex items-center gap-3 text-xs text-dhaba-muted">
-            <span className="flex items-center gap-1.5"><FaPhone className="text-[10px]" /> {item.customerPhone}</span>
+            <span className="flex items-center gap-1.5"><FaPhone className="text-xs" /> {item.customerPhone}</span>
             <span className="w-1 h-1 rounded-full bg-dhaba-muted/50"></span>
             <span>{fmtDate(item.createdAt)}</span>
           </div>
@@ -79,7 +79,7 @@ const DishRequestCard: React.FC<DishRequestCardProps> = ({ item, onSave, onDelet
             className="bg-black/30 border border-white/10 rounded-xl px-3 py-2.5 text-sm font-semibold text-white outline-none focus:border-dhaba-accent focus:ring-1 focus:ring-dhaba-accent/50 transition-all shrink-0 cursor-pointer hover:bg-black/40"
           >
             {DISH_STATUSES.map((s) => (
-              <option key={s} value={s} className="bg-[#1A1C23] text-white">
+              <option key={s} value={s} className="bg-[#241e1b] text-white">
                 {dishStatusCfg[s].label}
               </option>
             ))}

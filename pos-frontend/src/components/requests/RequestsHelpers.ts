@@ -20,7 +20,7 @@ export const PREORDER_STATUSES = ["pending", "confirmed", "cancelled", "complete
 
 export const dishStatusCfg: Record<string, { badge: string; label: string }> = {
   pending:  { badge: "bg-dhaba-warning/15 text-dhaba-warning border border-dhaba-warning/20",   label: "Pending" },
-  noted:    { badge: "bg-blue-500/15 text-blue-400 border border-blue-500/20",                 label: "Noted" },
+  noted:    { badge: "bg-amber-500/15 text-amber-400 border border-amber-500/20",                 label: "Noted" },
   added:    { badge: "bg-dhaba-success/15 text-dhaba-success border border-dhaba-success/20",  label: "Added" },
   rejected: { badge: "bg-dhaba-danger/15 text-dhaba-danger border border-dhaba-danger/20",     label: "Rejected" },
 };
@@ -29,5 +29,5 @@ export const preOrderStatusCfg: Record<string, { badge: string; label: string; b
   pending:   { badge: "bg-dhaba-warning/15 text-dhaba-warning border border-dhaba-warning/20",   label: "Pending",   border: "border-l-dhaba-warning" },
   confirmed: { badge: "bg-dhaba-success/15 text-dhaba-success border border-dhaba-success/20",  label: "Confirmed", border: "border-l-dhaba-success" },
   cancelled: { badge: "bg-dhaba-danger/15 text-dhaba-danger border border-dhaba-danger/20",     label: "Cancelled", border: "border-l-dhaba-danger" },
-  completed: { badge: "bg-blue-500/15 text-blue-400 border border-blue-500/20",                 label: "Completed", border: "border-l-dhaba-muted" },
+  completed: { badge: "bg-amber-500/15 text-amber-400 border border-amber-500/20",                 label: "Completed", border: "border-l-dhaba-muted" },
 };

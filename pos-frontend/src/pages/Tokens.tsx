@@ -7,6 +7,7 @@ import { getKitchenTokens, setKitchenTokenStatus } from "../https";
 import { tokenItemLabel, tokenPlace } from "../components/kitchen/TokenSlip";
 import { printToken } from "../utils/printToken";
 import type { KitchenToken, KitchenTokenStatus } from "../types";
+import { QK } from "../constants/queryKeys";
 
 const REFRESH_MS = 20_000;
 const TICK_MS = 30_000;
@@ -28,7 +29,7 @@ const Tokens: React.FC = () => {
   }, []);
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["kitchen-tokens"],
+    queryKey: [QK.kitchenTokens],
     queryFn: getKitchenTokens,
     staleTime: 0,
     refetchInterval: REFRESH_MS,
@@ -40,14 +41,14 @@ const Tokens: React.FC = () => {
   const { mutate: setStatus, isPending } = useMutation({
     mutationFn: setKitchenTokenStatus,
     networkMode: "always",
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["kitchen-tokens"] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [QK.kitchenTokens] }),
     onError: (_error, { status }: { id: string; status: KitchenTokenStatus }) => {
       enqueueSnackbar(status === "done" ? "Could not mark the token done. Try again." : "Could not undo. Try again.", { variant: "error" });
     },
   });
 
   return (
-    <div className="h-screen bg-dhaba-bg flex flex-col overflow-hidden">
+    <div className="h-[calc(100dvh-var(--topbar-h))] flex flex-col overflow-hidden">
       <div className="shrink-0 flex items-center gap-3 px-4 py-2 border-b border-dhaba-border/20">
         <button type="button" onClick={() => navigate(-1)} aria-label="Back" className="p-2 rounded-xl text-dhaba-muted hover:text-dhaba-text hover:bg-dhaba-surface/60">
           <FaArrowLeft />

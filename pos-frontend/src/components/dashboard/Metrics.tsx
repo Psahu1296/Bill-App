@@ -16,6 +16,7 @@ import DashboardCharts from "./DashboardCharts";
 import type { Dish, Order, Table } from "../../types";
 import { FaUtensils, FaTable, FaHourglassHalf, FaLayerGroup } from "react-icons/fa";
 import { MdCalendarMonth } from "react-icons/md";
+import { QK } from "../../constants/queryKeys";
 
 const PRESET_TYPES = [
   { value: "day",   label: "Today"     },
@@ -74,7 +75,7 @@ const Metrics: React.FC = () => {
 
   // ── Preset financial data ────────────────────────────────────────────────────
   const { data: expensesRes } = useQuery({
-    queryKey: ["expensesSummary", period],
+    queryKey: [QK.expensesSummary, period],
     queryFn: () => getExpensesByPeriod(period),
     enabled: !isCustom,
     placeholderData: keepPreviousData,
@@ -82,7 +83,7 @@ const Metrics: React.FC = () => {
   });
 
   const { data: earningsRes } = useQuery({
-    queryKey: ["dashboardEarnings"],
+    queryKey: [QK.dashboardEarnings],
     queryFn: getDashboardEarningsSummary,
     enabled: !isCustom,
     placeholderData: keepPreviousData,
@@ -91,7 +92,7 @@ const Metrics: React.FC = () => {
 
   // ── Preset chart ─────────────────────────────────────────────────────────────
   const { data: chartRes, isLoading: presetChartLoading } = useQuery({
-    queryKey: ["dashboardChart", period],
+    queryKey: [QK.dashboardChart, period],
     queryFn: () => getDashboardChartData(period),
     enabled: !isCustom,
     placeholderData: keepPreviousData,
@@ -100,7 +101,7 @@ const Metrics: React.FC = () => {
 
   // ── Custom range chart (daily summary range) ─────────────────────────────────
   const { data: rangeRes, isLoading: rangeLoading } = useQuery({
-    queryKey: ["dailySummaryRange", customFrom, customTo],
+    queryKey: [QK.dailySummaryRange, customFrom, customTo],
     queryFn: () => getDailySummaryRange(customFrom, customTo),
     enabled: isCustom,
     placeholderData: keepPreviousData,
@@ -109,28 +110,28 @@ const Metrics: React.FC = () => {
 
   // ── Live inventory / order counts ────────────────────────────────────────────
   const { data: dishesRes } = useQuery({
-    queryKey: ["dishes"],
+    queryKey: [QK.dishes],
     queryFn: getDishes,
     placeholderData: keepPreviousData,
     refetchInterval: 120_000,
   });
 
   const { data: tablesRes } = useQuery({
-    queryKey: ["tables"],
+    queryKey: [QK.tables],
     queryFn: getTables,
     placeholderData: keepPreviousData,
     refetchInterval: 30_000,
   });
 
   const { data: ordersRes } = useQuery({
-    queryKey: ["orders", "in-progress"],
+    queryKey: [QK.orders, "in-progress"],
     queryFn: () => getOrders({ orderStatus: "In Progress" }),
     placeholderData: keepPreviousData,
     refetchInterval: 30_000,
   });
 
   const { data: readyRes } = useQuery({
-    queryKey: ["orders", "ready"],
+    queryKey: [QK.orders, "ready"],
     queryFn: () => getOrders({ orderStatus: "Ready" }),
     placeholderData: keepPreviousData,
     refetchInterval: 30_000,
@@ -142,7 +143,7 @@ const Metrics: React.FC = () => {
   const dishesTo   = isCustom ? customTo   : periodRange.to;
 
   const { data: topDishesRes } = useQuery({
-    queryKey: ["topRevenueDishes", dishesFrom, dishesTo],
+    queryKey: [QK.topRevenueDishes, dishesFrom, dishesTo],
     queryFn: () => getTopRevenueDishes({ limit: 6, from: dishesFrom, to: dishesTo }),
     placeholderData: keepPreviousData,
     refetchInterval: 60_000,
@@ -150,7 +151,7 @@ const Metrics: React.FC = () => {
 
   // ── Today's daily summary for payment split donut ────────────────────────────
   const { data: dailySummaryRes } = useQuery({
-    queryKey: ["dailySummary", todayStr],
+    queryKey: [QK.dailySummary, todayStr],
     queryFn: () => getDailySummary(todayStr),
     placeholderData: keepPreviousData,
     refetchInterval: 60_000,

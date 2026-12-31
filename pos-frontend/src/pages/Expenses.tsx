@@ -9,7 +9,6 @@ import { useMutation } from "@tanstack/react-query";
 import { enqueueSnackbar } from "notistack";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieChart, Pie, Legend } from "recharts";
 import BackButton from "../components/shared/BackButton";
-import BottomNav from "../components/shared/BottomNav";
 import {
   getAllExpenses, updateExpense, deleteExpense,
   getExpensePresets, createExpensePreset, deleteExpensePreset,
@@ -60,7 +59,7 @@ const TYPE_COLORS: Record<string, string> = {
   food_raw_material: "bg-dhaba-success/15 text-dhaba-success",
   labor_salary:      "bg-dhaba-accent/15 text-dhaba-accent",
   utility_bill:      "bg-yellow-500/15 text-yellow-400",
-  rent:              "bg-purple-500/15 text-purple-400",
+  rent:              "bg-orange-500/15 text-orange-400",
   marketing:         "bg-orange-500/15 text-orange-400",
   maintenance:       "bg-dhaba-danger/15 text-dhaba-danger",
   other:             "bg-dhaba-muted/15 text-dhaba-muted",
@@ -167,7 +166,7 @@ const EditExpenseModal: React.FC<EditExpenseModalProps> = ({ expense, onClose, o
   return (
     <AnimatePresence>
       {expense && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-dhaba-bg/80 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-dhaba-bg/80  p-4">
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.2 }} className="glass-card w-full max-w-md rounded-3xl overflow-hidden flex flex-col">
             <div className="flex items-center justify-between px-6 py-5 border-b border-dhaba-border/20">
               <div className="flex items-center gap-3">
@@ -330,14 +329,14 @@ const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ presets, staff, onClo
     }
   };
 
-  const inputClass = "w-full glass-input rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-1 ring-blue-500/50 border border-white/5 placeholder:text-white/30 transition-all bg-black/20";
-  const labelClass = "block text-[10px] font-black text-white/40 uppercase tracking-widest mb-1.5";
+  const inputClass = "w-full glass-input rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-1 ring-amber-500/50 border border-white/5 placeholder:text-white/30 transition-all bg-black/20";
+  const labelClass = "block text-xs font-black text-white/40 uppercase tracking-widest mb-1.5";
 
   const lastThree = preset?.priceHistory?.slice(-3).reverse() ?? [];
   const isPending = expenseMutation.isPending || staffPaymentMutation.isPending;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60  p-4">
       <motion.div
         initial={{ opacity: 0, y: 20, scale: 0.95 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -348,8 +347,8 @@ const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ presets, staff, onClo
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-white/10 bg-white/5">
           <div className="flex items-center gap-4">
-            <div className="h-12 w-12 rounded-xl bg-blue-500/10 border border-blue-500/20 shadow-inner flex items-center justify-center">
-              <FaPlus className="text-blue-400 text-lg" />
+            <div className="h-12 w-12 rounded-xl bg-amber-500/10 border border-amber-500/20 shadow-inner flex items-center justify-center">
+              <FaPlus className="text-amber-400 text-lg" />
             </div>
             <div>
               <h2 className="font-display text-xl font-black text-white/90 tracking-wide">
@@ -370,14 +369,14 @@ const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ presets, staff, onClo
           {/* Presets Selection */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <p className="text-[10px] font-black text-white/40 uppercase tracking-widest">Select Preset</p>
+              <p className="text-xs font-black text-white/40 uppercase tracking-widest">Select Preset</p>
               {isEditMode ? (
-                <button type="button" onClick={() => { setIsEditMode(false); setShowAddPresetForm(false); }} className="px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/30 text-[10px] font-black uppercase tracking-wider transition-colors flex items-center gap-1.5">
-                  <FaCheck className="text-[9px]" /> Done Editing
+                <button type="button" onClick={() => { setIsEditMode(false); setShowAddPresetForm(false); }} className="px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/30 text-xs font-black uppercase tracking-wider transition-colors flex items-center gap-1.5">
+                  <FaCheck className="text-xs" /> Done Editing
                 </button>
               ) : (
-                <button type="button" onClick={() => { setIsEditMode(true); setShowAddPresetForm(false); }} className="px-3 py-1.5 rounded-lg bg-white/5 text-white/50 border border-white/10 hover:text-white/90 hover:bg-white/10 text-[10px] font-black uppercase tracking-wider transition-colors flex items-center gap-1.5">
-                  <FaPencilAlt className="text-[9px]" /> Manage
+                <button type="button" onClick={() => { setIsEditMode(true); setShowAddPresetForm(false); }} className="px-3 py-1.5 rounded-lg bg-white/5 text-white/50 border border-white/10 hover:text-white/90 hover:bg-white/10 text-xs font-black uppercase tracking-wider transition-colors flex items-center gap-1.5">
+                  <FaPencilAlt className="text-xs" /> Manage
                 </button>
               )}
             </div>
@@ -386,10 +385,10 @@ const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ presets, staff, onClo
               <button
                 type="button"
                 onClick={() => !isEditMode && setActivePreset("custom")}
-                className={`px-4 py-2.5 rounded-xl text-sm font-semibold transition-all whitespace-nowrap flex-shrink-0 flex items-center gap-2 border-2 border-dashed ${activePreset === "custom" ? "bg-blue-500/10 text-blue-400 border-blue-500/30 shadow-[0_0_15px_rgba(59,130,246,0.1)]" : "bg-transparent text-white/50 border-white/10 hover:border-white/30 hover:text-white/90"}`}
+                className={`px-4 py-2.5 rounded-xl text-sm font-semibold transition-all whitespace-nowrap flex-shrink-0 flex items-center gap-2 border-2 border-dashed ${activePreset === "custom" ? "bg-amber-500/10 text-amber-400 border-amber-500/30 shadow-[0_0_15px_rgba(59,130,246,0.1)]" : "bg-transparent text-white/50 border-white/10 hover:border-white/30 hover:text-white/90"}`}
                 disabled={isEditMode}
               >
-                <FaPlus className="text-[10px]" /> Custom
+                <FaPlus className="text-xs" /> Custom
               </button>
               
               <div className="w-px h-6 bg-white/10 shrink-0 mx-1" />
@@ -420,8 +419,8 @@ const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ presets, staff, onClo
               })}
 
               {isEditMode && !showAddPresetForm && (
-                <button type="button" onClick={() => { setSaveAsPresetName(null); setShowAddPresetForm(true); }} className="px-4 py-2.5 rounded-xl text-sm font-semibold flex-shrink-0 glass-card text-blue-400 border-2 border-dashed border-blue-500/40 hover:border-blue-500/70 hover:bg-blue-500/5 transition-all flex items-center gap-2">
-                  <FaPlus className="text-[10px]" /> New Preset
+                <button type="button" onClick={() => { setSaveAsPresetName(null); setShowAddPresetForm(true); }} className="px-4 py-2.5 rounded-xl text-sm font-semibold flex-shrink-0 glass-card text-amber-400 border-2 border-dashed border-amber-500/40 hover:border-amber-500/70 hover:bg-amber-500/5 transition-all flex items-center gap-2">
+                  <FaPlus className="text-xs" /> New Preset
                 </button>
               )}
             </div>
@@ -439,11 +438,11 @@ const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ presets, staff, onClo
           <form id="add-expense-modal-form" onSubmit={handleSubmit} className="space-y-5">
             
             {!isCustom && (
-              <div className="p-4 rounded-xl bg-blue-500/5 border border-blue-500/20 shadow-inner flex items-center gap-3">
-                <div className="h-8 w-8 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0"><FaCheck className="text-blue-400 text-sm" /></div>
+              <div className="p-4 rounded-xl bg-amber-500/5 border border-amber-500/20 shadow-inner flex items-center gap-3">
+                <div className="h-8 w-8 rounded-lg bg-amber-500/10 flex items-center justify-center shrink-0"><FaCheck className="text-amber-400 text-sm" /></div>
                 <div>
                   <p className="text-white/90 text-sm font-black tracking-wide">{preset?.name}</p>
-                  <p className="text-blue-400/80 text-[10px] font-bold uppercase tracking-widest">{formatTypeLabel(preset?.type || "")}</p>
+                  <p className="text-amber-400/80 text-xs font-bold uppercase tracking-widest">{formatTypeLabel(preset?.type || "")}</p>
                 </div>
               </div>
             )}
@@ -481,7 +480,7 @@ const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ presets, staff, onClo
                     className={`${inputClass} appearance-none`}
                   >
                     {EXPENSE_TYPES.map(t => (
-                      <option key={t} value={t} className="bg-[#1e293b] text-white">{formatTypeLabel(t)}</option>
+                      <option key={t} value={t} className="bg-[#2b2320] text-white">{formatTypeLabel(t)}</option>
                     ))}
                   </select>
                 </div>
@@ -498,9 +497,9 @@ const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ presets, staff, onClo
                     required
                     className={`${inputClass} appearance-none pr-8`}
                   >
-                    <option value="" disabled className="bg-[#1e293b]">Select staff...</option>
+                    <option value="" disabled className="bg-[#2b2320]">Select staff...</option>
                     {staff.filter(s => s.isActive).map(s => (
-                      <option key={s._id} value={s._id} className="bg-[#1e293b] text-white">
+                      <option key={s._id} value={s._id} className="bg-[#2b2320] text-white">
                         {s.name} ({s.role})
                       </option>
                     ))}
@@ -526,7 +525,7 @@ const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ presets, staff, onClo
                   autoFocus={!isCustom}
                 />
                 {lastThree.length > 0 && (
-                  <p className="text-[10px] text-white/40 mt-1.5 font-bold">
+                  <p className="text-xs text-white/40 mt-1.5 font-bold">
                     Last: {lastThree.map(h => `₹${h.amount}`).join(", ")}
                   </p>
                 )}
@@ -597,9 +596,9 @@ const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ presets, staff, onClo
                     <button
                       type="button"
                       onClick={() => { setSaveAsPresetName(form.name.trim()); setShowAddPresetForm(true); setShowSavePrompt(false); }}
-                      className="flex-1 bg-blue-500/10 text-blue-400 border border-blue-500/30 rounded-xl py-2.5 text-xs font-black tracking-wide hover:bg-blue-500/20 transition-colors flex items-center justify-center gap-1.5"
+                      className="flex-1 bg-amber-500/10 text-amber-400 border border-amber-500/30 rounded-xl py-2.5 text-xs font-black tracking-wide hover:bg-amber-500/20 transition-colors flex items-center justify-center gap-1.5"
                     >
-                      <FaCheck className="text-[10px]" /> Save Preset
+                      <FaCheck className="text-xs" /> Save Preset
                     </button>
                   </div>
                 </motion.div>
@@ -617,7 +616,7 @@ const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ presets, staff, onClo
             type="submit"
             form="add-expense-modal-form"
             disabled={isPending}
-            className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-400 hover:to-indigo-500 text-white px-8 py-3 rounded-xl font-black tracking-wide text-sm flex items-center gap-2 shadow-[0_0_20px_rgba(59,130,246,0.3)] transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-blue-400/50"
+            className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white px-8 py-3 rounded-xl font-black tracking-wide text-sm flex items-center gap-2 shadow-[0_0_20px_rgba(59,130,246,0.3)] transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-amber-400/50"
           >
             {isPending && <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
             {isPending ? "Adding..." : "Add Expense"}
@@ -701,26 +700,26 @@ const AddPresetForm: React.FC<AddPresetFormProps> = ({ onCreated, onCancel, pref
 
 const ExpenseRow = ({ expense, onEdit, onDelete }: { expense: Expense, onEdit: () => void, onDelete: () => void }) => {
   return (
-    <div className="w-full glass-card rounded-[1.25rem] px-5 py-4 flex items-center gap-4 hover:border-blue-500/30 hover:shadow-[0_0_20px_rgba(59,130,246,0.1)] transition-all duration-300 text-left border border-dhaba-border/20 group relative overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+    <div className="w-full glass-card rounded-[1.25rem] px-5 py-4 flex items-center gap-4 hover:border-amber-500/30 hover:shadow-[0_0_20px_rgba(59,130,246,0.1)] transition-all duration-300 text-left border border-dhaba-border/20 group relative overflow-hidden">
+      <div className="absolute inset-0 bg-gradient-to-r from-amber-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
       <div className={`h-12 w-12 rounded-xl flex items-center justify-center flex-shrink-0 border border-white/5 shadow-inner ${TYPE_COLORS[expense.type] ?? TYPE_COLORS.other}`}>
         <FaReceipt className="text-lg" />
       </div>
       <div className="flex-1 min-w-0 flex flex-col justify-center">
         <div className="flex items-center gap-2 mb-1 flex-wrap">
           <span className="font-black text-white/90 text-[15px] leading-tight truncate tracking-wide">{expense.name}</span>
-          <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border border-white/10 ${TYPE_COLORS[expense.type] ?? TYPE_COLORS.other}`}>{formatTypeLabel(expense.type)}</span>
+          <span className={`text-xs font-black uppercase tracking-wider px-1.5 py-0.5 rounded border border-white/10 ${TYPE_COLORS[expense.type] ?? TYPE_COLORS.other}`}>{formatTypeLabel(expense.type)}</span>
         </div>
         {expense.description && <p className="text-xs text-white/40 truncate">{expense.description}</p>}
-        <p className="text-[10px] font-bold text-white/30 uppercase tracking-wider mt-1">{formatDate(expense.expenseDate)}</p>
+        <p className="text-xs font-bold text-white/30 uppercase tracking-wider mt-1">{formatDate(expense.expenseDate)}</p>
       </div>
       <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
         <p className="font-display text-lg font-black text-red-400 drop-shadow-[0_0_8px_rgba(248,113,113,0.3)] tracking-tight">₹{expense.amount.toLocaleString("en-IN")}</p>
-        {expense.quantity ? <p className="text-[9px] font-black text-white/40 uppercase tracking-widest">{expense.quantity} {expense.unit}</p> : null}
+        {expense.quantity ? <p className="text-xs font-black text-white/40 uppercase tracking-widest">{expense.quantity} {expense.unit}</p> : null}
       </div>
       <div className="flex items-center gap-2 flex-shrink-0 ml-2 z-10">
-        <button onClick={onEdit} className="p-2 rounded-xl bg-white/5 border border-white/5 hover:bg-blue-500/10 hover:border-blue-500/30 transition-all" title="Edit">
-          <FaEdit className="text-white/40 hover:text-blue-400 text-sm transition-colors" />
+        <button onClick={onEdit} className="p-2 rounded-xl bg-white/5 border border-white/5 hover:bg-amber-500/10 hover:border-amber-500/30 transition-all" title="Edit">
+          <FaEdit className="text-white/40 hover:text-amber-400 text-sm transition-colors" />
         </button>
         <button onClick={onDelete} className="p-2 rounded-xl bg-white/5 border border-white/5 hover:bg-red-500/10 hover:border-red-500/30 transition-all" title="Delete">
           <FaTrash className="text-white/40 hover:text-red-400 text-sm transition-colors" />
@@ -867,17 +866,14 @@ const Expenses: React.FC = () => {
   }, [filtered]);
 
   const COLORS = [
-    '#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899',
-    '#ef4444', '#14b8a6', '#f97316', '#a78bfa', '#6b7280',
+    '#10b981', '#fbbf24', '#f59e0b', '#fb923c', '#f87171',
+    '#ef4444', '#34d399', '#f97316', '#fdba74', '#6b7280',
   ];
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex flex-col bg-dhaba-bg relative overflow-y-auto">
-      {/* Ambient Orbs */}
-      <div className="fixed top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-500/10 rounded-full blur-[100px] z-0 pointer-events-none" />
-      <div className="fixed top-[20%] right-[-10%] w-[30%] h-[30%] bg-purple-500/10 rounded-full blur-[100px] z-0 pointer-events-none" />
+    <div className="min-h-[calc(100dvh-var(--topbar-h))] flex flex-col">
 
-      <div className="relative z-10 flex-1 flex flex-col pb-24 px-4 sm:px-6 md:px-8 max-w-6xl mx-auto w-full pt-8 space-y-6">
+      <div className="relative z-10 flex-1 flex flex-col pb-8 px-4 sm:px-6 md:px-8 max-w-6xl mx-auto w-full pt-8 space-y-6">
 
         {/* 1. Header & Period Filters */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-2">
@@ -896,13 +892,13 @@ const Expenses: React.FC = () => {
           <div className="flex items-center gap-3 flex-wrap">
             <button
               onClick={() => setIsAddModalOpen(true)}
-              className="px-6 py-2.5 rounded-[1.25rem] bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-400 hover:to-indigo-500 text-white font-black tracking-wide text-sm flex items-center gap-2 shadow-[0_0_20px_rgba(59,130,246,0.3)] transition-all border border-blue-400/50"
+              className="px-6 py-2.5 rounded-[1.25rem] bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-black tracking-wide text-sm flex items-center gap-2 shadow-[0_0_20px_rgba(59,130,246,0.3)] transition-all border border-amber-400/50"
             >
               <FaPlus className="text-xs" /> Add Expense
             </button>
             <div className="glass-card rounded-[1.25rem] p-1.5 flex gap-1 border border-dhaba-border/20 shadow-sm">
               {PERIODS.map(p => (
-                <button key={p.key} onClick={() => setPeriod(p.key)} className={`px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all border ${period === p.key ? "bg-blue-500/10 text-blue-400 border-blue-500/30 shadow-[0_0_15px_rgba(59,130,246,0.15)]" : "bg-transparent text-white/50 border-transparent hover:bg-white/5 hover:text-white/80"}`}>
+                <button key={p.key} onClick={() => setPeriod(p.key)} className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all border ${period === p.key ? "bg-amber-500/10 text-amber-400 border-amber-500/30 shadow-[0_0_15px_rgba(59,130,246,0.15)]" : "bg-transparent text-white/50 border-transparent hover:bg-white/5 hover:text-white/80"}`}>
                   {p.label}
                 </button>
               ))}
@@ -913,7 +909,7 @@ const Expenses: React.FC = () => {
               className="p-3 rounded-[1.25rem] glass-card text-dhaba-muted hover:text-dhaba-text hover:bg-white/5 border border-dhaba-border/20 shadow-sm transition-all flex items-center justify-center shrink-0"
               title="Refresh"
             >
-              <FiRefreshCw size={16} className={isLoadingExpenses ? "animate-spin text-blue-400" : ""} />
+              <FiRefreshCw size={16} className={isLoadingExpenses ? "animate-spin text-amber-400" : ""} />
             </button>
           </div>
         </div>
@@ -933,17 +929,17 @@ const Expenses: React.FC = () => {
               <FaReceipt className="text-red-400 text-lg" />
             </div>
             <div>
-              <p className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">Total Spent</p>
+              <p className="text-xs font-black text-white/40 uppercase tracking-[0.2em]">Total Spent</p>
               <p className="font-display text-2xl font-black text-red-400 mt-0.5 tracking-tight drop-shadow-[0_0_10px_rgba(248,113,113,0.3)]">₹{totalAmount.toLocaleString("en-IN")}</p>
             </div>
           </div>
-          <div className="glass-card rounded-[1.25rem] p-5 flex flex-col gap-3 border border-dhaba-border/20 shadow-sm relative overflow-hidden group hover:border-blue-500/30 transition-all">
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent opacity-50 group-hover:opacity-100 transition-opacity pointer-events-none" />
-            <div className="h-10 w-10 rounded-xl bg-blue-500/10 flex items-center justify-center shrink-0 border border-blue-500/20">
-              <FiList className="text-blue-400 text-lg" />
+          <div className="glass-card rounded-[1.25rem] p-5 flex flex-col gap-3 border border-dhaba-border/20 shadow-sm relative overflow-hidden group hover:border-amber-500/30 transition-all">
+            <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 to-transparent opacity-50 group-hover:opacity-100 transition-opacity pointer-events-none" />
+            <div className="h-10 w-10 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0 border border-amber-500/20">
+              <FiList className="text-amber-400 text-lg" />
             </div>
             <div>
-              <p className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">No. of Entries</p>
+              <p className="text-xs font-black text-white/40 uppercase tracking-[0.2em]">No. of Entries</p>
               <p className="font-display text-2xl font-black text-white/90 mt-0.5 tracking-tight">{filtered.length}</p>
             </div>
           </div>
@@ -953,7 +949,7 @@ const Expenses: React.FC = () => {
               <FiRefreshCw className="text-orange-400 text-lg" />
             </div>
             <div>
-              <p className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">Avg per Entry</p>
+              <p className="text-xs font-black text-white/40 uppercase tracking-[0.2em]">Avg per Entry</p>
               <p className="font-display text-2xl font-black text-orange-400 mt-0.5 tracking-tight">
                 {filtered.length ? `₹${avgAmount.toLocaleString("en-IN")}` : "—"}
               </p>
@@ -965,10 +961,10 @@ const Expenses: React.FC = () => {
         {filtered.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Category Breakdown */}
-            <div className="glass-card rounded-[1.25rem] p-5 min-h-[400px] flex flex-col border border-dhaba-border/20 shadow-sm relative overflow-hidden group hover:border-purple-500/30 transition-all">
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-transparent opacity-50 group-hover:opacity-100 transition-opacity pointer-events-none" />
+            <div className="glass-card rounded-[1.25rem] p-5 min-h-[400px] flex flex-col border border-dhaba-border/20 shadow-sm relative overflow-hidden group hover:border-orange-500/30 transition-all">
+              <div className="absolute inset-0 bg-gradient-to-br from-orange-500/5 to-transparent opacity-50 group-hover:opacity-100 transition-opacity pointer-events-none" />
               <div className="relative z-10 flex items-center justify-between mb-4">
-                <p className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">Category Breakdown</p>
+                <p className="text-xs font-black text-white/40 uppercase tracking-[0.2em]">Category Breakdown</p>
               </div>
               <div className="h-[320px] relative z-10">
                 <ResponsiveContainer width="100%" height="100%">
@@ -976,7 +972,7 @@ const Expenses: React.FC = () => {
                     <Pie data={categoryData} dataKey="value" nameKey="name" cx="50%" cy="45%" innerRadius={70} outerRadius={100} paddingAngle={2}>
                       {categoryData.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
                     </Pie>
-                    <Tooltip formatter={(value: any) => `₹${Number(value).toLocaleString('en-IN')}`} contentStyle={{ backgroundColor: '#1a1f2e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px' }} itemStyle={{ color: '#fff' }} />
+                    <Tooltip formatter={(value: any) => `₹${Number(value).toLocaleString('en-IN')}`} contentStyle={{ backgroundColor: '#241e1b', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px' }} itemStyle={{ color: '#fff' }} />
                     <Legend wrapperStyle={{ paddingTop: '20px', fontSize: '12px' }} />
                   </PieChart>
                 </ResponsiveContainer>
@@ -987,14 +983,14 @@ const Expenses: React.FC = () => {
             <div className="glass-card rounded-[1.25rem] p-5 min-h-[400px] flex flex-col border border-dhaba-border/20 shadow-sm relative overflow-hidden group hover:border-emerald-500/30 transition-all">
               <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-transparent opacity-50 group-hover:opacity-100 transition-opacity pointer-events-none" />
               <div className="relative z-10 flex items-center justify-between mb-4">
-                <p className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">Top 5 Items (Value)</p>
+                <p className="text-xs font-black text-white/40 uppercase tracking-[0.2em]">Top 5 Items (Value)</p>
               </div>
               <div className="h-[320px] relative z-10 -ml-4">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={itemData} layout="vertical" margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
                     <XAxis type="number" hide />
                     <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fill: '#9ca3af', fontSize: 11, fontWeight: 'bold' }} width={90} />
-                    <Tooltip formatter={(value: any, name: any, props: any) => { const item = props.payload; const qtyStr = item.quantity ? ` (${item.quantity} ${item.unit})` : ""; return [`₹${Number(value).toLocaleString('en-IN')}${qtyStr}`, "Spent"]; }} contentStyle={{ backgroundColor: '#1a1f2e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px' }} itemStyle={{ color: '#fff' }} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
+                    <Tooltip formatter={(value: any, name: any, props: any) => { const item = props.payload; const qtyStr = item.quantity ? ` (${item.quantity} ${item.unit})` : ""; return [`₹${Number(value).toLocaleString('en-IN')}${qtyStr}`, "Spent"]; }} contentStyle={{ backgroundColor: '#241e1b', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px' }} itemStyle={{ color: '#fff' }} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
                     <Bar dataKey="amount" radius={[0, 4, 4, 0]}>
                       {itemData.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
                     </Bar>
@@ -1008,13 +1004,13 @@ const Expenses: React.FC = () => {
         {/* 4. List Controls */}
         <div className="glass-card rounded-[1.5rem] p-2 border border-dhaba-border/20 shadow-sm relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-1 overflow-x-auto scrollbar-hide px-2">
-            <button onClick={() => setActiveTab("daywise")} className={`px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider shrink-0 transition-all flex items-center gap-2 ${activeTab === "daywise" ? "bg-white/10 text-white shadow-sm" : "text-white/40 hover:text-white/80 hover:bg-white/5"}`}>
+            <button onClick={() => setActiveTab("daywise")} className={`px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider shrink-0 transition-all flex items-center gap-2 ${activeTab === "daywise" ? "bg-white/10 text-white shadow-sm" : "text-white/40 hover:text-white/80 hover:bg-white/5"}`}>
               <FiCalendar className="text-[14px]" /> Day-wise
             </button>
-            <button onClick={() => setActiveTab("category")} className={`px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider shrink-0 transition-all flex items-center gap-2 ${activeTab === "category" ? "bg-white/10 text-white shadow-sm" : "text-white/40 hover:text-white/80 hover:bg-white/5"}`}>
+            <button onClick={() => setActiveTab("category")} className={`px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider shrink-0 transition-all flex items-center gap-2 ${activeTab === "category" ? "bg-white/10 text-white shadow-sm" : "text-white/40 hover:text-white/80 hover:bg-white/5"}`}>
               <FiFolder className="text-[14px]" /> By Category
             </button>
-            <button onClick={() => setActiveTab("all")} className={`px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider shrink-0 transition-all flex items-center gap-2 ${activeTab === "all" ? "bg-white/10 text-white shadow-sm" : "text-white/40 hover:text-white/80 hover:bg-white/5"}`}>
+            <button onClick={() => setActiveTab("all")} className={`px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider shrink-0 transition-all flex items-center gap-2 ${activeTab === "all" ? "bg-white/10 text-white shadow-sm" : "text-white/40 hover:text-white/80 hover:bg-white/5"}`}>
               <FiList className="text-[14px]" /> All Entries
             </button>
           </div>
@@ -1022,13 +1018,13 @@ const Expenses: React.FC = () => {
           {activeTab === "all" && (
             <div className="flex-1 md:max-w-xs px-2 md:px-0">
               <div className="relative group w-full">
-                <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30 text-sm pointer-events-none group-focus-within:text-blue-400 transition-colors" />
+                <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30 text-sm pointer-events-none group-focus-within:text-amber-400 transition-colors" />
                 <input
                   type="text"
                   placeholder="Search entries..."
                   value={search}
                   onChange={e => setSearch(e.target.value)}
-                  className="w-full bg-black/20 rounded-xl pl-10 pr-4 py-2.5 text-white font-bold text-sm focus:outline-none focus:ring-1 ring-blue-500/50 border border-white/5 placeholder:text-white/30 transition-all"
+                  className="w-full bg-black/20 rounded-xl pl-10 pr-4 py-2.5 text-white font-bold text-sm focus:outline-none focus:ring-1 ring-amber-500/50 border border-white/5 placeholder:text-white/30 transition-all"
                 />
               </div>
             </div>
@@ -1039,9 +1035,9 @@ const Expenses: React.FC = () => {
         <AnimatePresence>
           {activeTab === "all" && (
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
-              <button onClick={() => setFilterType("all")} className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider shrink-0 transition-all border ${filterType === "all" ? "bg-blue-500/10 text-blue-400 border-blue-500/30" : "bg-[#1e293b] text-white/40 border-white/5 hover:bg-white/10 hover:text-white/80"}`}>All</button>
+              <button onClick={() => setFilterType("all")} className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider shrink-0 transition-all border ${filterType === "all" ? "bg-amber-500/10 text-amber-400 border-amber-500/30" : "bg-[#2b2320] text-white/40 border-white/5 hover:bg-white/10 hover:text-white/80"}`}>All</button>
               {EXPENSE_TYPES.map(t => (
-                <button key={t} onClick={() => setFilterType(t)} className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider shrink-0 transition-all border ${filterType === t ? "bg-blue-500/10 text-blue-400 border-blue-500/30" : "bg-[#1e293b] text-white/40 border-white/5 hover:bg-white/10 hover:text-white/80"}`}>
+                <button key={t} onClick={() => setFilterType(t)} className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider shrink-0 transition-all border ${filterType === t ? "bg-amber-500/10 text-amber-400 border-amber-500/30" : "bg-[#2b2320] text-white/40 border-white/5 hover:bg-white/10 hover:text-white/80"}`}>
                   {formatTypeLabel(t)}
                 </button>
               ))}
@@ -1070,18 +1066,18 @@ const Expenses: React.FC = () => {
                   const isExpanded = expandedDates[date] ?? false;
                   return (
                     <div key={date} className="glass-card rounded-[1.5rem] overflow-hidden border border-dhaba-border/20 shadow-sm transition-all group relative">
-                      <div className={`absolute inset-0 bg-gradient-to-r from-blue-500/5 to-transparent pointer-events-none transition-opacity ${isExpanded ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`} />
+                      <div className={`absolute inset-0 bg-gradient-to-r from-amber-500/5 to-transparent pointer-events-none transition-opacity ${isExpanded ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`} />
                       <button 
                         onClick={() => setExpandedDates(prev => ({ ...prev, [date]: !isExpanded }))}
                         className="w-full px-6 py-5 flex items-center justify-between transition-colors relative z-10"
                       >
                         <div className="flex items-center gap-4">
-                          <div className={`h-12 w-12 rounded-xl border shadow-inner flex items-center justify-center transition-all ${isExpanded ? 'bg-blue-500/10 border-blue-500/30 text-blue-400' : 'bg-white/5 border-white/5 text-white/40 group-hover:text-blue-400 group-hover:border-blue-500/30'}`}>
+                          <div className={`h-12 w-12 rounded-xl border shadow-inner flex items-center justify-center transition-all ${isExpanded ? 'bg-amber-500/10 border-amber-500/30 text-amber-400' : 'bg-white/5 border-white/5 text-white/40 group-hover:text-amber-400 group-hover:border-amber-500/30'}`}>
                             <FaChevronDown className={`text-sm transition-transform duration-300 ${isExpanded ? "rotate-180" : ""}`} />
                           </div>
                           <div className="flex flex-col items-start">
                             <span className="font-display text-xl font-black text-white/90 tracking-wide">{date}</span>
-                            <span className="text-[10px] font-black text-white/40 uppercase tracking-widest mt-0.5">{data.expenses.length} entries</span>
+                            <span className="text-xs font-black text-white/40 uppercase tracking-widest mt-0.5">{data.expenses.length} entries</span>
                           </div>
                         </div>
                         <div className="flex items-center gap-4">
@@ -1112,18 +1108,18 @@ const Expenses: React.FC = () => {
                   const isExpanded = expandedCategories[category] ?? false;
                   return (
                     <div key={category} className="glass-card rounded-[1.5rem] overflow-hidden border border-dhaba-border/20 shadow-sm transition-all group relative">
-                      <div className={`absolute inset-0 bg-gradient-to-r from-blue-500/5 to-transparent pointer-events-none transition-opacity ${isExpanded ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`} />
+                      <div className={`absolute inset-0 bg-gradient-to-r from-amber-500/5 to-transparent pointer-events-none transition-opacity ${isExpanded ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`} />
                       <button 
                         onClick={() => setExpandedCategories(prev => ({ ...prev, [category]: !isExpanded }))}
                         className="w-full px-6 py-5 flex items-center justify-between transition-colors relative z-10"
                       >
                         <div className="flex items-center gap-4">
-                          <div className={`h-12 w-12 rounded-xl border shadow-inner flex items-center justify-center transition-all ${isExpanded ? 'bg-blue-500/10 border-blue-500/30 text-blue-400' : 'bg-white/5 border-white/5 text-white/40 group-hover:text-blue-400 group-hover:border-blue-500/30'}`}>
+                          <div className={`h-12 w-12 rounded-xl border shadow-inner flex items-center justify-center transition-all ${isExpanded ? 'bg-amber-500/10 border-amber-500/30 text-amber-400' : 'bg-white/5 border-white/5 text-white/40 group-hover:text-amber-400 group-hover:border-amber-500/30'}`}>
                             <FaChevronDown className={`text-sm transition-transform duration-300 ${isExpanded ? "rotate-180" : ""}`} />
                           </div>
                           <div className="flex flex-col items-start">
                             <span className="font-display text-xl font-black text-white/90 tracking-wide">{category}</span>
-                            <span className="text-[10px] font-black text-white/40 uppercase tracking-widest mt-0.5">{data.expenses.length} entries</span>
+                            <span className="text-xs font-black text-white/40 uppercase tracking-widest mt-0.5">{data.expenses.length} entries</span>
                           </div>
                         </div>
                         <div className="flex items-center gap-4">
@@ -1183,7 +1179,7 @@ const Expenses: React.FC = () => {
       {/* Delete Confirmation */}
       <AnimatePresence>
         {deleteConfirmId && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60  px-4">
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="glass-card rounded-2xl p-6 w-full max-w-sm shadow-glow border border-white/10">
               <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-4 mx-auto bg-red-500/10 border border-red-500/20"><FaTrash className="text-red-400 text-xl" /></div>
               <h2 className="font-display text-xl font-black text-white/90 text-center mb-1">Delete Expense?</h2>
@@ -1198,7 +1194,6 @@ const Expenses: React.FC = () => {
           </div>
         )}
       </AnimatePresence>
-      <BottomNav />
     </div>
   );
 };

@@ -54,7 +54,7 @@ const StaffList: React.FC<StaffListProps> = ({
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-bold text-dhaba-text">{s.name}</h3>
                     {!s.isActive && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-dhaba-danger/15 text-dhaba-danger font-bold">INACTIVE</span>
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-dhaba-danger/15 text-dhaba-danger font-bold">INACTIVE</span>
                     )}
                   </div>
                   <div className="flex items-center gap-3 mt-0.5">

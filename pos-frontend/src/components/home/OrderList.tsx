@@ -48,16 +48,16 @@ const OrderList: React.FC<OrderListProps> = ({ order }) => {
   const timeAgo = getTimeAgo(order.orderDate);
 
   let TypeIcon = MdTableRestaurant;
-  let typeColor = "text-purple-400";
-  let typeBg = "bg-purple-500/10";
-  let typeBorder = "border-purple-500/20";
+  let typeColor = "text-orange-400";
+  let typeBg = "bg-orange-500/10";
+  let typeBorder = "border-orange-500/20";
   let typeLabel = "Table";
 
   if (order.orderType === "delivery" || (!order.table && order.orderType !== "takeaway")) {
     TypeIcon = FaMotorcycle;
-    typeColor = "text-blue-400";
-    typeBg = "bg-blue-500/10";
-    typeBorder = "border-blue-500/20";
+    typeColor = "text-amber-400";
+    typeBg = "bg-amber-500/10";
+    typeBorder = "border-amber-500/20";
     typeLabel = "Delivery";
   } else if (order.orderType === "takeaway") {
     TypeIcon = FaShoppingBag;
@@ -80,7 +80,7 @@ const OrderList: React.FC<OrderListProps> = ({ order }) => {
       {/* Avatar / Type Icon container */}
       <div className={`h-11 w-11 rounded-xl flex flex-col items-center justify-center shrink-0 border relative z-10 ${isReady ? "bg-dhaba-success/10 border-dhaba-success/30" : typeBg + " " + typeBorder}`}>
         <TypeIcon className={`text-lg mb-0.5 ${isReady ? "text-dhaba-success" : typeColor}`} />
-        <span className={`text-[8px] font-black uppercase tracking-wider ${isReady ? "text-dhaba-success/70" : typeColor + "/70"}`}>{typeLabel}</span>
+        <span className={`text-xs font-black uppercase tracking-wider ${isReady ? "text-dhaba-success/70" : typeColor + "/70"}`}>{typeLabel}</span>
       </div>
 
       {/* Info */}
@@ -89,18 +89,18 @@ const OrderList: React.FC<OrderListProps> = ({ order }) => {
           <p className="text-white/90 font-black text-[13px] truncate tracking-wide">
             {order.customerDetails.name}
           </p>
-          <span className="px-1.5 py-0.5 rounded text-[9px] font-black tracking-widest bg-white/5 text-white/40 border border-white/10 uppercase">
+          <span className="px-1.5 py-0.5 rounded text-xs font-black tracking-widest bg-white/5 text-white/40 border border-white/10 uppercase">
             #{shortId}
           </span>
         </div>
-        <div className="flex items-center gap-2 text-[10px] text-white/50 font-bold uppercase tracking-wider">
+        <div className="flex items-center gap-2 text-xs text-white/50 font-bold uppercase tracking-wider">
           <div className="flex items-center gap-1">
-            <FaUtensils className="text-[9px]" />
+            <FaUtensils className="text-xs" />
             <span>{order.items.length} items</span>
           </div>
           <span className="opacity-30">|</span>
           <div className="flex items-center gap-1">
-            <FiClock className="text-[10px]" />
+            <FiClock className="text-xs" />
             <span>{timeAgo}</span>
           </div>
         </div>
@@ -113,16 +113,16 @@ const OrderList: React.FC<OrderListProps> = ({ order }) => {
         </p>
         
         {isReady ? (
-          <span className="flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-dhaba-success bg-dhaba-success/10 px-1.5 py-0.5 rounded border border-dhaba-success/20">
-            <FaCheckDouble className="text-[8px]" /> Ready
+          <span className="flex items-center gap-1 text-xs font-black uppercase tracking-widest text-dhaba-success bg-dhaba-success/10 px-1.5 py-0.5 rounded border border-dhaba-success/20">
+            <FaCheckDouble className="text-xs" /> Ready
           </span>
         ) : balanceDue > 0.01 ? (
-          <span className="flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-red-400 bg-red-500/10 px-1.5 py-0.5 rounded border border-red-500/20">
+          <span className="flex items-center gap-1 text-xs font-black uppercase tracking-widest text-red-400 bg-red-500/10 px-1.5 py-0.5 rounded border border-red-500/20">
             ₹{balanceDue.toFixed(0)} due
           </span>
         ) : (
-          <span className="flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-dhaba-accent">
-            <FaCircle className="text-[6px] animate-pulse" /> Cooking
+          <span className="flex items-center gap-1 text-xs font-black uppercase tracking-widest text-dhaba-accent">
+            <FaCircle className="text-xs animate-pulse" /> Cooking
           </span>
         )}
       </div>

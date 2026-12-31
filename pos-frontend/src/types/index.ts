@@ -189,46 +189,6 @@ export interface MetricItem {
   isIncrease?: boolean;
 }
 
-export interface PopularDishItem {
-  id: number;
-  image: string;
-  name: string;
-  numberOfOrders: number;
-}
-
-export interface StaticMenuItem {
-  id: number;
-  name: string;
-  price: number;
-  category: string;
-}
-
-export interface MenuCategory {
-  id: number;
-  name: string;
-  bgColor: string;
-  icon: string;
-  items: StaticMenuItem[];
-}
-
-export interface StaticOrder {
-  id: string;
-  customer: string;
-  status: string;
-  dateTime: string;
-  items: number;
-  tableNo: number;
-  total: number;
-}
-
-export interface StaticTable {
-  id: number;
-  name: string;
-  status: string;
-  initial: string;
-  seats: number;
-}
-
 // ── API request payload types ─────────────────────────────────────────────────
 
 export interface AddOrderPayload {

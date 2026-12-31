@@ -11,6 +11,7 @@ import MenuKeywordFilters from "./MenuKeywordFilters";
 import MenuDishGrid from "./MenuDishGrid";
 import CustomItemPopover from "./CustomItemPopover";
 import VoiceOrderButton from "./VoiceOrderButton";
+import { QK } from "../../constants/queryKeys";
 
 export interface MenuContainerProps {
   onAddToCart: (dish: Dish, variant: DishVariant, qty: number) => void;
@@ -28,13 +29,13 @@ const MenuContainer: React.FC<MenuContainerProps> = ({ onAddToCart, onAddCustom 
   const queryClient = useQueryClient();
 
   const { data: dishes, isLoading } = useQuery({
-    queryKey: ["dishes"],
+    queryKey: [QK.dishes],
     queryFn: getDishes,
   });
 
   const seedMutation = useMutation({
     mutationFn: seedDefaultDishes,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["dishes"] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [QK.dishes] }),
   });
 
   const allDishes: Dish[] = dishes?.data?.data ?? [];
@@ -102,7 +103,7 @@ const MenuContainer: React.FC<MenuContainerProps> = ({ onAddToCart, onAddCustom 
               "Load Default Menu"
             )}
           </button>
-          <p className="text-dhaba-muted/50 text-[10px]">
+          <p className="text-dhaba-muted/50 text-xs">
             Or add dishes manually via the Add Dish button above.
           </p>
         </div>

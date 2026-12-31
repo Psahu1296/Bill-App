@@ -15,8 +15,7 @@ const VoiceOrderButton: React.FC<VoiceOrderButtonProps> = ({ onAddToCart }) => {
       <button
         onClick={() => setOpen(true)}
         title="Voice Order"
-        className="
-          h-8 w-8 rounded-full flex items-center justify-center
+        className="h-8 w-8 rounded-full flex items-center justify-center
           bg-gradient-to-br from-dhaba-accent/25 to-orange-500/20
           border border-dhaba-accent/35 text-dhaba-accent
           hover:from-dhaba-accent/45 hover:to-orange-500/35

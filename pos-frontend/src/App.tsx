@@ -6,9 +6,10 @@ import {
   useLocation,
   Navigate,
 } from "react-router-dom";
-import { Home, Auth, Orders, Tables, Menu, Dashboard, OrderSummary, Consumables, AppUpdate, Staff, DataManagement, DishesPage, ServerStatus, OnlineConfig, Requests, Expenses, Customers, Inventory, AddPastOrderPage, QuickOrder, Tokens } from "./pages";
+import { Home, Auth, Orders, Tables, Menu, Dashboard, OrderSummary, Consumables, Staff, DishesPage, Settings, Requests, Expenses, Customers, Inventory, AddPastOrderPage, QuickOrder, Tokens } from "./pages";
 import CustomerDetail from "./components/customers/CustomerDetail";
-import Header from "./components/shared/Header";
+import AppShell from "./components/shell/AppShell";
+import { ConfirmProvider } from "./components/ui";
 import { ErrorBoundary } from "./components/shared";
 import { useSelector } from "react-redux";
 import useLoadData from "./hooks/useLoadData";
@@ -20,214 +21,65 @@ import { ReminderProvider, useReminderContext } from "./context/ReminderContext"
 import { PendingOrdersProvider } from "./context/PendingOrdersContext";
 import PendingOrdersTray from "./components/shared/PendingOrdersTray";
 
+/** Every screen behind the sign-in, and who may open it. */
+const SCREENS: { path: string; element: React.ReactNode; adminOnly?: boolean }[] = [
+  { path: "/", element: <Home /> },
+  { path: "/quick-order", element: <QuickOrder /> },
+  { path: "/tokens", element: <Tokens /> },
+  { path: "/orders", element: <Orders /> },
+  { path: "/orders/add-past", element: <AddPastOrderPage /> },
+  { path: "/order-summary", element: <OrderSummary /> },
+  { path: "/tables", element: <Tables /> },
+  { path: "/menu", element: <Menu /> },
+  { path: "/customers", element: <Customers /> },
+  { path: "/customers/:phone", element: <CustomerDetail /> },
+  { path: "/consumables", element: <Consumables /> },
+  { path: "/requests", element: <Requests /> },
+  { path: "/staff", element: <Staff /> },
+  { path: "/expenses", element: <Expenses /> },
+  { path: "/inventory", element: <Inventory /> },
+  { path: "/dashboard", element: <Dashboard />, adminOnly: true },
+  { path: "/dashboard/dishes", element: <DishesPage />, adminOnly: true },
+  { path: "/settings", element: <Settings /> },
+];
+
+/** Old addresses that may still be bookmarked. */
+const MOVED: Record<string, string> = {
+  "/ledger": "/customers",
+  "/online-config": "/settings?tab=online",
+  "/data-management": "/settings?tab=data",
+  "/server-status": "/settings?tab=server",
+  "/app-update": "/settings?tab=update",
+};
+
 function Layout() {
   const isLoading = useLoadData();
-  const location = useLocation();
-  const hideHeaderRoutes = ["/auth", "/quick-order", "/tokens"];
-  const { isAuth } = useSelector((state: RootState) => state.user);
+  const { pathname } = useLocation();
+  const { isAuth, role } = useSelector((state: RootState) => state.user);
 
   if (isLoading) return <FullScreenLoader />;
-
-  return (
-    <>
-      {!hideHeaderRoutes.includes(location.pathname) && <Header />}
-      {/* Keyed by page: a crash stays on its own screen and clears when you leave it. */}
-      <ErrorBoundary key={location.pathname}>
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <ProtectedRoutes>
-              <Home />
-            </ProtectedRoutes>
-          }
-        />
-        <Route
-          path="/auth"
-          element={isAuth ? <Navigate to="/" /> : <Auth />}
-        />
-        <Route
-          path="/orders"
-          element={
-            <ProtectedRoutes>
-              <Orders />
-            </ProtectedRoutes>
-          }
-        />
-        <Route
-          path="/tables"
-          element={
-            <ProtectedRoutes>
-              <Tables />
-            </ProtectedRoutes>
-          }
-        />
-        <Route
-          path="/menu"
-          element={
-            <ProtectedRoutes>
-              <Menu />
-            </ProtectedRoutes>
-          }
-        />
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoutes>
-              <Dashboard />
-            </ProtectedRoutes>
-          }
-        />
-        <Route
-          path="/customers"
-          element={
-            <ProtectedRoutes>
-              <Customers />
-            </ProtectedRoutes>
-          }
-        />
-        <Route
-          path="/customers/:phone"
-          element={
-            <ProtectedRoutes>
-              <CustomerDetail />
-            </ProtectedRoutes>
-          }
-        />
-        <Route path="/ledger" element={<Navigate to="/customers" />} />
-        <Route
-          path="/consumables"
-          element={
-            <ProtectedRoutes>
-              <Consumables />
-            </ProtectedRoutes>
-          }
-        />
-        <Route
-          path="/staff"
-          element={
-            <ProtectedRoutes>
-              <Staff />
-            </ProtectedRoutes>
-          }
-        />
-        <Route
-          path="/app-update"
-          element={
-            <ProtectedRoutes>
-              <AppUpdate />
-            </ProtectedRoutes>
-          }
-        />
-        <Route
-          path="/data-management"
-          element={
-            <AdminRoute>
-              <DataManagement />
-            </AdminRoute>
-          }
-        />
-        <Route
-          path="/dashboard/dishes"
-          element={
-            <ProtectedRoutes>
-              <DishesPage />
-            </ProtectedRoutes>
-          }
-        />
-        <Route
-          path="/order-summary"
-          element={
-            <ProtectedRoutes>
-              <OrderSummary />
-            </ProtectedRoutes>
-          }
-        />
-        <Route
-          path="/server-status"
-          element={
-            <AdminRoute>
-              <ServerStatus />
-            </AdminRoute>
-          }
-        />
-        <Route
-          path="/online-config"
-          element={
-            <AdminRoute>
-              <OnlineConfig />
-            </AdminRoute>
-          }
-        />
-        <Route
-          path="/requests"
-          element={
-            <ProtectedRoutes>
-              <Requests />
-            </ProtectedRoutes>
-          }
-        />
-        <Route
-          path="/expenses"
-          element={
-            <ProtectedRoutes>
-              <Expenses />
-            </ProtectedRoutes>
-          }
-        />
-        <Route
-          path="/inventory"
-          element={
-            <ProtectedRoutes>
-              <Inventory />
-            </ProtectedRoutes>
-          }
-        />
-        <Route
-          path="/orders/add-past"
-          element={
-            <ProtectedRoutes>
-              <AddPastOrderPage />
-            </ProtectedRoutes>
-          }
-        />
-        <Route
-          path="/quick-order"
-          element={
-            <ProtectedRoutes>
-              <QuickOrder />
-            </ProtectedRoutes>
-          }
-        />
-        <Route
-          path="/tokens"
-          element={
-            <ProtectedRoutes>
-              <Tokens />
-            </ProtectedRoutes>
-          }
-        />
-        <Route path="*" element={<div>Not Found</div>} />
-      </Routes>
-      </ErrorBoundary>
-    </>
-  );
-}
-
-function ProtectedRoutes({ children }: { children: React.ReactNode }) {
-  const { isAuth } = useSelector((state: RootState) => state.user);
   if (!isAuth) {
-    return <Navigate to="/auth" />;
+    return (
+      <Routes>
+        <Route path="/auth" element={<Auth />} />
+        <Route path="*" element={<Navigate to="/auth" replace />} />
+      </Routes>
+    );
   }
-  return <>{children}</>;
-}
 
-function AdminRoute({ children }: { children: React.ReactNode }) {
-  const { role } = useSelector((state: RootState) => state.user);
   return (
-    <ProtectedRoutes>
-      {role === "Admin" ? children : <Navigate to="/" />}
-    </ProtectedRoutes>
+    <AppShell>
+      {/* Keyed by page: a crash stays on its own screen and clears when you leave it. */}
+      <ErrorBoundary key={pathname}>
+        <Routes>
+          {SCREENS.map(({ path, element, adminOnly }) => (
+            <Route key={path} path={path} element={adminOnly && role !== "Admin" ? <Navigate to="/" replace /> : element} />
+          ))}
+          {Object.entries(MOVED).map(([from, to]) => <Route key={from} path={from} element={<Navigate to={to} replace />} />)}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </ErrorBoundary>
+    </AppShell>
   );
 }
 
@@ -255,10 +107,12 @@ function App() {
   return (
     <NotificationProvider>
       <Router>
-        <PendingOrdersProvider>
-          <AppInner />
-          <PendingOrdersTray />
-        </PendingOrdersProvider>
+        <ConfirmProvider>
+          <PendingOrdersProvider>
+            <AppInner />
+            <PendingOrdersTray />
+          </PendingOrdersProvider>
+        </ConfirmProvider>
       </Router>
     </NotificationProvider>
   );

@@ -36,7 +36,7 @@ const UpiQrModal: React.FC<UpiQrModalProps> = ({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-dhaba-bg/80 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-dhaba-bg/80  p-4">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -79,19 +79,19 @@ const UpiQrModal: React.FC<UpiQrModalProps> = ({
 
               {/* UPI ID */}
               <div className="text-center">
-                <p className="text-[10px] text-dhaba-muted uppercase tracking-wider font-bold mb-0.5">UPI ID</p>
+                <p className="text-xs text-dhaba-muted uppercase tracking-wider font-bold mb-0.5">UPI ID</p>
                 <p className="text-sm font-mono font-semibold text-dhaba-text">{MERCHANT_UPI_ID}</p>
               </div>
 
               {/* Supported apps hint */}
-              <p className="text-[10px] text-dhaba-muted text-center leading-relaxed">
+              <p className="text-xs text-dhaba-muted text-center leading-relaxed">
                 Works with PhonePe · Google Pay · Paytm · BHIM · any UPI app
               </p>
             </div>
 
             {/* Footer */}
             <div className="px-6 py-4 border-t border-dhaba-border/20 space-y-2">
-              <p className="text-[10px] text-dhaba-muted text-center">
+              <p className="text-xs text-dhaba-muted text-center">
                 After the customer pays, verify in <span className="font-bold text-dhaba-text">PhonePe Business</span> app and tap below.
               </p>
               <button

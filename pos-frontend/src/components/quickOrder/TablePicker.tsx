@@ -2,6 +2,7 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getTables } from "../../https";
 import type { Table } from "../../types";
+import { QK } from "../../constants/queryKeys";
 
 interface Props {
   value: string;
@@ -9,7 +10,7 @@ interface Props {
 }
 
 const TablePicker: React.FC<Props> = ({ value, onChange }) => {
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["tables"], queryFn: getTables });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: [QK.tables], queryFn: getTables });
   const tables: Table[] = data?.data?.data ?? [];
   const sorted = [...tables].sort((a, b) => Number(Boolean(b.isVirtual)) - Number(Boolean(a.isVirtual)));
   const selected = tables.find((t) => t._id === value);

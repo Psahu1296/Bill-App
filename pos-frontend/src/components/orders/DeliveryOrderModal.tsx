@@ -19,6 +19,7 @@ import { formatDateAndTime } from "../../utils/index";
 import { errorMessage, seen } from "../../utils/orderGuard";
 import PayRemainingModal from "./PayRemainingModal";
 import type { Order, OrderStatus } from "../../types";
+import { QK } from "../../constants/queryKeys";
 
 interface Props {
   order: Order;
@@ -44,7 +45,7 @@ function ProgressBar({ currentStatus }: { currentStatus: OrderStatus }) {
               }`}>
                 {isDone ? <IoCheckmarkDoneCircle className="text-sm" /> : s[0]}
               </div>
-              <span className={`text-[9px] font-bold uppercase tracking-wider ${
+              <span className={`text-xs font-bold uppercase tracking-wider ${
                 isActive ? "text-dhaba-accent" : isDone ? "text-dhaba-success" : "text-dhaba-muted"
               }`}>{s}</span>
             </div>
@@ -81,12 +82,12 @@ const DeliveryOrderModal: React.FC<Props> = ({ order, onClose }) => {
         newStatus === "Cancelled" ? "Order rejected." : `Status → ${newStatus}`,
         { variant: newStatus === "Cancelled" ? "error" : "success" }
       );
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: [QK.orders] });
       if (newStatus === "Cancelled") onClose();
     },
     onError: (error) => {
       enqueueSnackbar(errorMessage(error, "Failed to update status."), { variant: "error" });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: [QK.orders] });
     },
   });
 
@@ -105,7 +106,7 @@ const DeliveryOrderModal: React.FC<Props> = ({ order, onClose }) => {
     <>
       <AnimatePresence>
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-dhaba-bg/80 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-dhaba-bg/80  p-4"
           onClick={onClose}
         >
           <motion.div
@@ -114,23 +115,21 @@ const DeliveryOrderModal: React.FC<Props> = ({ order, onClose }) => {
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.3, type: "spring", bounce: 0.4 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-[2rem] overflow-hidden flex flex-col max-h-[90vh] bg-dhaba-bg border border-dhaba-border/20 shadow-2xl shadow-blue-500/10"
+            className="w-full max-w-lg rounded-[2rem] overflow-hidden flex flex-col max-h-[90vh] bg-dhaba-bg border border-dhaba-border/20 shadow-2xl shadow-amber-500/10"
           >
             {/* ── Premium Header ── */}
-            <div className="relative overflow-hidden px-6 py-8 shrink-0 bg-gradient-to-br from-blue-600 via-blue-500 to-blue-800">
+            <div className="relative overflow-hidden px-6 py-8 shrink-0 bg-gradient-to-br from-amber-600 via-amber-500 to-amber-800">
               {/* Decorative background elements */}
-              <div className="absolute -top-12 -right-12 w-32 h-32 bg-white opacity-10 rounded-full blur-2xl"></div>
-              <div className="absolute -bottom-8 -left-8 w-24 h-24 bg-blue-300 opacity-20 rounded-full blur-xl"></div>
               
               <div className="relative z-10 flex items-start justify-between">
                 <div className="flex items-center gap-4">
-                  <div className="h-14 w-14 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-md flex items-center justify-center shadow-xl shadow-blue-900/30">
+                  <div className="h-14 w-14 rounded-2xl bg-white/10 border border-white/20  flex items-center justify-center shadow-xl shadow-amber-900/30">
                     <FaMotorcycle className="text-white text-2xl drop-shadow-md" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2 mb-1">
                       <h2 className="font-display text-xl font-bold text-white tracking-wide drop-shadow-sm">Delivery Order</h2>
-                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border backdrop-blur-sm shadow-sm ${
+                      <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border  shadow-sm ${
                         isPending   ? "bg-orange-500/20 text-orange-100 border-orange-500/30" :
                         isCancelled ? "bg-red-500/20 text-red-100 border-red-500/30" :
                         isCompleted ? "bg-emerald-500/20 text-emerald-100 border-emerald-500/30" :
@@ -139,12 +138,12 @@ const DeliveryOrderModal: React.FC<Props> = ({ order, onClose }) => {
                         {order.orderStatus}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-xs text-blue-100 font-medium">
-                      <span className="flex items-center gap-1 bg-black/20 px-2 py-0.5 rounded-md backdrop-blur-sm">
-                        <IoTimeOutline className="text-blue-200" />
+                    <div className="flex items-center gap-1.5 text-xs text-amber-100 font-medium">
+                      <span className="flex items-center gap-1 bg-black/20 px-2 py-0.5 rounded-md ">
+                        <IoTimeOutline className="text-amber-200" />
                         {formatDateAndTime(order.orderDate)}
                       </span>
-                      <span className="bg-black/20 px-2 py-0.5 rounded-md text-white font-mono uppercase tracking-wider backdrop-blur-sm">
+                      <span className="bg-black/20 px-2 py-0.5 rounded-md text-white font-mono uppercase tracking-wider ">
                         #{order._id.slice(-6)}
                       </span>
                     </div>
@@ -152,7 +151,7 @@ const DeliveryOrderModal: React.FC<Props> = ({ order, onClose }) => {
                 </div>
                 <button
                   onClick={onClose}
-                  className="p-2 bg-black/10 hover:bg-black/30 text-white/80 hover:text-white rounded-xl transition-all border border-white/5 hover:border-white/20 backdrop-blur-sm group"
+                  className="p-2 bg-black/10 hover:bg-black/30 text-white/80 hover:text-white rounded-xl transition-all border border-white/5 hover:border-white/20  group"
                 >
                   <FaTimes className="text-sm group-hover:rotate-90 transition-transform duration-300" />
                 </button>
@@ -163,11 +162,11 @@ const DeliveryOrderModal: React.FC<Props> = ({ order, onClose }) => {
             <div className="overflow-y-auto flex-1 bg-dhaba-bg">
               {/* Customer */}
               <div className="px-6 py-5 border-b border-dhaba-border/10">
-                <p className="text-[10px] font-bold text-dhaba-muted uppercase tracking-wider mb-3">Customer Details</p>
+                <p className="text-xs font-bold text-dhaba-muted uppercase tracking-wider mb-3">Customer Details</p>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="flex items-start gap-3 glass-card bg-dhaba-surface/30 p-3 rounded-2xl border border-dhaba-border/10">
-                    <div className="h-8 w-8 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0">
-                      <FaUser className="text-blue-500 text-xs" />
+                    <div className="h-8 w-8 rounded-full bg-amber-500/10 flex items-center justify-center shrink-0">
+                      <FaUser className="text-amber-500 text-xs" />
                     </div>
                     <div>
                       <p className="text-sm font-bold text-dhaba-text leading-none mb-1">{order.customerDetails.name}</p>
@@ -191,8 +190,8 @@ const DeliveryOrderModal: React.FC<Props> = ({ order, onClose }) => {
                   </div>
                   {order.deliveryAddress && (
                     <div className="col-span-2 flex items-start gap-3 glass-card bg-dhaba-surface/30 p-3 rounded-2xl border border-dhaba-border/10">
-                      <div className="h-8 w-8 rounded-full bg-purple-500/10 flex items-center justify-center shrink-0 mt-0.5">
-                        <FaMapMarkerAlt className="text-purple-500 text-xs" />
+                      <div className="h-8 w-8 rounded-full bg-orange-500/10 flex items-center justify-center shrink-0 mt-0.5">
+                        <FaMapMarkerAlt className="text-orange-500 text-xs" />
                       </div>
                       <div className="flex-1">
                         <p className="text-xs text-dhaba-muted mb-0.5">Delivery Address</p>
@@ -206,27 +205,27 @@ const DeliveryOrderModal: React.FC<Props> = ({ order, onClose }) => {
               {/* Progress bar (skip for Pending / Cancelled) */}
               {!isPending && !isCancelled && (
                 <div className="px-6 py-5 border-b border-dhaba-border/10">
-                  <p className="text-[10px] font-bold text-dhaba-muted uppercase tracking-wider mb-4">Live Progress</p>
+                  <p className="text-xs font-bold text-dhaba-muted uppercase tracking-wider mb-4">Live Progress</p>
                   <ProgressBar currentStatus={order.orderStatus} />
                 </div>
               )}
 
               {/* Items */}
               <div className="px-6 py-5 border-b border-dhaba-border/10">
-                <p className="text-[10px] font-bold text-dhaba-muted uppercase tracking-wider mb-3">
-                  Order Items <span className="bg-dhaba-surface text-dhaba-text px-1.5 py-0.5 rounded text-[9px] ml-1">{order.items.length}</span>
+                <p className="text-xs font-bold text-dhaba-muted uppercase tracking-wider mb-3">
+                  Order Items <span className="bg-dhaba-surface text-dhaba-text px-1.5 py-0.5 rounded text-xs ml-1">{order.items.length}</span>
                 </p>
                 <div className="space-y-1.5">
                   {order.items.map((item, i) => (
                     <div key={i} className="flex items-center justify-between gap-2 p-2.5 rounded-xl hover:bg-dhaba-surface/50 border border-transparent hover:border-dhaba-border/20 transition-all group">
                       <div className="flex items-center gap-3 min-w-0">
                         <span className="h-8 w-8 rounded-xl bg-orange-500/10 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                          <FaUtensils className="text-[10px] text-orange-500" />
+                          <FaUtensils className="text-xs text-orange-500" />
                         </span>
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-dhaba-text truncate">{item.name}</p>
                           {item.variantSize && (
-                            <p className="text-[10px] text-dhaba-muted">{item.variantSize}</p>
+                            <p className="text-xs text-dhaba-muted">{item.variantSize}</p>
                           )}
                         </div>
                       </div>
@@ -248,7 +247,7 @@ const DeliveryOrderModal: React.FC<Props> = ({ order, onClose }) => {
                 <div className="glass-card rounded-2xl p-4 border border-dhaba-border/10 shadow-sm relative overflow-hidden bg-dhaba-bg/50">
                   <MdReceipt className="absolute -right-4 -bottom-4 text-6xl text-dhaba-text opacity-[0.03] rotate-12" />
                   
-                  <p className="text-[10px] font-bold text-dhaba-muted uppercase tracking-wider mb-4">Payment Summary</p>
+                  <p className="text-xs font-bold text-dhaba-muted uppercase tracking-wider mb-4">Payment Summary</p>
                   <div className="relative z-10 mb-3 flex flex-wrap gap-1.5 empty:hidden">
                     <OnlinePaymentChips order={order} />
                   </div>
@@ -274,18 +273,18 @@ const DeliveryOrderModal: React.FC<Props> = ({ order, onClose }) => {
                     <div className="border-t border-dashed border-dhaba-border/30 pt-3 mt-2">
                       <div className="flex justify-between items-center mb-4">
                         <span className="text-sm font-bold text-dhaba-text">Grand Total</span>
-                        <span className="text-xl font-display font-black text-blue-500 drop-shadow-sm">₹{order.bills.totalWithTax.toFixed(0)}</span>
+                        <span className="text-xl font-display font-black text-amber-500 drop-shadow-sm">₹{order.bills.totalWithTax.toFixed(0)}</span>
                       </div>
                       
                       <div className="flex items-center gap-2">
                         <div className="flex-1 bg-dhaba-bg border border-dhaba-border/20 rounded-xl p-2.5 text-center shadow-inner">
-                          <p className="text-[9px] text-dhaba-muted uppercase tracking-wider mb-0.5">Amount Paid</p>
+                          <p className="text-xs text-dhaba-muted uppercase tracking-wider mb-0.5">Amount Paid</p>
                           <p className="font-bold text-dhaba-success text-sm">₹{(order.amountPaid || 0).toFixed(0)}</p>
                         </div>
                         <div className={`flex-1 border rounded-xl p-2.5 text-center shadow-inner ${
                           balanceDue > 0 ? "bg-red-500/5 border-red-500/20" : "bg-emerald-500/5 border-emerald-500/20"
                         }`}>
-                          <p className={`text-[9px] uppercase tracking-wider mb-0.5 ${balanceDue > 0 ? "text-red-500/70" : "text-emerald-500/70"}`}>Balance Due</p>
+                          <p className={`text-xs uppercase tracking-wider mb-0.5 ${balanceDue > 0 ? "text-red-500/70" : "text-emerald-500/70"}`}>Balance Due</p>
                           <p className={`font-bold text-sm ${balanceDue > 0 ? "text-red-500" : "text-emerald-500"}`}>
                             {balanceDue > 0 ? `₹${balanceDue.toFixed(0)}` : "Cleared"}
                           </p>
@@ -345,7 +344,7 @@ const DeliveryOrderModal: React.FC<Props> = ({ order, onClose }) => {
                   <button
                     onClick={() => balanceDue > 0.01 ? setShowPayModal(true) : statusMutation.mutate("Completed")}
                     disabled={mutPending}
-                    className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-bold text-white bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 shadow-xl shadow-blue-500/30 transition-all active:scale-[0.98] disabled:opacity-50"
+                    className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-bold text-white bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 shadow-xl shadow-amber-500/30 transition-all active:scale-[0.98] disabled:opacity-50"
                   >
                     {mutPending
                       ? <span className="h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
@@ -371,7 +370,7 @@ const DeliveryOrderModal: React.FC<Props> = ({ order, onClose }) => {
                       onClick={handleEditOrder}
                       className="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl text-sm font-semibold glass-input text-dhaba-text border border-dhaba-border/20 hover:bg-dhaba-surface hover:shadow-sm transition-all active:scale-[0.98]"
                     >
-                      <FaEdit className="text-blue-500" /> Edit Order
+                      <FaEdit className="text-amber-500" /> Edit Order
                     </button>
                   )}
                   {isCompleted && (
@@ -379,7 +378,7 @@ const DeliveryOrderModal: React.FC<Props> = ({ order, onClose }) => {
                       onClick={() => { navigate(`/order-summary?orderId=${order._id}`); onClose(); }}
                       className="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl text-sm font-semibold glass-input text-dhaba-text border border-dhaba-border/20 hover:bg-dhaba-surface hover:shadow-sm transition-all active:scale-[0.98]"
                     >
-                      <MdReceipt className="text-blue-500" /> View Invoice
+                      <MdReceipt className="text-amber-500" /> View Invoice
                     </button>
                   )}
                   <button
@@ -403,7 +402,7 @@ const DeliveryOrderModal: React.FC<Props> = ({ order, onClose }) => {
           onClose={() => setShowPayModal(false)}
           onSuccess={() => {
             setShowPayModal(false);
-            queryClient.invalidateQueries({ queryKey: ["orders"] });
+            queryClient.invalidateQueries({ queryKey: [QK.orders] });
           }}
         />
       )}

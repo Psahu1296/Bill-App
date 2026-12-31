@@ -57,7 +57,7 @@ const RoundCart: React.FC<Props> = ({
             <div className="flex justify-between gap-2 text-sm">
               <span className="min-w-0 truncate font-semibold text-dhaba-text">
                 {line.name}
-                {line.variantSize && <span className="ml-1 text-[11px] text-dhaba-accent">{line.variantSize}</span>}
+                {line.variantSize && <span className="ml-1 text-xs text-dhaba-accent">{line.variantSize}</span>}
               </span>
               <span className="shrink-0 font-bold text-dhaba-accent">₹{line.price * line.quantity}</span>
             </div>

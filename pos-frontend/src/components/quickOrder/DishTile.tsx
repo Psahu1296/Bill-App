@@ -44,7 +44,7 @@ const DishTile: React.FC<Props> = ({ dish, counts, highlighted, onAdd }) => {
           >
             {variant.size} ₹{variant.price}
             {count > 0 && (
-              <span className="absolute -top-1.5 -right-1 rounded-full bg-dhaba-bg text-dhaba-accent border border-dhaba-accent px-1.5 text-[10px] font-extrabold">
+              <span className="absolute -top-1.5 -right-1 rounded-full bg-dhaba-bg text-dhaba-accent border border-dhaba-accent px-1.5 text-xs font-extrabold">
                 ×{count}
               </span>
             )}

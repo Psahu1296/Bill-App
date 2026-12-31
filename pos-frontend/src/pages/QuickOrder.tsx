@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { FaArrowLeft } from "react-icons/fa";
+import { useSearchParams } from "react-router-dom";
 import DishBoard, { type DishBoardHandle } from "../components/quickOrder/DishBoard";
 import RoundCart from "../components/quickOrder/RoundCart";
 import TablePicker from "../components/quickOrder/TablePicker";
@@ -21,17 +20,8 @@ const QuickOrder: React.FC = () => {
   }, [closeResult]);
 
   return (
-    <div className="h-screen bg-dhaba-bg flex flex-col overflow-hidden">
-      <div className="shrink-0 flex items-center gap-3 px-4 py-2 border-b border-dhaba-border/20">
-        <Link to="/" aria-label="Back to home" className="p-2 rounded-xl text-dhaba-muted hover:text-dhaba-text hover:bg-dhaba-surface/60">
-          <FaArrowLeft />
-        </Link>
-        <h1 className="font-display text-base font-bold text-dhaba-text">Quick Order</h1>
-        <Link to="/tokens" className="ml-auto rounded-xl px-3 py-1.5 text-sm font-bold text-dhaba-accent hover:bg-dhaba-surface/60">
-          Tokens
-        </Link>
-      </div>
-
+    <div className="h-[calc(100dvh-var(--topbar-h))] flex flex-col overflow-hidden">
+      <h1 className="sr-only">New order</h1>
       <div className="flex-1 min-h-0 flex">
         <main className="flex-1 min-w-0 overflow-y-auto px-4 pb-4">
           <fieldset disabled={round.locked} className={`min-w-0 ${round.locked ? "opacity-60" : ""}`}>

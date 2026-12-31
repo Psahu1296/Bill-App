@@ -25,10 +25,10 @@ import {
 } from "react-icons/fa";
 import { MdAccountBalanceWallet, MdReceipt } from "react-icons/md";
 import { FaTimes } from "react-icons/fa";
-import BottomNav from "../shared/BottomNav";
 import UserAvatar from "../shared/UserAvatar";
 import LedgerBadge from "../shared/LedgerBadge";
 import type { Order, CustomerProfile, CustomerLedger } from "../../types";
+import { QK, refreshOrders } from "../../constants/queryKeys";
 
 function fmt(date: string) {
   return new Date(date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -66,12 +66,12 @@ const CustomerDetail: React.FC = () => {
   const [dueNotes, setDueNotes] = useState("");
 
   // Try to read profile from list-page cache first
-  const { data: profilesRes } = useQuery({ queryKey: ["customerProfiles", ""], enabled: false });
+  const { data: profilesRes } = useQuery({ queryKey: [QK.customerProfiles, ""], enabled: false });
   const cachedCustomers = (profilesRes as { data?: { data?: unknown[] } } | undefined)?.data?.data ?? [];
   const cachedProfile = (cachedCustomers as CustomerProfile[]).find((c) => c.phone === phone);
 
   const { data: profileSearchRes } = useQuery({
-    queryKey: ["customerProfileByPhone", phone],
+    queryKey: [QK.customerProfile, phone],
     queryFn: () => searchCustomerProfiles({ phone }),
     enabled: !cachedProfile && !!phone,
   });
@@ -80,14 +80,14 @@ const CustomerDetail: React.FC = () => {
 
   // All POS orders for this customer (protected route)
   const { data: ordersRes, isLoading: ordersLoading } = useQuery({
-    queryKey: ["customerOrders", phone],
+    queryKey: [QK.customerOrders, phone],
     queryFn: () => getOrders({ customerPhone: phone }),
     enabled: !!phone,
   });
 
   // Ledger for outstanding balance
   const { data: ledgerRes } = useQuery({
-    queryKey: ["customerLedger", phone],
+    queryKey: [QK.customerLedger, phone],
     queryFn: () => getCustomerLedger(phone),
     enabled: !!phone,
   });
@@ -110,10 +110,8 @@ const CustomerDetail: React.FC = () => {
       }),
     onSuccess: () => {
       enqueueSnackbar("Payment recorded!", { variant: "success" });
-      queryClient.invalidateQueries({ queryKey: ["customerLedger", phone] });
-      queryClient.invalidateQueries({ queryKey: ["customerProfiles"] });
-      queryClient.invalidateQueries({ queryKey: ["customerLedgers"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboardEarnings"] });
+      queryClient.invalidateQueries({ queryKey: [QK.customerLedger, phone] });
+      refreshOrders(queryClient);
       setPayOpen(false);
       setPayAmount(""); setPayNotes(""); setPayMethod("Cash");
     },
@@ -130,8 +128,8 @@ const CustomerDetail: React.FC = () => {
       }),
     onSuccess: () => {
       enqueueSnackbar("Customer updated!", { variant: "success" });
-      queryClient.invalidateQueries({ queryKey: ["customerProfiles"] });
-      queryClient.invalidateQueries({ queryKey: ["customerProfileByPhone", phone] });
+      queryClient.invalidateQueries({ queryKey: [QK.customerProfiles] });
+      queryClient.invalidateQueries({ queryKey: [QK.customerProfile, phone] });
       setEditOpen(false);
       if (editPhone.trim() && editPhone.trim() !== phone) {
         navigate(`/customers/${editPhone.trim()}`, { replace: true });
@@ -151,9 +149,9 @@ const CustomerDetail: React.FC = () => {
       }),
     onSuccess: () => {
       enqueueSnackbar("Balance added!", { variant: "success" });
-      queryClient.invalidateQueries({ queryKey: ["customerLedger", phone] });
-      queryClient.invalidateQueries({ queryKey: ["customerProfiles"] });
-      queryClient.invalidateQueries({ queryKey: ["customerLedgers"] });
+      queryClient.invalidateQueries({ queryKey: [QK.customerLedger, phone] });
+      queryClient.invalidateQueries({ queryKey: [QK.customerProfiles] });
+      queryClient.invalidateQueries({ queryKey: [QK.customerLedgers] });
       setAddDueOpen(false);
       setDueAmount(""); setDueNotes("");
     },
@@ -190,13 +188,11 @@ const CustomerDetail: React.FC = () => {
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex flex-col bg-dhaba-bg relative overflow-y-auto">
-      <div className="fixed top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-500/10 rounded-full blur-[100px] z-0 pointer-events-none" />
-      <div className="fixed top-[20%] right-[-10%] w-[30%] h-[30%] bg-purple-500/10 rounded-full blur-[100px] z-0 pointer-events-none" />
+    <div className="min-h-[calc(100dvh-var(--topbar-h))] flex flex-col">
 
-      <div className="relative z-10 flex-1 flex flex-col pb-24">
+      <div className="relative z-10 flex-1 flex flex-col pb-8">
         {/* Sticky header */}
-        <div className="sticky top-0 z-20 glass-card border-b border-dhaba-border/20 px-4 py-4 flex items-center gap-4 shadow-sm backdrop-blur-xl bg-[#0c111d]/80">
+        <div className="sticky top-0 z-20 glass-card border-b border-dhaba-border/20 px-4 py-4 flex items-center gap-4 shadow-sm  bg-[#17120f]/80">
           <button
             onClick={() => navigate(-1)}
             className="p-2.5 bg-white/5 hover:bg-white/10 rounded-xl transition-all border border-white/5 shadow-inner"
@@ -212,7 +208,7 @@ const CustomerDetail: React.FC = () => {
 
           <button
             onClick={() => { setEditName(profile?.name ?? ""); setEditPhone(phone); setEditOpen(true); }}
-            className="p-2.5 bg-white/5 hover:bg-blue-500/20 hover:text-blue-400 rounded-xl transition-all border border-white/5 shadow-inner"
+            className="p-2.5 bg-white/5 hover:bg-amber-500/20 hover:text-amber-400 rounded-xl transition-all border border-white/5 shadow-inner"
             title="Edit customer"
           >
             <FaPen className="text-white/70 text-sm" />
@@ -225,7 +221,7 @@ const CustomerDetail: React.FC = () => {
           <div className="glass-card rounded-[1.5rem] overflow-hidden border border-dhaba-border/20 shadow-sm">
             {/* Avatar + name */}
             <div className="relative p-6 flex items-start gap-4">
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-purple-500/5 pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 to-orange-500/5 pointer-events-none" />
               <UserAvatar name={displayName} className="relative h-16 w-16 text-2xl shrink-0" />
               <div className="flex-1 min-w-0 relative">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -233,12 +229,12 @@ const CustomerDetail: React.FC = () => {
                   {isLedgerOnly && <LedgerBadge />}
                 </div>
                 <div className="flex items-center gap-2 mt-1.5 text-white/50 text-xs font-bold">
-                  <FaPhone className="text-[10px]" />
+                  <FaPhone className="text-xs" />
                   <span>{phone}</span>
                 </div>
                 {profile?.preferredArea && (
                   <div className="flex items-center gap-2 mt-1 text-white/40 text-xs font-medium">
-                    <FaMapMarkerAlt className="text-[10px]" />
+                    <FaMapMarkerAlt className="text-xs" />
                     <span>{profile.preferredArea}</span>
                   </div>
                 )}
@@ -255,14 +251,14 @@ const CustomerDetail: React.FC = () => {
             {/* Stats row */}
             <div className="grid grid-cols-3 divide-x divide-white/5 border-t border-white/5">
               <div className="px-4 py-4 text-center">
-                <p className="text-[9px] font-black text-white/40 uppercase tracking-[0.15em]">Orders</p>
+                <p className="text-xs font-black text-white/40 uppercase tracking-[0.15em]">Orders</p>
                 <p className="font-display text-lg font-black text-white/90 mt-0.5">
                   {profile?.totalOrders ?? orders.length ?? 0}
                 </p>
               </div>
               <div className="px-4 py-4 text-center">
-                <p className="text-[9px] font-black text-white/40 uppercase tracking-[0.15em]">Last Order</p>
-                <p className="text-[11px] font-black text-white/70 mt-0.5">
+                <p className="text-xs font-black text-white/40 uppercase tracking-[0.15em]">Last Order</p>
+                <p className="text-xs font-black text-white/70 mt-0.5">
                   {profile?.lastOrderedAt
                     ? fmt(profile.lastOrderedAt)
                     : orders[0]
@@ -271,8 +267,8 @@ const CustomerDetail: React.FC = () => {
                 </p>
               </div>
               <div className="px-4 py-4 text-center">
-                <p className="text-[9px] font-black text-white/40 uppercase tracking-[0.15em]">Since</p>
-                <p className="text-[11px] font-black text-white/70 mt-0.5">
+                <p className="text-xs font-black text-white/40 uppercase tracking-[0.15em]">Since</p>
+                <p className="text-xs font-black text-white/70 mt-0.5">
                   {profile?.createdAt
                     ? fmt(profile.createdAt)
                     : ledger?.lastActivity
@@ -302,7 +298,7 @@ const CustomerDetail: React.FC = () => {
                 </div>
                 <div>
                   <p
-                    className={`text-[9px] font-black uppercase tracking-widest ${balanceDue > 0 ? "text-red-400/70" : "text-emerald-400/70"
+                    className={`text-xs font-black uppercase tracking-widest ${balanceDue > 0 ? "text-red-400/70" : "text-emerald-400/70"
                       }`}
                   >
                     Balance Due
@@ -325,7 +321,7 @@ const CustomerDetail: React.FC = () => {
                 {balanceDue > 0 && (
                   <button
                     onClick={() => { setPayAmount(balanceDue.toFixed(2)); setPayOpen(true); }}
-                    className="text-xs font-bold px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white hover:shadow-[0_0_15px_rgba(16,185,129,0.4)] active:scale-95 transition-all shadow-md"
+                    className="text-xs font-bold px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-white hover:shadow-[0_0_15px_rgba(16,185,129,0.4)] active:scale-95 transition-all shadow-md"
                   >
                     Settle
                   </button>
@@ -338,8 +334,8 @@ const CustomerDetail: React.FC = () => {
           <div>
             <div className="flex items-center gap-3 mb-4">
               <div className="h-[1px] flex-1 bg-white/5" />
-              <p className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] flex items-center gap-2">
-                <FaShoppingBag className="text-blue-400/60" />
+              <p className="text-xs font-black text-white/40 uppercase tracking-[0.2em] flex items-center gap-2">
+                <FaShoppingBag className="text-amber-400/60" />
                 Orders {!ordersLoading && `(${orders.length})`}
               </p>
               <div className="h-[1px] flex-1 bg-white/5" />
@@ -366,15 +362,15 @@ const CustomerDetail: React.FC = () => {
                   return (
                     <div
                       key={order._id}
-                      className="glass-card rounded-[1.25rem] overflow-hidden border border-dhaba-border/20 hover:border-blue-500/30 transition-all duration-300"
+                      className="glass-card rounded-[1.25rem] overflow-hidden border border-dhaba-border/20 hover:border-amber-500/30 transition-all duration-300"
                     >
                       {/* Collapsed row — always visible */}
                       <button
                         className="w-full px-5 py-4 flex items-center gap-3 text-left"
                         onClick={() => setExpandedOrderId(isExpanded ? null : order._id)}
                       >
-                        <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center border border-blue-500/20 shrink-0">
-                          <MdReceipt className="text-blue-400 text-sm" />
+                        <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center border border-amber-500/20 shrink-0">
+                          <MdReceipt className="text-amber-400 text-sm" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-black text-white/70 uppercase tracking-wider">
@@ -385,7 +381,7 @@ const CustomerDetail: React.FC = () => {
                           </p>
                           <div className="flex items-center gap-2 mt-1 flex-wrap">
                             {order.orderType && (
-                              <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-white/5 text-white/50 border border-white/10 capitalize">
+                              <span className="text-xs font-black px-1.5 py-0.5 rounded bg-white/5 text-white/50 border border-white/10 capitalize">
                                 {order.orderType}
                               </span>
                             )}
@@ -396,7 +392,7 @@ const CustomerDetail: React.FC = () => {
                             <span className="text-sm font-black text-white/90">
                               ₹{order.bills.totalWithTax.toFixed(0)}
                             </span>
-                            <span className={`text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider border ${status.cls}`}>
+                            <span className={`text-xs font-black px-1.5 py-0.5 rounded uppercase tracking-wider border ${status.cls}`}>
                               {status.label}
                             </span>
                           </div>
@@ -412,14 +408,14 @@ const CustomerDetail: React.FC = () => {
                         <div className="border-t border-white/5 bg-white/[0.02]">
                           {/* Items table */}
                           <div className="px-5 pt-4 pb-2">
-                            <p className="text-[9px] font-black text-white/40 uppercase tracking-[0.2em] mb-3">Items</p>
+                            <p className="text-xs font-black text-white/40 uppercase tracking-[0.2em] mb-3">Items</p>
                             <div className="space-y-2.5">
                               {order.items.map((item, idx) => (
                                 <div key={idx} className="flex items-start gap-2">
                                   <div className="flex-1 min-w-0">
                                     <p className="text-xs font-black text-white/80 leading-tight">{item.name}</p>
                                     {item.variantSize && (
-                                      <p className="text-[10px] text-white/40 mt-0.5">{item.variantSize}</p>
+                                      <p className="text-xs text-white/40 mt-0.5">{item.variantSize}</p>
                                     )}
                                   </div>
                                   <div className="flex items-center gap-3 text-xs font-bold text-white/50 shrink-0">
@@ -436,7 +432,7 @@ const CustomerDetail: React.FC = () => {
 
                           {/* Bill breakdown */}
                           <div className="mx-5 my-3 border-t border-white/5 pt-3 space-y-1.5">
-                            <p className="text-[9px] font-black text-white/40 uppercase tracking-[0.2em] mb-2">Bill</p>
+                            <p className="text-xs font-black text-white/40 uppercase tracking-[0.2em] mb-2">Bill</p>
                             {order.bills.subtotal != null && (
                               <div className="flex justify-between text-xs">
                                 <span className="text-white/50">Subtotal</span>
@@ -465,7 +461,7 @@ const CustomerDetail: React.FC = () => {
                             )}
                             <div className="flex justify-between text-sm font-black pt-2 border-t border-white/10">
                               <span className="text-white/80">Total</span>
-                              <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-400">
+                              <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-emerald-400">
                                 ₹{order.bills.totalWithTax.toFixed(2)}
                               </span>
                             </div>
@@ -473,7 +469,7 @@ const CustomerDetail: React.FC = () => {
 
                           {/* Payment row */}
                           <div className="mx-5 mb-4 rounded-xl border border-white/5 bg-white/[0.03] px-4 py-3">
-                            <p className="text-[9px] font-black text-white/40 uppercase tracking-[0.2em] mb-2">Payment</p>
+                            <p className="text-xs font-black text-white/40 uppercase tracking-[0.2em] mb-2">Payment</p>
                             <div className="flex items-center justify-between gap-3 flex-wrap">
                               <div className="flex items-center gap-2">
                                 <FaWallet className="text-white/30 text-xs" />
@@ -483,14 +479,14 @@ const CustomerDetail: React.FC = () => {
                               </div>
                               <div className="flex items-center gap-4">
                                 <div className="text-center">
-                                  <p className="text-[9px] font-black text-white/30 uppercase tracking-wider">Paid</p>
+                                  <p className="text-xs font-black text-white/30 uppercase tracking-wider">Paid</p>
                                   <p className="text-xs font-black text-emerald-400">
                                     ₹{(order.amountPaid ?? 0).toFixed(2)}
                                   </p>
                                 </div>
                                 {(order.balanceDueOnOrder ?? 0) > 0 && (
                                   <div className="text-center">
-                                    <p className="text-[9px] font-black text-white/30 uppercase tracking-wider">Due</p>
+                                    <p className="text-xs font-black text-white/30 uppercase tracking-wider">Due</p>
                                     <p className="text-xs font-black text-red-400">
                                       ₹{order.balanceDueOnOrder.toFixed(2)}
                                     </p>
@@ -520,7 +516,7 @@ const CustomerDetail: React.FC = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setShareOpen(false)}
-              className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm"
+              className="fixed inset-0 z-[90] bg-black/60 "
             />
 
             {/* Sheet */}
@@ -531,7 +527,7 @@ const CustomerDetail: React.FC = () => {
               transition={{ type: "spring", damping: 28, stiffness: 280 }}
               className="fixed bottom-0 left-0 right-0 z-[100] max-w-lg mx-auto"
             >
-              <div className="relative overflow-hidden rounded-t-[2rem] bg-[#0d1526] border-t border-white/10 shadow-[0_-20px_60px_rgba(0,0,0,0.6)]">
+              <div className="relative overflow-hidden rounded-t-[2rem] bg-[#1a1512] border-t border-white/10 shadow-[0_-20px_60px_rgba(0,0,0,0.6)]">
                 {/* Subtle glow strip */}
                 <div className="absolute top-0 left-1/4 right-1/4 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent" />
 
@@ -607,7 +603,7 @@ const CustomerDetail: React.FC = () => {
                     disabled={orders.length === 0}
                     className="w-full group flex items-center gap-4 p-4 rounded-2xl bg-white/[0.03] border border-white/8 hover:border-green-500/40 hover:bg-green-500/5 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98]"
                   >
-                    <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-green-600 to-teal-700 flex items-center justify-center shrink-0 shadow-lg shadow-green-900/30 group-hover:shadow-green-500/30 transition-shadow">
+                    <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-green-600 to-emerald-700 flex items-center justify-center shrink-0 shadow-lg shadow-green-900/30 group-hover:shadow-green-500/30 transition-shadow">
                       <FaFileExcel className="text-white text-xl" />
                     </div>
                     <div className="flex-1 text-left">
@@ -635,7 +631,7 @@ const CustomerDetail: React.FC = () => {
       {/* ── Payment Modal ───────────────────────────────────────────── */}
       <AnimatePresence>
         {payOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0c111d]/90 backdrop-blur-md p-4">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#17120f]/90  p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -647,7 +643,7 @@ const CustomerDetail: React.FC = () => {
                 className="absolute inset-[-50%] animate-spin z-0 pointer-events-none"
                 style={{ animationDuration: "6s", background: "conic-gradient(from 180deg at 50% 50%, #f97316 0deg, #ef4444 180deg, transparent 360deg)" }}
               />
-              <div className="absolute inset-[1px] bg-[#111827] rounded-[1.95rem] z-0 shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] pointer-events-none" />
+              <div className="absolute inset-[1px] bg-[#1f1a17] rounded-[1.95rem] z-0 shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] pointer-events-none" />
 
               <div className="relative z-10">
                 <div className="flex items-center justify-between px-6 py-5 border-b border-white/10">
@@ -655,7 +651,7 @@ const CustomerDetail: React.FC = () => {
                     <h2 className="font-display text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-red-400">
                       Record Payment
                     </h2>
-                    <p className="text-[10px] font-bold text-white/50 uppercase tracking-widest mt-1">{displayName}</p>
+                    <p className="text-xs font-bold text-white/50 uppercase tracking-widest mt-1">{displayName}</p>
                   </div>
                   <button
                     onClick={() => setPayOpen(false)}
@@ -667,25 +663,25 @@ const CustomerDetail: React.FC = () => {
 
                 <div className="grid grid-cols-2 divide-x divide-white/5 border-b border-white/5 bg-white/[0.02]">
                   <div className="px-5 py-4 text-center">
-                    <p className="text-[9px] font-black text-white/40 uppercase tracking-[0.2em]">Outstanding</p>
+                    <p className="text-xs font-black text-white/40 uppercase tracking-[0.2em]">Outstanding</p>
                     <p className="font-display text-xl font-black text-red-400 mt-1 tracking-tight">₹{balanceDue.toFixed(2)}</p>
                   </div>
                   <div className="px-5 py-4 text-center">
-                    <p className="text-[9px] font-black text-white/40 uppercase tracking-[0.2em]">Remaining</p>
+                    <p className="text-xs font-black text-white/40 uppercase tracking-[0.2em]">Remaining</p>
                     <p className={`font-display text-xl font-black mt-1 tracking-tight ${remaining === 0 ? "text-emerald-400 drop-shadow-[0_0_10px_rgba(52,211,153,0.4)]" : "text-orange-400"}`}>
                       ₹{remaining.toFixed(2)}
                     </p>
                   </div>
                 </div>
 
-                <div className="px-6 py-6 space-y-5 bg-[#111827]">
+                <div className="px-6 py-6 space-y-5 bg-[#1f1a17]">
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <label className="text-[10px] font-black text-white/60 uppercase tracking-[0.15em]">Amount Paid *</label>
+                      <label className="text-xs font-black text-white/60 uppercase tracking-[0.15em]">Amount Paid *</label>
                       <button
                         type="button"
                         onClick={() => setPayAmount(balanceDue.toFixed(2))}
-                        className="text-[10px] font-black text-orange-400 hover:text-orange-300 transition-colors uppercase tracking-wider px-2 py-1 rounded bg-orange-500/10 border border-orange-500/20"
+                        className="text-xs font-black text-orange-400 hover:text-orange-300 transition-colors uppercase tracking-wider px-2 py-1 rounded bg-orange-500/10 border border-orange-500/20"
                       >
                         Pay Full
                       </button>
@@ -696,7 +692,7 @@ const CustomerDetail: React.FC = () => {
                         type="number"
                         value={payAmount}
                         onChange={(e) => setPayAmount(e.target.value)}
-                        className="w-full bg-[#1e293b] rounded-xl pl-8 pr-4 py-3.5 text-white font-black text-sm focus:outline-none focus:ring-2 ring-orange-500/50 border border-white/5 placeholder:text-white/20 transition-all shadow-inner"
+                        className="w-full bg-[#2b2320] rounded-xl pl-8 pr-4 py-3.5 text-white font-black text-sm focus:outline-none focus:ring-2 ring-orange-500/50 border border-white/5 placeholder:text-white/20 transition-all shadow-inner"
                         step="0.01" min="0.01"
                         placeholder={balanceDue.toFixed(2)}
                       />
@@ -704,16 +700,16 @@ const CustomerDetail: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-black text-white/60 uppercase tracking-[0.15em] mb-2.5">
+                    <label className="block text-xs font-black text-white/60 uppercase tracking-[0.15em] mb-2.5">
                       Payment Method
                     </label>
                     <div className="flex gap-2 flex-wrap">
                       {PAYMENT_METHODS.map((m) => (
                         <button
                           key={m} type="button" onClick={() => setPayMethod(m)}
-                          className={`px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all border ${payMethod === m
+                          className={`px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all border ${payMethod === m
                               ? "bg-gradient-to-br from-orange-500/20 to-red-500/20 text-orange-400 border-orange-500/40 shadow-[0_0_15px_rgba(249,115,22,0.15)]"
-                              : "bg-[#1e293b] text-white/50 border-white/5 hover:bg-white/10 hover:text-white/80"
+                              : "bg-[#2b2320] text-white/50 border-white/5 hover:bg-white/10 hover:text-white/80"
                             }`}
                         >
                           {m}
@@ -723,29 +719,29 @@ const CustomerDetail: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-black text-white/60 uppercase tracking-[0.15em] mb-2">
+                    <label className="block text-xs font-black text-white/60 uppercase tracking-[0.15em] mb-2">
                       Notes <span className="normal-case font-medium text-white/30 tracking-normal">(optional)</span>
                     </label>
                     <input
                       value={payNotes}
                       onChange={(e) => setPayNotes(e.target.value)}
                       placeholder="Any remarks…"
-                      className="w-full bg-[#1e293b] rounded-xl px-4 py-3.5 text-white text-sm focus:outline-none focus:ring-2 ring-orange-500/50 border border-white/5 placeholder:text-white/20 transition-all shadow-inner"
+                      className="w-full bg-[#2b2320] rounded-xl px-4 py-3.5 text-white text-sm focus:outline-none focus:ring-2 ring-orange-500/50 border border-white/5 placeholder:text-white/20 transition-all shadow-inner"
                     />
                   </div>
                 </div>
 
-                <div className="px-6 py-5 bg-[#0f172a] border-t border-white/5 flex gap-3 justify-end">
+                <div className="px-6 py-5 bg-[#1a1512] border-t border-white/5 flex gap-3 justify-end">
                   <button
                     onClick={() => setPayOpen(false)}
-                    className="px-6 py-3 rounded-xl text-white/50 font-black text-[11px] uppercase tracking-wider hover:text-white hover:bg-white/5 transition-all"
+                    className="px-6 py-3 rounded-xl text-white/50 font-black text-xs uppercase tracking-wider hover:text-white hover:bg-white/5 transition-all"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={() => payMutation.mutate()}
                     disabled={!payAmount || Number(payAmount) <= 0 || payMutation.isPending}
-                    className="bg-gradient-to-r from-orange-500 to-red-600 text-white px-8 py-3 rounded-xl font-black text-[11px] uppercase tracking-wider flex items-center gap-2 hover:shadow-[0_0_20px_rgba(249,115,22,0.4)] transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-orange-400/30 active:scale-95"
+                    className="bg-gradient-to-r from-orange-500 to-red-600 text-white px-8 py-3 rounded-xl font-black text-xs uppercase tracking-wider flex items-center gap-2 hover:shadow-[0_0_20px_rgba(249,115,22,0.4)] transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-orange-400/30 active:scale-95"
                   >
                     {payMutation.isPending && (
                       <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -762,7 +758,7 @@ const CustomerDetail: React.FC = () => {
       {/* ── Add Due Modal ──────────────────────────────────────────── */}
       <AnimatePresence>
         {addDueOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0c111d]/90 backdrop-blur-md p-4">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#17120f]/90  p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -774,7 +770,7 @@ const CustomerDetail: React.FC = () => {
                 className="absolute inset-[-50%] animate-spin z-0 pointer-events-none"
                 style={{ animationDuration: "6s", background: "conic-gradient(from 180deg at 50% 50%, #f59e0b 0deg, #d97706 180deg, transparent 360deg)" }}
               />
-              <div className="absolute inset-[1px] bg-[#111827] rounded-[1.95rem] z-0 shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] pointer-events-none" />
+              <div className="absolute inset-[1px] bg-[#1f1a17] rounded-[1.95rem] z-0 shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] pointer-events-none" />
 
               <div className="relative z-10">
                 <div className="flex items-center justify-between px-6 py-5 border-b border-white/10">
@@ -782,7 +778,7 @@ const CustomerDetail: React.FC = () => {
                     <h2 className="font-display text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-orange-400">
                       Add Old Balance
                     </h2>
-                    <p className="text-[10px] font-bold text-white/50 uppercase tracking-widest mt-1">{displayName}</p>
+                    <p className="text-xs font-bold text-white/50 uppercase tracking-widest mt-1">{displayName}</p>
                   </div>
                   <button
                     onClick={() => setAddDueOpen(false)}
@@ -792,9 +788,9 @@ const CustomerDetail: React.FC = () => {
                   </button>
                 </div>
 
-                <div className="px-6 py-6 space-y-5 bg-[#111827]">
+                <div className="px-6 py-6 space-y-5 bg-[#1f1a17]">
                   <div>
-                    <label className="block text-[10px] font-black text-white/60 uppercase tracking-[0.15em] mb-2">
+                    <label className="block text-xs font-black text-white/60 uppercase tracking-[0.15em] mb-2">
                       Amount Due *
                     </label>
                     <div className="relative">
@@ -803,7 +799,7 @@ const CustomerDetail: React.FC = () => {
                         type="number"
                         value={dueAmount}
                         onChange={(e) => setDueAmount(e.target.value)}
-                        className="w-full bg-[#1e293b] rounded-xl pl-8 pr-4 py-3.5 text-white font-black text-sm focus:outline-none focus:ring-2 ring-amber-500/50 border border-white/5 placeholder:text-white/20 transition-all shadow-inner"
+                        className="w-full bg-[#2b2320] rounded-xl pl-8 pr-4 py-3.5 text-white font-black text-sm focus:outline-none focus:ring-2 ring-amber-500/50 border border-white/5 placeholder:text-white/20 transition-all shadow-inner"
                         step="0.01" min="0.01"
                         placeholder="0.00"
                         autoFocus
@@ -812,29 +808,29 @@ const CustomerDetail: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-black text-white/60 uppercase tracking-[0.15em] mb-2">
+                    <label className="block text-xs font-black text-white/60 uppercase tracking-[0.15em] mb-2">
                       Notes <span className="normal-case font-medium text-white/30 tracking-normal">(optional)</span>
                     </label>
                     <input
                       value={dueNotes}
                       onChange={(e) => setDueNotes(e.target.value)}
                       placeholder="e.g. Old credit from before system…"
-                      className="w-full bg-[#1e293b] rounded-xl px-4 py-3.5 text-white text-sm focus:outline-none focus:ring-2 ring-amber-500/50 border border-white/5 placeholder:text-white/20 transition-all shadow-inner"
+                      className="w-full bg-[#2b2320] rounded-xl px-4 py-3.5 text-white text-sm focus:outline-none focus:ring-2 ring-amber-500/50 border border-white/5 placeholder:text-white/20 transition-all shadow-inner"
                     />
                   </div>
                 </div>
 
-                <div className="px-6 py-5 bg-[#0f172a] border-t border-white/5 flex gap-3 justify-end">
+                <div className="px-6 py-5 bg-[#1a1512] border-t border-white/5 flex gap-3 justify-end">
                   <button
                     onClick={() => { setAddDueOpen(false); setDueAmount(""); setDueNotes(""); }}
-                    className="px-6 py-3 rounded-xl text-white/50 font-black text-[11px] uppercase tracking-wider hover:text-white hover:bg-white/5 transition-all"
+                    className="px-6 py-3 rounded-xl text-white/50 font-black text-xs uppercase tracking-wider hover:text-white hover:bg-white/5 transition-all"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={() => addDueMutation.mutate()}
                     disabled={!dueAmount || Number(dueAmount) <= 0 || addDueMutation.isPending}
-                    className="bg-gradient-to-r from-amber-500 to-orange-600 text-white px-8 py-3 rounded-xl font-black text-[11px] uppercase tracking-wider flex items-center gap-2 hover:shadow-[0_0_20px_rgba(245,158,11,0.4)] transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-amber-400/30 active:scale-95"
+                    className="bg-gradient-to-r from-amber-500 to-orange-600 text-white px-8 py-3 rounded-xl font-black text-xs uppercase tracking-wider flex items-center gap-2 hover:shadow-[0_0_20px_rgba(245,158,11,0.4)] transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-amber-400/30 active:scale-95"
                   >
                     {addDueMutation.isPending && (
                       <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -851,7 +847,7 @@ const CustomerDetail: React.FC = () => {
       {/* ── Edit Customer Modal ─────────────────────────────────────── */}
       <AnimatePresence>
         {editOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0c111d]/90 backdrop-blur-md p-4">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#17120f]/90  p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -861,17 +857,17 @@ const CustomerDetail: React.FC = () => {
             >
               <div
                 className="absolute inset-[-50%] animate-spin z-0 pointer-events-none"
-                style={{ animationDuration: "6s", background: "conic-gradient(from 180deg at 50% 50%, #3b82f6 0deg, #8b5cf6 180deg, transparent 360deg)" }}
+                style={{ animationDuration: "6s", background: "conic-gradient(from 180deg at 50% 50%, #fbbf24 0deg, #fb923c 180deg, transparent 360deg)" }}
               />
-              <div className="absolute inset-[1px] bg-[#111827] rounded-[1.95rem] z-0 shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] pointer-events-none" />
+              <div className="absolute inset-[1px] bg-[#1f1a17] rounded-[1.95rem] z-0 shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] pointer-events-none" />
 
               <div className="relative z-10">
                 <div className="flex items-center justify-between px-6 py-5 border-b border-white/10">
                   <div>
-                    <h2 className="font-display text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-violet-400">
+                    <h2 className="font-display text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-orange-400">
                       Edit Customer
                     </h2>
-                    <p className="text-[10px] font-bold text-white/50 uppercase tracking-widest mt-1">
+                    <p className="text-xs font-bold text-white/50 uppercase tracking-widest mt-1">
                       Update name or phone number
                     </p>
                   </div>
@@ -883,18 +879,18 @@ const CustomerDetail: React.FC = () => {
                   </button>
                 </div>
 
-                <div className="px-6 py-6 space-y-5 bg-[#111827]">
+                <div className="px-6 py-6 space-y-5 bg-[#1f1a17]">
                   <div>
-                    <label className="block text-[10px] font-black text-white/60 uppercase tracking-[0.15em] mb-2">Name</label>
+                    <label className="block text-xs font-black text-white/60 uppercase tracking-[0.15em] mb-2">Name</label>
                     <input
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
                       placeholder="Customer name"
-                      className="w-full bg-[#1e293b] rounded-xl px-4 py-3.5 text-white font-medium text-sm focus:outline-none focus:ring-2 ring-blue-500/50 border border-white/5 placeholder:text-white/20 transition-all shadow-inner"
+                      className="w-full bg-[#2b2320] rounded-xl px-4 py-3.5 text-white font-medium text-sm focus:outline-none focus:ring-2 ring-amber-500/50 border border-white/5 placeholder:text-white/20 transition-all shadow-inner"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-black text-white/60 uppercase tracking-[0.15em] mb-2">
+                    <label className="block text-xs font-black text-white/60 uppercase tracking-[0.15em] mb-2">
                       Phone Number
                     </label>
                     <div className="relative">
@@ -905,28 +901,28 @@ const CustomerDetail: React.FC = () => {
                         value={editPhone}
                         onChange={(e) => setEditPhone(e.target.value)}
                         placeholder="Phone number"
-                        className="w-full bg-[#1e293b] rounded-xl pl-9 pr-4 py-3.5 text-white font-medium text-sm focus:outline-none focus:ring-2 ring-blue-500/50 border border-white/5 placeholder:text-white/20 transition-all shadow-inner"
+                        className="w-full bg-[#2b2320] rounded-xl pl-9 pr-4 py-3.5 text-white font-medium text-sm focus:outline-none focus:ring-2 ring-amber-500/50 border border-white/5 placeholder:text-white/20 transition-all shadow-inner"
                       />
                     </div>
                     {editPhone.trim() !== phone && editPhone.trim() && (
-                      <p className="text-[10px] text-amber-400/80 mt-1.5 font-semibold">
+                      <p className="text-xs text-amber-400/80 mt-1.5 font-semibold">
                         Phone change will redirect to updated profile
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="px-6 py-5 bg-[#0f172a] border-t border-white/5 flex gap-3 justify-end">
+                <div className="px-6 py-5 bg-[#1a1512] border-t border-white/5 flex gap-3 justify-end">
                   <button
                     onClick={() => setEditOpen(false)}
-                    className="px-6 py-3 rounded-xl text-white/50 font-black text-[11px] uppercase tracking-wider hover:text-white hover:bg-white/5 transition-all"
+                    className="px-6 py-3 rounded-xl text-white/50 font-black text-xs uppercase tracking-wider hover:text-white hover:bg-white/5 transition-all"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={() => editMutation.mutate()}
                     disabled={(!editName.trim() && editPhone.trim() === phone) || editMutation.isPending}
-                    className="bg-gradient-to-r from-blue-500 to-violet-600 text-white px-8 py-3 rounded-xl font-black text-[11px] uppercase tracking-wider flex items-center gap-2 hover:shadow-[0_0_20px_rgba(59,130,246,0.4)] transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-blue-400/30 active:scale-95"
+                    className="bg-gradient-to-r from-amber-500 to-orange-600 text-white px-8 py-3 rounded-xl font-black text-xs uppercase tracking-wider flex items-center gap-2 hover:shadow-[0_0_20px_rgba(59,130,246,0.4)] transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-amber-400/30 active:scale-95"
                   >
                     {editMutation.isPending && (
                       <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -940,9 +936,6 @@ const CustomerDetail: React.FC = () => {
         )}
       </AnimatePresence>
 
-      <div className="relative z-20">
-        <BottomNav />
-      </div>
     </div>
   );
 };

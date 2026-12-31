@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { addConsumable, getAllStaff, getDishes } from "../../https";
 import { enqueueSnackbar } from "notistack";
 import type { ConsumableType, ConsumerType, StaffMember, Dish } from "../../types";
+import { QK } from "../../constants/queryKeys";
 
 interface QuickConsumableModalProps {
   onClose: () => void;
@@ -162,7 +163,7 @@ const QuickConsumableModal: React.FC<QuickConsumableModalProps> = ({ onClose }) 
       }),
     onSuccess: () => {
       enqueueSnackbar(`${selected.label} ×${qty} logged!`, { variant: "success" });
-      queryClient.invalidateQueries({ queryKey: ["consumables"] });
+      queryClient.invalidateQueries({ queryKey: [QK.consumables] });
       onClose();
     },
     onError: () => enqueueSnackbar("Failed to log entry.", { variant: "error" }),
@@ -170,7 +171,7 @@ const QuickConsumableModal: React.FC<QuickConsumableModalProps> = ({ onClose }) 
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-dhaba-bg/80 backdrop-blur-sm p-4">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-dhaba-bg/80  p-4">
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -202,14 +203,14 @@ const QuickConsumableModal: React.FC<QuickConsumableModalProps> = ({ onClose }) 
                     ${type === key ? CHIP_ON : CHIP_OFF}`}
                 >
                   <span className="text-xl">{icon}</span>
-                  <span className="text-[11px] font-bold leading-tight text-center">{label}</span>
+                  <span className="text-xs font-bold leading-tight text-center">{label}</span>
                 </button>
               ))}
             </div>
 
             {/* Size variant dropdown */}
             <div>
-              <p className="text-[10px] text-dhaba-muted uppercase tracking-wider font-bold mb-1.5">Size</p>
+              <p className="text-xs text-dhaba-muted uppercase tracking-wider font-bold mb-1.5">Size</p>
               <select
                 value={variantIdx}
                 onChange={(e) => setVariantIdx(Number(e.target.value))}
@@ -258,7 +259,7 @@ const QuickConsumableModal: React.FC<QuickConsumableModalProps> = ({ onClose }) 
 
             {consumerType === "staff" && (
               <div className="space-y-2">
-                <p className="text-[10px] text-dhaba-muted uppercase tracking-wider font-bold">Select staff</p>
+                <p className="text-xs text-dhaba-muted uppercase tracking-wider font-bold">Select staff</p>
                 {staffList.length === 0 ? (
                   <p className="text-xs text-dhaba-muted">No active staff found</p>
                 ) : (
@@ -280,14 +281,14 @@ const QuickConsumableModal: React.FC<QuickConsumableModalProps> = ({ onClose }) 
                   </div>
                 )}
                 {selectedStaff.length > 0 && (
-                  <p className="text-[10px] text-dhaba-accent font-semibold">{selectedStaff.length} selected</p>
+                  <p className="text-xs text-dhaba-accent font-semibold">{selectedStaff.length} selected</p>
                 )}
               </div>
             )}
 
             {consumerType === "owner" && (
               <div className="space-y-2">
-                <p className="text-[10px] text-dhaba-muted uppercase tracking-wider font-bold">Select owner</p>
+                <p className="text-xs text-dhaba-muted uppercase tracking-wider font-bold">Select owner</p>
                 {ownerList.length === 0 ? (
                   <p className="text-xs text-dhaba-muted">No owners in staff list</p>
                 ) : (
@@ -313,8 +314,8 @@ const QuickConsumableModal: React.FC<QuickConsumableModalProps> = ({ onClose }) 
             {/* Quantity + price */}
             <div className="flex items-center justify-between bg-dhaba-surface rounded-2xl px-4 py-3">
               <div>
-                <p className="text-[10px] text-dhaba-muted uppercase tracking-wider font-bold">Quantity</p>
-                <p className="text-[11px] text-dhaba-muted mt-0.5">
+                <p className="text-xs text-dhaba-muted uppercase tracking-wider font-bold">Quantity</p>
+                <p className="text-xs text-dhaba-muted mt-0.5">
                   ₹{activeVariant.price} / {selected.unit} · Total ₹{activeVariant.price * qty}
                 </p>
               </div>

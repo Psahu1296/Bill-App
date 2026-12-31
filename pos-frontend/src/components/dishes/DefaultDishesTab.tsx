@@ -5,6 +5,7 @@ import { enqueueSnackbar } from "notistack";
 import { DEFAULT_DISH_CATALOG } from "../../data/defaultDishCatalog";
 import type { Dish } from "../../types";
 import { FaCloudDownloadAlt, FaLeaf, FaSave, FaHistory, FaPlus, FaTimes, FaChevronDown, FaChevronUp } from "react-icons/fa";
+import { QK } from "../../constants/queryKeys";
 
 interface CatalogEntry {
   name: string;
@@ -26,7 +27,7 @@ const TYPE_COLOR: Record<string, string> = {
   veg: "text-green-400 bg-green-400/10",
   "non-veg": "text-red-400 bg-red-400/10",
   main_course: "text-orange-400 bg-orange-400/10",
-  beverage: "text-blue-400 bg-blue-400/10",
+  beverage: "text-amber-400 bg-amber-400/10",
 };
 
 // ── Selectable dish row ───────────────────────────────────────────────────────
@@ -59,21 +60,21 @@ const DishRow: React.FC<DishRowProps> = ({ dish, selected, onToggle, action }) =
     <div className="flex-1 min-w-0">
       <span className="text-sm text-dhaba-text font-medium capitalize">{dish.name}</span>
       {dish.description && (
-        <p className="text-[11px] text-dhaba-muted mt-0.5 leading-relaxed">{dish.description}</p>
+        <p className="text-xs text-dhaba-muted mt-0.5 leading-relaxed">{dish.description}</p>
       )}
       {dish.descriptionHi && (
-        <p className="text-[11px] text-dhaba-muted/60 mt-0.5 leading-relaxed">{dish.descriptionHi}</p>
+        <p className="text-xs text-dhaba-muted/60 mt-0.5 leading-relaxed">{dish.descriptionHi}</p>
       )}
     </div>
 
     {/* Type + variants */}
     <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
-      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full capitalize hidden sm:inline ${TYPE_COLOR[dish.type] ?? "text-dhaba-muted bg-dhaba-surface"}`}>
+      <span className={`text-xs font-bold px-2 py-0.5 rounded-full capitalize hidden sm:inline ${TYPE_COLOR[dish.type] ?? "text-dhaba-muted bg-dhaba-surface"}`}>
         {dish.type.replace("_", " ")}
       </span>
       <div className="flex gap-1 flex-wrap justify-end">
         {dish.variants.map((v) => (
-          <span key={v.size} className="text-[11px] text-dhaba-muted bg-dhaba-surface px-2 py-0.5 rounded-lg">
+          <span key={v.size} className="text-xs text-dhaba-muted bg-dhaba-surface px-2 py-0.5 rounded-lg">
             {v.size} ₹{v.price}
           </span>
         ))}
@@ -100,7 +101,7 @@ const DefaultDishesTab: React.FC<Props> = ({ existingDishes }) => {
   );
 
   const { data: savedCatalogRes } = useQuery({
-    queryKey: ["dish-catalog"],
+    queryKey: [QK.dishCatalog],
     queryFn: getSavedDishCatalog,
   });
   const savedCatalog = (savedCatalogRes?.data as { data?: { dishes: CatalogEntry[]; savedAt: string } })?.data;
@@ -121,7 +122,7 @@ const DefaultDishesTab: React.FC<Props> = ({ existingDishes }) => {
     mutationFn: saveCurrentDishesAsCatalog,
     onSuccess: (res) => {
       enqueueSnackbar((res.data as { message?: string })?.message ?? "Catalog saved!", { variant: "success" });
-      queryClient.invalidateQueries({ queryKey: ["dish-catalog"] });
+      queryClient.invalidateQueries({ queryKey: [QK.dishCatalog] });
     },
     onError: () => enqueueSnackbar("Failed to save catalog.", { variant: "error" }),
   });
@@ -130,7 +131,7 @@ const DefaultDishesTab: React.FC<Props> = ({ existingDishes }) => {
     mutationFn: (dishes: CatalogEntry[]) => patchDishCatalog({ add: dishes }),
     onSuccess: (res) => {
       enqueueSnackbar((res.data as { message?: string })?.message ?? "Added to catalog!", { variant: "success" });
-      queryClient.invalidateQueries({ queryKey: ["dish-catalog"] });
+      queryClient.invalidateQueries({ queryKey: [QK.dishCatalog] });
       setSelectedToAdd(new Set());
       setAddFromMenuOpen(false);
     },
@@ -141,7 +142,7 @@ const DefaultDishesTab: React.FC<Props> = ({ existingDishes }) => {
     mutationFn: (names: string[]) => patchDishCatalog({ remove: names }),
     onSuccess: () => {
       enqueueSnackbar("Removed from catalog.", { variant: "success" });
-      queryClient.invalidateQueries({ queryKey: ["dish-catalog"] });
+      queryClient.invalidateQueries({ queryKey: [QK.dishCatalog] });
     },
     onError: () => enqueueSnackbar("Failed to remove.", { variant: "error" }),
   });
@@ -150,8 +151,8 @@ const DefaultDishesTab: React.FC<Props> = ({ existingDishes }) => {
     mutationFn: (dishes: CatalogEntry[]) => bulkAddDishes(dishes),
     onSuccess: (res) => {
       enqueueSnackbar((res.data as { message?: string })?.message ?? "Dishes imported!", { variant: "success" });
-      queryClient.invalidateQueries({ queryKey: ["dishes"] });
-      queryClient.invalidateQueries({ queryKey: ["popularDishes"] });
+      queryClient.invalidateQueries({ queryKey: [QK.dishes] });
+      queryClient.invalidateQueries({ queryKey: [QK.popularDishes] });
       setSelectedToImport({ saved: new Set(), builtin: new Set() });
     },
     onError: (err: { response?: { data?: { message?: string } } }) => {

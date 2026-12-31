@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from "react";
-import BottomNav from "../components/shared/BottomNav";
 import BackButton from "../components/shared/BackButton";
 import TableCard from "../components/tables/TableCard";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { getTables } from "../https";
 import { enqueueSnackbar } from "notistack";
 import type { Table } from "../types";
+import { QK } from "../constants/queryKeys";
 
 const Tables: React.FC = () => {
   const [status, setStatus] = useState("all");
@@ -13,7 +13,7 @@ const Tables: React.FC = () => {
   useEffect(() => { document.title = "Dhaba POS | Tables"; }, []);
 
   const { data: resData, isError } = useQuery({
-    queryKey: ["tables"],
+    queryKey: [QK.tables],
     queryFn: async () => getTables(),
     placeholderData: keepPreviousData,
   });
@@ -27,7 +27,7 @@ const Tables: React.FC = () => {
   const regularTables = allTables.filter((t) => !t.isVirtual && (status === "all" || t.status === "Booked"));
 
   return (
-    <section className="bg-dhaba-bg min-h-[calc(100vh-4rem)] pb-24">
+    <section className="min-h-[calc(100dvh-var(--topbar-h))] pb-8">
       <div className="flex items-center justify-between px-6 py-5">
         <div className="flex items-center gap-4">
           <BackButton />
@@ -80,7 +80,6 @@ const Tables: React.FC = () => {
         ))}
       </div>
 
-      <BottomNav />
     </section>
   );
 };

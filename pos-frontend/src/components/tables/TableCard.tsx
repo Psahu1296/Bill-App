@@ -12,6 +12,7 @@ import { errorMessage } from "../../utils/orderGuard";
 import { MdChair } from "react-icons/md";
 import { MdQrCode2, MdDownload, MdClose, MdDeleteOutline } from "react-icons/md";
 import { QRCodeCanvas } from "qrcode.react";
+import { QK } from "../../constants/queryKeys";
 
 interface TableCardProps {
   id: string;
@@ -80,8 +81,8 @@ const TableCard: React.FC<TableCardProps> = ({ id, name, status, initials, seats
     onSuccess: () => {
       dispatch(removeCustomer());
       dispatch(removeAllItems());
-      queryClient.invalidateQueries({ queryKey: ["tables"] });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: [QK.tables] });
+      queryClient.invalidateQueries({ queryKey: [QK.orders] });
       setConfirmFree(false);
     },
     onError: (error) => {
@@ -92,7 +93,7 @@ const TableCard: React.FC<TableCardProps> = ({ id, name, status, initials, seats
   const tableDeleteMutation = useMutation({
     mutationFn: () => deleteTable(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tables"] });
+      queryClient.invalidateQueries({ queryKey: [QK.tables] });
     },
     onError: (error) => {
       enqueueSnackbar(errorMessage(error, "Failed to delete table."), { variant: "error" });
@@ -140,7 +141,7 @@ const TableCard: React.FC<TableCardProps> = ({ id, name, status, initials, seats
           <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
             {confirmFree ? (
               <>
-                <span className="text-[11px] text-dhaba-danger font-bold">Bill still open. Free?</span>
+                <span className="text-xs text-dhaba-danger font-bold">Bill still open. Free?</span>
                 <button
                   className="text-xs font-bold px-2.5 py-1.5 rounded-xl bg-dhaba-danger/15 text-dhaba-danger hover:bg-dhaba-danger/30 transition-colors"
                   onClick={(e) => { e.stopPropagation(); tableUpdateMutation.mutate({ tableId: id, status: "Available", orderId: null }); }}
@@ -156,7 +157,7 @@ const TableCard: React.FC<TableCardProps> = ({ id, name, status, initials, seats
               </>
             ) : confirmDelete ? (
               <>
-                <span className="text-[11px] text-dhaba-danger font-bold">Sure?</span>
+                <span className="text-xs text-dhaba-danger font-bold">Sure?</span>
                 <button
                   className="text-xs font-bold px-2.5 py-1.5 rounded-xl bg-dhaba-danger/15 text-dhaba-danger hover:bg-dhaba-danger/30 transition-colors"
                   onClick={(e) => { e.stopPropagation(); tableDeleteMutation.mutate(); }}
@@ -204,7 +205,7 @@ const TableCard: React.FC<TableCardProps> = ({ id, name, status, initials, seats
     {/* ── QR Modal ── */}
     {showQr && (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 "
         onClick={() => setShowQr(false)}
       >
         <div
@@ -238,7 +239,7 @@ const TableCard: React.FC<TableCardProps> = ({ id, name, status, initials, seats
             />
           </div>
 
-          <p className="text-[11px] text-dhaba-muted text-center break-all px-1 leading-relaxed">
+          <p className="text-xs text-dhaba-muted text-center break-all px-1 leading-relaxed">
             {qrUrl}
           </p>
 

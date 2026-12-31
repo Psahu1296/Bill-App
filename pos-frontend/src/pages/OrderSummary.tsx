@@ -4,7 +4,6 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { getOrderById } from "../https";
 import { enqueueSnackbar } from "notistack";
 import BackButton from "../components/shared/BackButton";
-import BottomNav from "../components/shared/BottomNav";
 import type { Order } from "../types";
 import { getAvatarName } from "../utils";
 import PayRemainingModal from "../components/orders/PayRemainingModal";
@@ -12,6 +11,7 @@ import { IoPrintOutline } from "react-icons/io5";
 import { IoLogoWhatsapp } from "react-icons/io";
 import { printBill } from "../utils/printBill";
 import { shareOnWhatsApp } from "../utils/shareOnWhatsApp";
+import { QK } from "../constants/queryKeys";
 
 const OrderSummary: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -26,7 +26,7 @@ const OrderSummary: React.FC = () => {
   }, []);
 
   const { data: resData, isLoading, isError, refetch } = useQuery({
-    queryKey: ["orderSummary", orderId],
+    queryKey: [QK.orderSummary, orderId],
     queryFn: async () => {
       if (!orderId) throw new Error("No Order ID provided");
       return getOrderById(orderId);
@@ -44,7 +44,7 @@ const OrderSummary: React.FC = () => {
 
   if (isLoading || !resData) {
     return (
-      <div className="bg-dhaba-bg min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center gap-4">
+      <div className="min-h-[calc(100dvh-var(--topbar-h))] flex flex-col items-center justify-center gap-4">
         <div className="spinner"></div>
         <p className="text-dhaba-accent font-display text-lg tracking-wider font-bold">Loading Order...</p>
       </div>
@@ -55,7 +55,7 @@ const OrderSummary: React.FC = () => {
   const balanceDue = Math.max(0, order.bills.totalWithTax - (order.amountPaid || 0));
 
   return (
-    <section className="bg-dhaba-bg min-h-[calc(100vh-4rem)] pb-24 overflow-y-auto">
+    <section className="min-h-[calc(100dvh-var(--topbar-h))] pb-8 overflow-y-auto">
       <div className="flex items-center gap-4 px-6 py-5">
         <BackButton />
         <h1 className="font-display text-2xl font-bold text-dhaba-text tracking-wider">Order Summary</h1>
@@ -158,7 +158,6 @@ const OrderSummary: React.FC = () => {
           </div>
         </div>
       </div>
-      <BottomNav />
       
       {isPayModalOpen && (
          <PayRemainingModal

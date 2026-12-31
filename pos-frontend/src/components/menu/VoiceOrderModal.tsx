@@ -343,7 +343,7 @@ const VoiceOrderModal: React.FC<Props> = ({ onAddToCart, onClose }) => {
   const canConfirm = confirmed.length > 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-dhaba-bg/80 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-dhaba-bg/80  p-4">
       <div className="glass-card w-full max-w-md rounded-3xl overflow-hidden flex flex-col shadow-2xl border border-white/10">
 
         {/* Header */}
@@ -354,7 +354,7 @@ const VoiceOrderModal: React.FC<Props> = ({ onAddToCart, onClose }) => {
             </div>
             <div>
               <h2 className="font-display text-base font-bold text-dhaba-text">Voice Order</h2>
-              <p className="text-[11px] text-dhaba-muted">Speak dish names, variants, quantities</p>
+              <p className="text-xs text-dhaba-muted">Speak dish names, variants, quantities</p>
             </div>
           </div>
           <button
@@ -401,7 +401,7 @@ const VoiceOrderModal: React.FC<Props> = ({ onAddToCart, onClose }) => {
 
                 {/* Voice activity badge */}
                 {phase === "recording" && (
-                  <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold transition-all duration-200 ${
+                  <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all duration-200 ${
                     isSpeaking
                       ? "bg-green-500/15 text-green-400"
                       : "bg-red-500/15 text-red-400"
@@ -434,14 +434,14 @@ const VoiceOrderModal: React.FC<Props> = ({ onAddToCart, onClose }) => {
                   {phase === "loading"   && "Processing audio..."}
                 </p>
                 {phase === "idle" && (
-                  <p className="text-[11px] text-dhaba-muted leading-relaxed max-w-xs">
+                  <p className="text-xs text-dhaba-muted leading-relaxed max-w-xs">
                     Say dish names, variants and quantities —<br />
                     e.g. <span className="text-dhaba-accent">"2 dal fry full, 1 chicken curry, 3 roti"</span>
                   </p>
                 )}
                 {phase === "recording" && (
                   <>
-                    <p className={`text-[11px] transition-colors duration-300 ${
+                    <p className={`text-xs transition-colors duration-300 ${
                       seconds >= WARN_AT_S
                         ? "text-orange-400/80"
                         : silenceMs >= SILENCE_STOP_MS - 2_000
@@ -510,7 +510,7 @@ const VoiceOrderModal: React.FC<Props> = ({ onAddToCart, onClose }) => {
               {/* Resolved items */}
               {confirmed.length > 0 && (
                 <section>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-dhaba-muted mb-3 flex items-center gap-1.5">
+                  <p className="text-xs font-bold uppercase tracking-wider text-dhaba-muted mb-3 flex items-center gap-1.5">
                     <FaCheck className="text-green-400" />
                     Recognised ({confirmed.length})
                   </p>
@@ -555,7 +555,7 @@ const VoiceOrderModal: React.FC<Props> = ({ onAddToCart, onClose }) => {
                             <button
                               key={v.size}
                               onClick={() => changeVariant(item.key, item.dish, v)}
-                              className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-all ${
+                              className={`px-2 py-0.5 rounded-md text-xs font-bold transition-all ${
                                 item.variant.size === v.size
                                   ? "bg-dhaba-accent text-dhaba-bg"
                                   : "glass-card text-dhaba-muted hover:text-dhaba-text"
@@ -564,7 +564,7 @@ const VoiceOrderModal: React.FC<Props> = ({ onAddToCart, onClose }) => {
                               {v.size}
                             </button>
                           ))}
-                          <span className="text-[10px] text-dhaba-muted ml-0.5">
+                          <span className="text-xs text-dhaba-muted ml-0.5">
                             ₹{item.variant.price} each
                           </span>
                         </div>
@@ -577,7 +577,7 @@ const VoiceOrderModal: React.FC<Props> = ({ onAddToCart, onClose }) => {
               {/* Ambiguous items */}
               {ambiguous.length > 0 && (
                 <section>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-orange-400/80 mb-3">
+                  <p className="text-xs font-bold uppercase tracking-wider text-orange-400/80 mb-3">
                     Needs clarification ({ambiguous.length})
                   </p>
                   <div className="space-y-3">
@@ -592,7 +592,7 @@ const VoiceOrderModal: React.FC<Props> = ({ onAddToCart, onClose }) => {
                             <button
                               key={dish._id}
                               onClick={() => pickCandidate(item, dish)}
-                              className="px-3 py-1 rounded-lg text-[11px] font-bold bg-dhaba-accent/15 text-dhaba-accent hover:bg-dhaba-accent/30 transition-colors"
+                              className="px-3 py-1 rounded-lg text-xs font-bold bg-dhaba-accent/15 text-dhaba-accent hover:bg-dhaba-accent/30 transition-colors"
                             >
                               {dish.name}
                             </button>
@@ -607,7 +607,7 @@ const VoiceOrderModal: React.FC<Props> = ({ onAddToCart, onClose }) => {
               {/* Unmatched */}
               {unmatched.length > 0 && (
                 <section>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-red-400/70 mb-3">
+                  <p className="text-xs font-bold uppercase tracking-wider text-red-400/70 mb-3">
                     Not found ({unmatched.length})
                   </p>
                   <div className="space-y-1.5">

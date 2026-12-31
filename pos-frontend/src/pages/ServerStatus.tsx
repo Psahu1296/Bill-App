@@ -89,7 +89,7 @@ const ServerStatus: React.FC = () => {
     backendOk                  ? "ok"       : "error";
 
   return (
-    <div className="bg-dhaba-bg min-h-[calc(100vh-4rem)] pb-8">
+    <div className="min-h-[calc(100dvh-var(--topbar-h))] pb-8">
       <div className="container mx-auto px-6 py-6 max-w-4xl">
 
         {/* Header */}

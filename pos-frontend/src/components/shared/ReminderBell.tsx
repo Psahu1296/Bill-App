@@ -62,7 +62,7 @@ const ReminderBell: React.FC<Props> = ({ reminders, onDismiss, onAcknowledge }) 
           <IoNotificationsOutline className="text-dhaba-muted text-xl group-hover:text-dhaba-accent transition-colors" />
         )}
         {count > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full bg-dhaba-danger text-white text-[10px] font-bold flex items-center justify-center px-1 border-2 border-dhaba-surface">
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full bg-dhaba-danger text-white text-xs font-bold flex items-center justify-center px-1 border-2 border-dhaba-surface">
             {count > 9 ? "9+" : count}
           </span>
         )}
@@ -92,11 +92,11 @@ const ReminderBell: React.FC<Props> = ({ reminders, onDismiss, onAcknowledge }) 
                     <div className="flex-1 min-w-0">
                       <p className="text-sm text-dhaba-text leading-snug">{r.message}</p>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-[10px] text-dhaba-muted font-medium uppercase tracking-wide">
+                        <span className="text-xs text-dhaba-muted font-medium uppercase tracking-wide">
                           {formatDate(r.date)}
                         </span>
                         {r.type === "credit_reminder" && r.totalAmount != null && (
-                          <span className="text-[10px] text-dhaba-danger font-semibold">
+                          <span className="text-xs text-dhaba-danger font-semibold">
                             ₹{r.totalAmount.toLocaleString("en-IN")} due
                           </span>
                         )}
@@ -107,7 +107,7 @@ const ReminderBell: React.FC<Props> = ({ reminders, onDismiss, onAcknowledge }) 
                   <div className="flex items-center gap-2 pl-6">
                     <button
                       onClick={() => { navigate(NAV_MAP[r.type]); setOpen(false); }}
-                      className="text-[11px] text-dhaba-accent font-semibold hover:underline"
+                      className="text-xs text-dhaba-accent font-semibold hover:underline"
                     >
                       Go there →
                     </button>
@@ -115,7 +115,7 @@ const ReminderBell: React.FC<Props> = ({ reminders, onDismiss, onAcknowledge }) 
                     <button
                       onClick={() => onDismiss(r)}
                       title="Dismiss until next reminder"
-                      className="flex items-center gap-1 text-[11px] text-dhaba-muted hover:text-dhaba-text transition-colors px-2 py-1 rounded-lg hover:bg-dhaba-surface-hover"
+                      className="flex items-center gap-1 text-xs text-dhaba-muted hover:text-dhaba-text transition-colors px-2 py-1 rounded-lg hover:bg-dhaba-surface-hover"
                     >
                       <IoClose className="text-sm" />
                       Dismiss
@@ -123,7 +123,7 @@ const ReminderBell: React.FC<Props> = ({ reminders, onDismiss, onAcknowledge }) 
                     <button
                       onClick={() => onAcknowledge(r)}
                       title="Mark as handled — won't show again today"
-                      className="flex items-center gap-1 text-[11px] text-dhaba-success font-semibold hover:text-dhaba-success/80 transition-colors px-2 py-1 rounded-lg hover:bg-dhaba-success/10"
+                      className="flex items-center gap-1 text-xs text-dhaba-success font-semibold hover:text-dhaba-success/80 transition-colors px-2 py-1 rounded-lg hover:bg-dhaba-success/10"
                     >
                       <IoCheckmarkDone className="text-sm" />
                       Done

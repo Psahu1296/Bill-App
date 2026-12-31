@@ -4,6 +4,7 @@ import { enqueueSnackbar } from "notistack";
 import { deleteAccount, getAccounts, register, setAccountPassword } from "../../https";
 import { useAppSelector } from "../../redux/hooks";
 import { getErrorMessage } from "../../utils";
+import { QK } from "../../constants/queryKeys";
 
 interface Account {
   _id: string;
@@ -37,10 +38,10 @@ const AccountsPanel: React.FC = () => {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const { data: accounts = [], isError } = useQuery({
-    queryKey: ["accounts"],
+    queryKey: [QK.accounts],
     queryFn: () => getAccounts().then(res => res.data.data as Account[]),
   });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["accounts"] });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: [QK.accounts] });
 
   const addMutation = useMutation({
     mutationFn: register,

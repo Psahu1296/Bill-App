@@ -91,13 +91,13 @@ export const getDishImage = (name: string, remoteImage?: string): string | undef
 export const getBgColor = (): string => {
   const bgarr = [
     "#b73e3e",
-    "#5b45b0",
-    "#7f167f",
+    "#b45309",
+    "#9a3412",
     "#735f32",
-    "#1d2569",
+    "#78350f",
     "#285430",
     "#f6b100",
-    "#025cca",
+    "#c2410c",
     "#be3e3f",
     "#02ca3a",
   ];

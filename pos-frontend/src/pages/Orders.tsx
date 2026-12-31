@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import BottomNav from "../components/shared/BottomNav";
 import OrderCard from "../components/orders/OrderCard";
 import BackButton from "../components/shared/BackButton";
 import Skeleton from "../components/shared/Skeleton";
@@ -15,6 +14,7 @@ import {
 } from "react-icons/fa";
 import { IoCheckmarkDoneCircle } from "react-icons/io5";
 import type { Order } from "../types";
+import { QK } from "../constants/queryKeys";
 
 const STATUS_FILTERS = ["All", "Pending", "Cooking", "Ready", "Completed"] as const;
 type FilterKey = typeof STATUS_FILTERS[number];
@@ -43,7 +43,7 @@ const Orders: React.FC = () => {
   }, [searchInput]);
 
   const { data: resData, isLoading, isError, error } = useQuery({
-    queryKey: ["orders", selectedDate],
+    queryKey: [QK.orders, selectedDate],
     queryFn: () => getOrders({ startDate: selectedDate, endDate: selectedDate }),
     placeholderData: keepPreviousData,
     refetchInterval: isToday ? 30_000 : false,
@@ -51,7 +51,7 @@ const Orders: React.FC = () => {
   });
 
   const { data: searchData, isLoading: searchLoading } = useQuery({
-    queryKey: ["orders", "search", debouncedSearch],
+    queryKey: [QK.orders, "search", debouncedSearch],
     queryFn: () => getOrders({ search: debouncedSearch }),
     placeholderData: keepPreviousData,
     enabled: isSearchMode,
@@ -59,7 +59,7 @@ const Orders: React.FC = () => {
 
   // Single query for all open orders (Pending/Cooking/In Progress/Ready).
   const { data: activeOrdersRes } = useQuery({
-    queryKey: ["orders", "open"],
+    queryKey: [QK.orders, "open"],
     queryFn: getOpenOrders,
     placeholderData: keepPreviousData,
     refetchInterval: 15_000,
@@ -120,12 +120,9 @@ const Orders: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex flex-col bg-dhaba-bg relative overflow-y-auto">
-      {/* Ambient Orbs */}
-      <div className="fixed top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-500/10 rounded-full blur-[100px] z-0 pointer-events-none" />
-      <div className="fixed top-[20%] right-[-10%] w-[30%] h-[30%] bg-purple-500/10 rounded-full blur-[100px] z-0 pointer-events-none" />
+    <div className="min-h-[calc(100dvh-var(--topbar-h))] flex flex-col">
 
-      <div className="relative z-10 flex-1 flex flex-col pb-24 px-4 sm:px-6 md:px-8 max-w-[1600px] mx-auto w-full pt-8 space-y-6">
+      <div className="relative z-10 flex-1 flex flex-col pb-8 px-4 sm:px-6 md:px-8 max-w-[1600px] mx-auto w-full pt-8 space-y-6">
 
         {/* Header & Actions */}
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
@@ -137,7 +134,7 @@ const Orders: React.FC = () => {
               <h1 className="font-display text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-white/70 tracking-wide">Orders Hub</h1>
               <p className="text-sm text-white/50 mt-1 font-medium tracking-wide">
                 {isSearchMode ? `Search: "${debouncedSearch}"` : isToday ? "Today's live view" : selectedDate}
-                {(isLoading || searchLoading) && <span className="ml-2 text-blue-400 animate-pulse font-bold tracking-widest uppercase text-[10px]">· updating…</span>}
+                {(isLoading || searchLoading) && <span className="ml-2 text-amber-400 animate-pulse font-bold tracking-widest uppercase text-xs">· updating…</span>}
               </p>
             </div>
           </div>
@@ -145,13 +142,13 @@ const Orders: React.FC = () => {
           <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
             {/* Premium Search */}
             <div className="relative group flex-1 lg:flex-none lg:w-72">
-              <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 text-sm pointer-events-none group-focus-within:text-blue-400 transition-colors" />
+              <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 text-sm pointer-events-none group-focus-within:text-amber-400 transition-colors" />
               <input
                 ref={searchRef}
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Search name, phone, ID…"
-                className="w-full bg-[#1e293b] rounded-2xl pl-11 pr-10 py-3.5 text-white font-black text-sm focus:outline-none focus:ring-2 ring-blue-500/50 border border-white/5 placeholder:text-white/20 transition-all shadow-inner"
+                className="w-full bg-[#2b2320] rounded-2xl pl-11 pr-10 py-3.5 text-white font-black text-sm focus:outline-none focus:ring-2 ring-amber-500/50 border border-white/5 placeholder:text-white/20 transition-all shadow-inner"
               />
               {searchInput && (
                 <button
@@ -166,20 +163,20 @@ const Orders: React.FC = () => {
             <div className={`flex flex-wrap items-center gap-3 transition-all duration-300 ${isSearchMode ? "opacity-30 pointer-events-none grayscale" : ""}`}>
               <button
                 onClick={() => navigate("/orders/add-past")}
-                className="flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl font-black text-xs text-white bg-gradient-to-r from-blue-500 to-indigo-600 hover:shadow-[0_0_15px_rgba(59,130,246,0.4)] transition-all shadow-md active:scale-95 border border-blue-400/20 uppercase tracking-wider"
+                className="flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl font-black text-xs text-white bg-gradient-to-r from-amber-500 to-orange-600 hover:shadow-[0_0_15px_rgba(59,130,246,0.4)] transition-all shadow-md active:scale-95 border border-amber-400/20 uppercase tracking-wider"
               >
-                <FaPlus className="text-[10px]" />
+                <FaPlus className="text-xs" />
                 Past Order
               </button>
               {!isToday && (
                 <button
                   onClick={() => { setPickedDate(null); setSearchInput(""); setDebouncedSearch(""); }}
-                  className="flex items-center justify-center px-5 py-3.5 rounded-2xl font-black text-xs text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 transition-all border border-blue-500/20 uppercase tracking-wider"
+                  className="flex items-center justify-center px-5 py-3.5 rounded-2xl font-black text-xs text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 transition-all border border-amber-500/20 uppercase tracking-wider"
                 >
                   Today
                 </button>
               )}
-              <label className="flex items-center gap-3 px-4 py-3 bg-[#1e293b] rounded-2xl border border-white/5 shadow-inner cursor-pointer hover:border-white/10 transition-colors">
+              <label className="flex items-center gap-3 px-4 py-3 bg-[#2b2320] rounded-2xl border border-white/5 shadow-inner cursor-pointer hover:border-white/10 transition-colors">
                 <FaCalendarAlt className="text-white/40 text-sm" />
                 <input
                   type="date"
@@ -195,7 +192,7 @@ const Orders: React.FC = () => {
         {/* Stats strip - glass cards grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
           {[
-            { icon: <FaClipboardList />,      label: "Total Orders",value: stats.total,                              color: "text-white/90",        iconColor: "text-blue-400",   bg: "bg-blue-500/10",   border: "border-blue-500/20" },
+            { icon: <FaClipboardList />,      label: "Total Orders",value: stats.total,                              color: "text-white/90",        iconColor: "text-amber-400",   bg: "bg-amber-500/10",   border: "border-amber-500/20" },
             { icon: <FaHourglassHalf />,      label: "New",         value: stats.pendingOrders,                      color: stats.pendingOrders > 0 ? "text-orange-400 drop-shadow-[0_0_8px_rgba(251,146,60,0.5)]" : "text-white/40", iconColor: "text-orange-400", bg: "bg-orange-500/10", border: "border-orange-500/20", pulse: stats.pendingOrders > 0 },
             { icon: <FaCheckCircle />,        label: "Ready",       value: stats.ready,                              color: "text-emerald-400",     iconColor: "text-emerald-400",bg: "bg-emerald-500/10",border: "border-emerald-500/20" },
             { icon: <IoCheckmarkDoneCircle />,label: "Revenue",     value: `₹${stats.revenue.toFixed(0)}`,           color: "text-emerald-400",     iconColor: "text-emerald-400",bg: "bg-emerald-500/10",border: "border-emerald-500/20" },
@@ -207,7 +204,7 @@ const Orders: React.FC = () => {
                 <span className={`text-lg ${iconColor}`}>{icon}</span>
               </div>
               <div className="relative z-10">
-                <p className="text-[9px] font-black text-white/40 uppercase tracking-[0.2em]">{label}</p>
+                <p className="text-xs font-black text-white/40 uppercase tracking-[0.2em]">{label}</p>
                 <p className={`font-display text-2xl font-black mt-0.5 tracking-tight ${color}`}>{value}</p>
               </div>
             </div>
@@ -225,14 +222,14 @@ const Orders: React.FC = () => {
                  onClick={() => setStatusFilter(s)}
                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider shrink-0 transition-all border ${
                    isActive
-                    ? "bg-blue-500/10 text-blue-400 border-blue-500/30 shadow-[0_0_15px_rgba(59,130,246,0.15)]"
-                    : "bg-[#1e293b] text-white/50 border-white/5 hover:bg-white/10 hover:text-white/80"
+                    ? "bg-amber-500/10 text-amber-400 border-amber-500/30 shadow-[0_0_15px_rgba(59,130,246,0.15)]"
+                    : "bg-[#2b2320] text-white/50 border-white/5 hover:bg-white/10 hover:text-white/80"
                  }`}
                >
                  {s}
                  {count > 0 && (
-                   <span className={`text-[10px] font-black px-1.5 py-0.5 rounded border ${
-                     isActive ? "bg-blue-500/20 text-blue-300 border-blue-500/30" : "bg-white/5 text-white/40 border-white/10"
+                   <span className={`text-xs font-black px-1.5 py-0.5 rounded border ${
+                     isActive ? "bg-amber-500/20 text-amber-300 border-amber-500/30" : "bg-white/5 text-white/40 border-white/10"
                    }`}>
                      {count}
                    </span>
@@ -251,7 +248,7 @@ const Orders: React.FC = () => {
           ) : grouped ? (
             <div className="space-y-8">
               {grouped.pending.length > 0 && <Section title="New Orders — Awaiting Acceptance" count={grouped.pending.length} color="text-orange-400" bg="bg-orange-500/10" border="border-orange-500/20" pulse orders={grouped.pending} />}
-              {grouped.cooking.length > 0 && <Section title="Cooking" count={grouped.cooking.length} color="text-blue-400" bg="bg-blue-500/10" border="border-blue-500/20" pulse orders={grouped.cooking} />}
+              {grouped.cooking.length > 0 && <Section title="Cooking" count={grouped.cooking.length} color="text-amber-400" bg="bg-amber-500/10" border="border-amber-500/20" pulse orders={grouped.cooking} />}
               {grouped.ready.length > 0 && <Section title="Ready to Serve" count={grouped.ready.length} color="text-emerald-400" bg="bg-emerald-500/10" border="border-emerald-500/20" orders={grouped.ready} />}
               {grouped.completed.length > 0 && <Section title="Completed" count={grouped.completed.length} color="text-white/40" bg="bg-white/5" border="border-white/10" orders={grouped.completed} />}
               {allOrders.length === 0 && <EmptyState date={selectedDate} filter="All" search={isSearchMode ? debouncedSearch : undefined} />}
@@ -277,9 +274,6 @@ const Orders: React.FC = () => {
         </div>
       </div>
 
-      <div className="relative z-20">
-        <BottomNav />
-      </div>
     </div>
   );
 };
@@ -299,9 +293,9 @@ const Section: React.FC<SectionProps> = ({ title, count, color, bg, border, puls
   <div>
     <div className="flex items-center gap-3 mb-4">
       <div className={`flex items-center justify-center h-8 px-3 rounded-lg ${bg} border ${border} ${pulse ? "animate-pulse shadow-[0_0_15px_rgba(251,146,60,0.2)]" : ""}`}>
-        <h2 className={`font-black text-[10px] uppercase tracking-widest ${color}`}>{title}</h2>
+        <h2 className={`font-black text-xs uppercase tracking-widest ${color}`}>{title}</h2>
       </div>
-      <span className={`text-[10px] font-black px-2 py-1 rounded border ${bg} ${border} ${color}`}>{count}</span>
+      <span className={`text-xs font-black px-2 py-1 rounded border ${bg} ${border} ${color}`}>{count}</span>
       <div className={`flex-1 h-px ${bg}`} />
     </div>
     <AnimatePresence>

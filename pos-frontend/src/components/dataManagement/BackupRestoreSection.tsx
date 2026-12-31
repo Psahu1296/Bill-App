@@ -110,7 +110,7 @@ const BackupRestoreSection: React.FC<BackupRestoreSectionProps> = ({
               {dirHandle ? dirHandle.name : "Choose Folder…"}
             </button>
             {dirHandle && (
-              <p className="text-dhaba-muted text-[10px] text-center">
+              <p className="text-dhaba-muted text-xs text-center">
                 Modules: {selectedModules.length ? selectedModules.join(", ") : "all"} · JSON
               </p>
             )}
@@ -148,7 +148,7 @@ const BackupRestoreSection: React.FC<BackupRestoreSectionProps> = ({
         <button
           onClick={handleRestore}
           disabled={!restoreFile || restoreProcessing}
-          className="w-full py-2.5 rounded-xl font-bold text-sm bg-dhaba-info/15 text-blue-300 hover:bg-dhaba-info/25 transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          className="w-full py-2.5 rounded-xl font-bold text-sm bg-dhaba-info/15 text-amber-300 hover:bg-dhaba-info/25 transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
           {restoreProcessing ? (
             <><span className="animate-spin h-3.5 w-3.5 border-2 border-current border-t-transparent rounded-full" />Restoring…</>

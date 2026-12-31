@@ -15,9 +15,9 @@ import { FaBoxOpen, FaChartLine, FaHistory, FaExclamationTriangle, FaPuzzlePiece
 import { MdRefresh, MdInventory } from "react-icons/md";
 import Skeleton from "../components/shared/Skeleton";
 import BackButton from "../components/shared/BackButton";
-import BottomNav from "../components/shared/BottomNav";
+import { QK } from "../constants/queryKeys";
 
-const labelClass = "text-[10px] font-black text-white/40 uppercase tracking-[0.2em]";
+const labelClass = "text-xs font-black text-white/40 uppercase tracking-[0.2em]";
 const valueClass = "font-display text-xl font-black text-white/90 tracking-tight";
 
 function DaysTag({ days }: { days: number | null }) {
@@ -43,7 +43,7 @@ function CycleHistoryPanel({
 }) {
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({
-    queryKey: ["inventory-cycles", rawMaterial],
+    queryKey: [QK.inventoryCycles, rawMaterial],
     queryFn: () =>
       getInventoryCycleHistory(rawMaterial).then((r) => r.data.data as StockCycle[]),
   });
@@ -52,31 +52,31 @@ function CycleHistoryPanel({
     mutationFn: ({ id, isEarlyRestock }: { id: string; isEarlyRestock: boolean }) =>
       updateInventoryCycle(id, { isEarlyRestock }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["inventory-cycles", rawMaterial] });
-      queryClient.invalidateQueries({ queryKey: ["inventory"] });
+      queryClient.invalidateQueries({ queryKey: [QK.inventoryCycles, rawMaterial] });
+      queryClient.invalidateQueries({ queryKey: [QK.inventory] });
       enqueueSnackbar("Cycle updated", { variant: "success" });
     },
     onError: () => enqueueSnackbar("Failed to update cycle", { variant: "error" }),
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60  p-4">
       <div className="glass-card w-full max-w-lg rounded-[1.5rem] overflow-hidden flex flex-col max-h-[85vh] border border-white/10 shadow-2xl relative">
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 to-transparent pointer-events-none" />
 
         <div className="flex items-center justify-between px-6 py-5 border-b border-white/10 relative z-10 bg-white/5">
           <div className="flex items-center gap-3">
-            <div className="h-8 w-8 rounded-lg bg-blue-500/10 flex items-center justify-center border border-blue-500/20">
-              <FaHistory className="text-blue-400 text-sm" />
+            <div className="h-8 w-8 rounded-lg bg-amber-500/10 flex items-center justify-center border border-amber-500/20">
+              <FaHistory className="text-amber-400 text-sm" />
             </div>
             <div>
               <h3 className="font-display font-black text-lg text-white/90 tracking-wide">{rawMaterial}</h3>
-              <p className="text-[10px] text-white/40 uppercase tracking-widest font-bold">Cycle History</p>
+              <p className="text-xs text-white/40 uppercase tracking-widest font-bold">Cycle History</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="text-[11px] font-black text-white/50 hover:text-white uppercase tracking-wider px-4 py-2 rounded-xl hover:bg-white/10 transition-colors"
+            className="text-xs font-black text-white/50 hover:text-white uppercase tracking-wider px-4 py-2 rounded-xl hover:bg-white/10 transition-colors"
           >
             Close
           </button>
@@ -95,19 +95,19 @@ function CycleHistoryPanel({
             <div
               key={cycle._id}
               className={`rounded-[1.25rem] p-5 border transition-all ${cycle.cycleStatus === "active"
-                ? "border-blue-500/30 bg-blue-500/10"
-                : "border-white/10 bg-[#1e293b]"}`}
+                ? "border-amber-500/30 bg-amber-500/10"
+                : "border-white/10 bg-[#2b2320]"}`}
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center gap-2">
-                    <span className={`text-[9px] font-black px-2 py-0.5 rounded border uppercase tracking-wider ${cycle.cycleStatus === "active"
-                      ? "bg-blue-500/20 text-blue-400 border-blue-500/30"
+                    <span className={`text-xs font-black px-2 py-0.5 rounded border uppercase tracking-wider ${cycle.cycleStatus === "active"
+                      ? "bg-amber-500/20 text-amber-400 border-amber-500/30"
                       : "bg-white/5 text-white/40 border-white/10"}`}>
                       {cycle.cycleStatus === "active" ? "Active" : "Closed"}
                     </span>
                     {cycle.isEarlyRestock && (
-                      <span className="text-[9px] font-black px-2 py-0.5 rounded border uppercase tracking-wider bg-orange-500/10 text-orange-400 border-orange-500/30">
+                      <span className="text-xs font-black px-2 py-0.5 rounded border uppercase tracking-wider bg-orange-500/10 text-orange-400 border-orange-500/30">
                         Early Restock
                       </span>
                     )}
@@ -115,14 +115,14 @@ function CycleHistoryPanel({
                   <p className="font-display text-xl font-black text-white/90">
                     {cycle.quantityKg} <span className="text-sm text-white/50">kg</span>
                   </p>
-                  <p className="text-[11px] font-bold text-white/40">
+                  <p className="text-xs font-bold text-white/40">
                     <span className="text-white/60">Start:</span> {new Date(cycle.startDate).toLocaleString("en-IN")}
                     {cycle.endDate && <> → <span className="text-white/60">End:</span> {new Date(cycle.endDate).toLocaleString("en-IN")}</>}
                   </p>
 
                   {cycle.cycleStatus === "closed" && (
                     <div className="mt-2 pt-2 border-t border-white/10 flex flex-col gap-1">
-                      <p className="text-[10px] font-black uppercase tracking-wider text-white/30">Performance</p>
+                      <p className="text-xs font-black uppercase tracking-wider text-white/30">Performance</p>
                       {trackingMode === "time-linked" ? (
                         <p className="text-sm font-bold text-white/70">
                           Lasted <span className="text-emerald-400 font-black">{cycle.daysLasted?.toFixed(1) ?? "—"} days</span>
@@ -140,7 +140,7 @@ function CycleHistoryPanel({
                 </div>
                 {cycle.cycleStatus === "closed" && (
                   <label className="flex flex-col items-center gap-1.5 cursor-pointer shrink-0 mt-1">
-                    <span className="text-[9px] font-black text-white/40 uppercase tracking-widest">Early</span>
+                    <span className="text-xs font-black text-white/40 uppercase tracking-widest">Early</span>
                     <input
                       type="checkbox"
                       checked={cycle.isEarlyRestock}
@@ -172,7 +172,7 @@ function PieceMapEditor({
 
   // Fetch real variant names from dishes tagged to this raw material
   const { data: variantKeys = [], isLoading: variantsLoading } = useQuery({
-    queryKey: ["inventory-variants", rawMaterial],
+    queryKey: [QK.inventoryVariants, rawMaterial],
     queryFn: () => getInventoryVariants(rawMaterial).then((r) => r.data.data as string[]),
     enabled: open,
     staleTime: 5 * 60 * 1000,
@@ -214,7 +214,7 @@ function PieceMapEditor({
       return updateExpensePresetPieceMap(presetId, Object.keys(map).length > 0 ? map : null);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["inventory"] });
+      queryClient.invalidateQueries({ queryKey: [QK.inventory] });
       enqueueSnackbar("Piece map saved", { variant: "success" });
       setOpen(false);
     },
@@ -230,20 +230,20 @@ function PieceMapEditor({
         className="w-full flex items-center justify-between px-4 py-3 bg-white/3 hover:bg-white/5 transition-colors"
       >
         <div className="flex items-center gap-2">
-          <FaPuzzlePiece className="text-purple-400 text-xs" />
-          <span className="text-[10px] font-black uppercase tracking-widest text-white/50">Piece Map</span>
+          <FaPuzzlePiece className="text-orange-400 text-xs" />
+          <span className="text-xs font-black uppercase tracking-widest text-white/50">Piece Map</span>
           {variantPieceMap && (
-            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20 uppercase tracking-wider">
+            <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-400 border border-orange-500/20 uppercase tracking-wider">
               Active
             </span>
           )}
         </div>
-        <span className="text-[10px] font-black text-white/30 uppercase tracking-wider">{open ? "▲" : "▼"}</span>
+        <span className="text-xs font-black text-white/30 uppercase tracking-wider">{open ? "▲" : "▼"}</span>
       </button>
 
       {open && (
         <div className="px-4 pb-4 pt-2 bg-black/20 flex flex-col gap-3">
-          <p className="text-[10px] text-white/30 font-medium">
+          <p className="text-xs text-white/30 font-medium">
             Pieces per variant for 1 {rawMaterial} order
           </p>
           {variantsLoading ? (
@@ -252,7 +252,7 @@ function PieceMapEditor({
             <div className="grid grid-cols-3 gap-2">
               {allKeys.map((key) => (
                 <div key={key} className="flex flex-col gap-1">
-                  <label className="text-[9px] font-black uppercase tracking-widest text-white/40">
+                  <label className="text-xs font-black uppercase tracking-widest text-white/40">
                     {displayLabel(key)}
                   </label>
                   <input
@@ -262,7 +262,7 @@ function PieceMapEditor({
                     placeholder="—"
                     value={draft[key] ?? ""}
                     onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-sm font-bold text-white/80 text-center focus:outline-none focus:border-purple-500/50 focus:bg-purple-500/5 transition-colors"
+                    className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-sm font-bold text-white/80 text-center focus:outline-none focus:border-orange-500/50 focus:bg-orange-500/5 transition-colors"
                   />
                 </div>
               ))}
@@ -272,13 +272,13 @@ function PieceMapEditor({
             <button
               onClick={() => saveMutation.mutate()}
               disabled={saveMutation.isPending}
-              className="flex-1 py-2 rounded-xl bg-purple-500/20 border border-purple-500/30 text-purple-400 text-[11px] font-black uppercase tracking-wider hover:bg-purple-500/30 transition-colors disabled:opacity-50"
+              className="flex-1 py-2 rounded-xl bg-orange-500/20 border border-orange-500/30 text-orange-400 text-xs font-black uppercase tracking-wider hover:bg-orange-500/30 transition-colors disabled:opacity-50"
             >
               {saveMutation.isPending ? "Saving…" : "Save"}
             </button>
             <button
               onClick={() => setOpen(false)}
-              className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/40 text-[11px] font-black uppercase tracking-wider hover:bg-white/10 transition-colors"
+              className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/40 text-xs font-black uppercase tracking-wider hover:bg-white/10 transition-colors"
             >
               Cancel
             </button>
@@ -318,7 +318,7 @@ function InventoryConfigEditor({
         aliases: draft.aliases,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["inventory"] });
+      queryClient.invalidateQueries({ queryKey: [QK.inventory] });
       enqueueSnackbar("Inventory config saved", { variant: "success" });
       setOpen(false);
     },
@@ -342,30 +342,30 @@ function InventoryConfigEditor({
         className="w-full flex items-center justify-between px-4 py-3 bg-white/3 hover:bg-white/5 transition-colors"
       >
         <div className="flex items-center gap-2">
-          <MdInventory className="text-indigo-400 text-xs" />
-          <span className="text-[10px] font-black uppercase tracking-widest text-white/50">Tracking Config</span>
-          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border uppercase tracking-wider ${item.trackingMode === "time-linked"
-            ? "bg-indigo-500/10 text-indigo-400 border-indigo-500/20"
+          <MdInventory className="text-orange-400 text-xs" />
+          <span className="text-xs font-black uppercase tracking-widest text-white/50">Tracking Config</span>
+          <span className={`text-xs font-bold px-1.5 py-0.5 rounded border uppercase tracking-wider ${item.trackingMode === "time-linked"
+            ? "bg-orange-500/10 text-orange-400 border-orange-500/20"
             : "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"}`}>
             {item.trackingMode === "time-linked" ? "Time" : "Order"}
           </span>
         </div>
-        <span className="text-[10px] font-black text-white/30">{open ? "▲" : "▼"}</span>
+        <span className="text-xs font-black text-white/30">{open ? "▲" : "▼"}</span>
       </button>
 
       {open && (
         <div className="px-4 pb-4 pt-3 bg-black/20 flex flex-col gap-4">
           {/* Tracking mode */}
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-2">Tracking Mode</p>
+            <p className="text-xs font-black uppercase tracking-widest text-white/40 mb-2">Tracking Mode</p>
             <div className="flex gap-2">
               {(["order-linked", "time-linked"] as TrackingMode[]).map((mode) => (
                 <button
                   key={mode}
                   onClick={() => setDraft((d) => ({ ...d, trackingMode: mode }))}
-                  className={`flex-1 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider border transition-all ${draft.trackingMode === mode
+                  className={`flex-1 py-2 rounded-xl text-xs font-black uppercase tracking-wider border transition-all ${draft.trackingMode === mode
                     ? mode === "time-linked"
-                      ? "bg-indigo-500/20 border-indigo-500/40 text-indigo-400"
+                      ? "bg-orange-500/20 border-orange-500/40 text-orange-400"
                       : "bg-emerald-500/20 border-emerald-500/40 text-emerald-400"
                     : "bg-white/5 border-white/10 text-white/40 hover:bg-white/10"}`}
                 >
@@ -373,7 +373,7 @@ function InventoryConfigEditor({
                 </button>
               ))}
             </div>
-            <p className="text-[9px] text-white/30 mt-1.5">
+            <p className="text-xs text-white/30 mt-1.5">
               {draft.trackingMode === "time-linked"
                 ? "Gas, cylinder — tracks days lasted per fill"
                 : "Food items — counts plates sold from orders"}
@@ -383,34 +383,34 @@ function InventoryConfigEditor({
           {/* Units row */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-1.5">Stock Unit</p>
+              <p className="text-xs font-black uppercase tracking-widest text-white/40 mb-1.5">Stock Unit</p>
               <select
                 value={draft.stockUnit}
                 onChange={(e) => setDraft((d) => ({ ...d, stockUnit: e.target.value }))}
-                className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-sm font-bold text-white/80 focus:outline-none focus:border-indigo-500/50 transition-colors"
+                className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-sm font-bold text-white/80 focus:outline-none focus:border-orange-500/50 transition-colors"
               >
-                {STOCK_UNITS.map((u) => <option key={u} value={u} className="bg-[#1e293b]">{u}</option>)}
+                {STOCK_UNITS.map((u) => <option key={u} value={u} className="bg-[#2b2320]">{u}</option>)}
               </select>
-              <p className="text-[9px] text-white/30 mt-1">purchase / fill unit</p>
+              <p className="text-xs text-white/30 mt-1">purchase / fill unit</p>
             </div>
             {draft.trackingMode === "order-linked" && (
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-1.5">Consumption Unit</p>
+                <p className="text-xs font-black uppercase tracking-widest text-white/40 mb-1.5">Consumption Unit</p>
                 <select
                   value={draft.consumptionUnit}
                   onChange={(e) => setDraft((d) => ({ ...d, consumptionUnit: e.target.value }))}
-                  className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-sm font-bold text-white/80 focus:outline-none focus:border-indigo-500/50 transition-colors"
+                  className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-sm font-bold text-white/80 focus:outline-none focus:border-orange-500/50 transition-colors"
                 >
-                  {CONSUMPTION_UNITS.map((u) => <option key={u} value={u} className="bg-[#1e293b]">{u}</option>)}
+                  {CONSUMPTION_UNITS.map((u) => <option key={u} value={u} className="bg-[#2b2320]">{u}</option>)}
                 </select>
-                <p className="text-[9px] text-white/30 mt-1">unit shown in stats</p>
+                <p className="text-xs text-white/30 mt-1">unit shown in stats</p>
               </div>
             )}
           </div>
 
           {/* Aliases */}
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-2">Name Aliases</p>
+            <p className="text-xs font-black uppercase tracking-widest text-white/40 mb-2">Name Aliases</p>
             <div className="flex gap-2 mb-2">
               <input
                 type="text"
@@ -418,11 +418,11 @@ function InventoryConfigEditor({
                 value={draft.aliasInput}
                 onChange={(e) => setDraft((d) => ({ ...d, aliasInput: e.target.value }))}
                 onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addAlias())}
-                className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm font-bold text-white/80 focus:outline-none focus:border-indigo-500/50 transition-colors placeholder:text-white/20"
+                className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm font-bold text-white/80 focus:outline-none focus:border-orange-500/50 transition-colors placeholder:text-white/20"
               />
               <button
                 onClick={addAlias}
-                className="px-3 py-1.5 rounded-lg bg-indigo-500/20 border border-indigo-500/30 text-indigo-400 text-xs font-black hover:bg-indigo-500/30 transition-colors"
+                className="px-3 py-1.5 rounded-lg bg-orange-500/20 border border-orange-500/30 text-orange-400 text-xs font-black hover:bg-orange-500/30 transition-colors"
               >
                 Add
               </button>
@@ -430,14 +430,14 @@ function InventoryConfigEditor({
             {draft.aliases.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {draft.aliases.map((alias) => (
-                  <span key={alias} className="flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-white/60">
+                  <span key={alias} className="flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-white/60">
                     {alias}
                     <button onClick={() => removeAlias(alias)} className="text-white/30 hover:text-red-400 transition-colors ml-0.5">×</button>
                   </span>
                 ))}
               </div>
             )}
-            <p className="text-[9px] text-white/30 mt-1.5">Hindi/regional names matched in custom order items</p>
+            <p className="text-xs text-white/30 mt-1.5">Hindi/regional names matched in custom order items</p>
           </div>
 
           {/* Actions */}
@@ -445,13 +445,13 @@ function InventoryConfigEditor({
             <button
               onClick={() => saveMutation.mutate()}
               disabled={saveMutation.isPending}
-              className="flex-1 py-2 rounded-xl bg-indigo-500/20 border border-indigo-500/30 text-indigo-400 text-[11px] font-black uppercase tracking-wider hover:bg-indigo-500/30 transition-colors disabled:opacity-50"
+              className="flex-1 py-2 rounded-xl bg-orange-500/20 border border-orange-500/30 text-orange-400 text-xs font-black uppercase tracking-wider hover:bg-orange-500/30 transition-colors disabled:opacity-50"
             >
               {saveMutation.isPending ? "Saving…" : "Save Config"}
             </button>
             <button
               onClick={() => setOpen(false)}
-              className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/40 text-[11px] font-black uppercase tracking-wider hover:bg-white/10 transition-colors"
+              className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/40 text-xs font-black uppercase tracking-wider hover:bg-white/10 transition-colors"
             >
               Cancel
             </button>
@@ -468,7 +468,7 @@ function LinkedDishesPanel({ rawMaterial }: { rawMaterial: string }) {
   const [open, setOpen] = useState(false);
 
   const { data: dishes = [], isLoading } = useQuery({
-    queryKey: ["inventory-linked-dishes", rawMaterial],
+    queryKey: [QK.inventoryLinkedDishes, rawMaterial],
     queryFn: () => getInventoryLinkedDishes(rawMaterial).then((r) => r.data.data as LinkedDish[]),
     enabled: open,
     staleTime: 5 * 60 * 1000,
@@ -481,15 +481,15 @@ function LinkedDishesPanel({ rawMaterial }: { rawMaterial: string }) {
         className="w-full flex items-center justify-between px-4 py-3 bg-white/3 hover:bg-white/5 transition-colors"
       >
         <div className="flex items-center gap-2">
-          <FaLink className="text-teal-400 text-xs" />
-          <span className="text-[10px] font-black uppercase tracking-widest text-white/50">Linked Dishes</span>
+          <FaLink className="text-emerald-400 text-xs" />
+          <span className="text-xs font-black uppercase tracking-widest text-white/50">Linked Dishes</span>
           {!open && dishes.length > 0 && (
-            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-teal-500/10 text-teal-400 border border-teal-500/20 uppercase tracking-wider">
+            <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase tracking-wider">
               {dishes.length}
             </span>
           )}
         </div>
-        <span className="text-[10px] font-black text-white/30 uppercase tracking-wider">{open ? "▲" : "▼"}</span>
+        <span className="text-xs font-black text-white/30 uppercase tracking-wider">{open ? "▲" : "▼"}</span>
       </button>
 
       {open && (
@@ -497,21 +497,21 @@ function LinkedDishesPanel({ rawMaterial }: { rawMaterial: string }) {
           {isLoading ? (
             <Skeleton className="h-8 rounded-lg" count={2} />
           ) : dishes.length === 0 ? (
-            <p className="text-[10px] text-white/30 font-medium text-center py-2">
+            <p className="text-xs text-white/30 font-medium text-center py-2">
               No dishes linked. Add dish names as aliases in Tracking Config above.
             </p>
           ) : (
             <>
-              <p className="text-[10px] text-white/30 font-medium">
+              <p className="text-xs text-white/30 font-medium">
                 {dishes.length} dish{dishes.length !== 1 ? "es" : ""} tracked for {rawMaterial}
               </p>
               <div className="flex flex-col gap-1.5">
                 {dishes.map((dish) => (
                   <div key={dish.name} className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/3 border border-white/5 gap-3">
-                    <span className="text-[11px] font-bold text-white/70 truncate">{dish.name}</span>
+                    <span className="text-xs font-bold text-white/70 truncate">{dish.name}</span>
                     <div className="flex gap-1 flex-wrap justify-end shrink-0">
                       {dish.variants.map((v) => (
-                        <span key={v} className="text-[9px] font-black px-1.5 py-0.5 rounded border bg-teal-500/10 text-teal-400/70 border-teal-500/20 uppercase tracking-wider">
+                        <span key={v} className="text-xs font-black px-1.5 py-0.5 rounded border bg-emerald-500/10 text-emerald-400/70 border-emerald-500/20 uppercase tracking-wider">
                           {v}
                         </span>
                       ))}
@@ -519,7 +519,7 @@ function LinkedDishesPanel({ rawMaterial }: { rawMaterial: string }) {
                   </div>
                 ))}
               </div>
-              <p className="text-[9px] text-white/25 mt-0.5">
+              <p className="text-xs text-white/25 mt-0.5">
                 Missing a dish? Add its name or regional alias in Tracking Config.
               </p>
             </>
@@ -562,8 +562,8 @@ function InventoryCard({ item }: { item: InventoryItem }) {
     <>
       <div className={`glass-card rounded-[1.5rem] p-6 flex flex-col gap-5 border shadow-sm relative overflow-hidden group transition-all duration-300 ${isLowStock
         ? "border-orange-500/30 hover:border-orange-500/50 hover:shadow-[0_0_20px_rgba(251,146,60,0.15)]"
-        : "border-dhaba-border/20 hover:border-blue-500/30 hover:shadow-[0_0_20px_rgba(59,130,246,0.1)]"}`}>
-        <div className={`absolute inset-0 bg-gradient-to-br to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none ${isLowStock ? "from-orange-500/10" : "from-blue-500/5"}`} />
+        : "border-dhaba-border/20 hover:border-amber-500/30 hover:shadow-[0_0_20px_rgba(59,130,246,0.1)]"}`}>
+        <div className={`absolute inset-0 bg-gradient-to-br to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none ${isLowStock ? "from-orange-500/10" : "from-amber-500/5"}`} />
 
         {/* Header */}
         <div className="flex items-start justify-between relative z-10">
@@ -574,13 +574,13 @@ function InventoryCard({ item }: { item: InventoryItem }) {
             <div className="flex flex-col justify-center">
               <h3 className="font-display font-black text-white/90 text-xl tracking-wide">{item.rawMaterial}</h3>
               <div className="flex items-center gap-2 mt-1">
-                <span className={`text-[9px] font-black px-2 py-0.5 rounded border uppercase tracking-wider ${item.activeCycle
+                <span className={`text-xs font-black px-2 py-0.5 rounded border uppercase tracking-wider ${item.activeCycle
                   ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
                   : "bg-white/5 text-white/40 border-white/10"}`}>
                   {item.activeCycle ? `${item.activeCycle.quantityKg} ${stockUnit} Active` : "No active stock"}
                 </span>
                 {isTimeLinkd && (
-                  <span className="text-[9px] font-black px-2 py-0.5 rounded border uppercase tracking-wider bg-indigo-500/10 text-indigo-400 border-indigo-500/20">
+                  <span className="text-xs font-black px-2 py-0.5 rounded border uppercase tracking-wider bg-orange-500/10 text-orange-400 border-orange-500/20">
                     Time-linked
                   </span>
                 )}
@@ -600,42 +600,42 @@ function InventoryCard({ item }: { item: InventoryItem }) {
         <div className="grid grid-cols-3 gap-3 relative z-10">
           {isTimeLinkd ? (
             <>
-              <div className="bg-[#1e293b] border border-white/5 rounded-2xl p-4 flex flex-col justify-center shadow-inner">
+              <div className="bg-[#2b2320] border border-white/5 rounded-2xl p-4 flex flex-col justify-center shadow-inner">
                 <p className={labelClass}>Avg Duration</p>
                 <p className={`${valueClass} mt-1`}>{avgDaysLasted?.toFixed(1) ?? "—"}</p>
-                <p className="text-[10px] font-bold text-white/30 mt-0.5">days avg</p>
+                <p className="text-xs font-bold text-white/30 mt-0.5">days avg</p>
               </div>
-              <div className="bg-[#1e293b] border border-white/5 rounded-2xl p-4 flex flex-col justify-center shadow-inner">
+              <div className="bg-[#2b2320] border border-white/5 rounded-2xl p-4 flex flex-col justify-center shadow-inner">
                 <p className={labelClass}>Days Active</p>
                 <p className={`${valueClass} mt-1`}>{daysActive !== null ? daysActive : "—"}</p>
-                <p className="text-[10px] font-bold text-white/30 mt-0.5">current fill</p>
+                <p className="text-xs font-bold text-white/30 mt-0.5">current fill</p>
               </div>
-              <div className="bg-[#1e293b] border border-white/5 rounded-2xl p-4 flex flex-col justify-center shadow-inner">
+              <div className="bg-[#2b2320] border border-white/5 rounded-2xl p-4 flex flex-col justify-center shadow-inner">
                 <p className={labelClass}>Cycles</p>
                 <p className={`${valueClass} mt-1`}>{item.closedCyclesCount}</p>
-                <p className="text-[10px] font-bold text-white/30 mt-0.5">completed</p>
+                <p className="text-xs font-bold text-white/30 mt-0.5">completed</p>
               </div>
             </>
           ) : (
             <>
-              <div className="bg-[#1e293b] border border-white/5 rounded-2xl p-4 flex flex-col justify-center shadow-inner">
+              <div className="bg-[#2b2320] border border-white/5 rounded-2xl p-4 flex flex-col justify-center shadow-inner">
                 <p className={labelClass}>Daily Avg</p>
                 <p className={`${valueClass} mt-1`}>{item.dailyUnitRate.toFixed(1)}</p>
-                <p className="text-[10px] font-bold text-white/30 mt-0.5">{consumptionUnit}/day</p>
+                <p className="text-xs font-bold text-white/30 mt-0.5">{consumptionUnit}/day</p>
               </div>
-              <div className="bg-[#1e293b] border border-white/5 rounded-2xl p-4 flex flex-col justify-center shadow-inner">
+              <div className="bg-[#2b2320] border border-white/5 rounded-2xl p-4 flex flex-col justify-center shadow-inner">
                 <p className={labelClass}>Usage</p>
                 <p className={`${valueClass} mt-1`}>
                   {item.consumptionRate !== null ? formatConsumptionRate(item.consumptionRate, stockUnit) : "—"}
                 </p>
-                <p className="text-[10px] font-bold text-white/30 mt-0.5">per {consumptionUnit}</p>
+                <p className="text-xs font-bold text-white/30 mt-0.5">per {consumptionUnit}</p>
               </div>
-              <div className="bg-[#1e293b] border border-white/5 rounded-2xl p-4 flex flex-col justify-center shadow-inner">
+              <div className="bg-[#2b2320] border border-white/5 rounded-2xl p-4 flex flex-col justify-center shadow-inner">
                 <p className={labelClass}>{consumptionUnit} Used</p>
                 <p className={`${valueClass} mt-1`}>
                   {item.activeUnitsConsumed !== null ? item.activeUnitsConsumed : "—"}
                 </p>
-                <p className="text-[10px] font-bold text-white/30 mt-0.5">this cycle</p>
+                <p className="text-xs font-bold text-white/30 mt-0.5">this cycle</p>
               </div>
             </>
           )}
@@ -649,14 +649,14 @@ function InventoryCard({ item }: { item: InventoryItem }) {
           </div>
           {item.activeCycle && !isTimeLinkd && item.consumptionRate === null && (
             <div className="bg-white/5 border border-white/10 rounded-lg p-2 max-w-[140px]">
-              <p className="text-[9px] font-bold text-white/50 leading-tight text-right">
+              <p className="text-xs font-bold text-white/50 leading-tight text-right">
                 Complete first cycle to enable predictions
               </p>
             </div>
           )}
           {item.activeCycle && isTimeLinkd && avgDaysLasted === null && (
             <div className="bg-white/5 border border-white/10 rounded-lg p-2 max-w-[140px]">
-              <p className="text-[9px] font-bold text-white/50 leading-tight text-right">
+              <p className="text-xs font-bold text-white/50 leading-tight text-right">
                 Complete first cycle to calibrate duration
               </p>
             </div>
@@ -665,19 +665,19 @@ function InventoryCard({ item }: { item: InventoryItem }) {
 
         {/* Restock recommendation — order-linked only */}
         {getRestockQty(targetDays) !== null && (
-          <div className="bg-blue-500/5 border border-blue-500/10 rounded-2xl p-5 relative z-10">
+          <div className="bg-amber-500/5 border border-amber-500/10 rounded-2xl p-5 relative z-10">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <FaChartLine className="text-blue-400 text-sm" />
-                <p className={`${labelClass} text-blue-400/80`}>Restock Planner</p>
+                <FaChartLine className="text-amber-400 text-sm" />
+                <p className={`${labelClass} text-amber-400/80`}>Restock Planner</p>
               </div>
               <div className="flex gap-1.5 bg-black/20 p-1 rounded-xl border border-white/5">
                 {[7, 14, 30].map((d) => (
                   <button
                     key={d}
                     onClick={() => setTargetDays(d)}
-                    className={`px-3 py-1 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${targetDays === d
-                      ? "bg-blue-500 text-white shadow-lg"
+                    className={`px-3 py-1 rounded-lg text-xs font-black uppercase tracking-wider transition-all ${targetDays === d
+                      ? "bg-amber-500 text-white shadow-lg"
                       : "text-white/40 hover:text-white/80 hover:bg-white/5"}`}
                   >
                     {d}d
@@ -685,9 +685,9 @@ function InventoryCard({ item }: { item: InventoryItem }) {
                 ))}
               </div>
             </div>
-            <div className="flex items-end justify-between border-t border-blue-500/10 pt-3">
+            <div className="flex items-end justify-between border-t border-amber-500/10 pt-3">
               <p className="text-xs font-bold text-white/40">Suggested Purchase</p>
-              <p className="font-display font-black text-blue-400 text-2xl drop-shadow-[0_0_8px_rgba(59,130,246,0.3)]">
+              <p className="font-display font-black text-amber-400 text-2xl drop-shadow-[0_0_8px_rgba(59,130,246,0.3)]">
                 {getRestockQty(targetDays)} <span className="text-sm opacity-70">{stockUnit}</span>
               </p>
             </div>
@@ -711,8 +711,8 @@ function InventoryCard({ item }: { item: InventoryItem }) {
 
         {/* Cycles count */}
         <div className="flex items-center justify-between mt-auto pt-2 relative z-10">
-          <div className="flex items-center gap-1.5 text-[10px] font-bold text-white/30 uppercase tracking-widest">
-            <FaHistory className="text-[9px]" />
+          <div className="flex items-center gap-1.5 text-xs font-bold text-white/30 uppercase tracking-widest">
+            <FaHistory className="text-xs" />
             <span>{item.closedCyclesCount} closed {item.closedCyclesCount === 1 ? "cycle" : "cycles"}</span>
           </div>
         </div>
@@ -734,7 +734,7 @@ const Inventory: React.FC = () => {
   const queryClient = useQueryClient();
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["inventory"],
+    queryKey: [QK.inventory],
     queryFn: () => getInventoryDashboard().then((r) => r.data.data as InventoryItem[]),
     staleTime: 60 * 1000,
   });
@@ -744,11 +744,9 @@ const Inventory: React.FC = () => {
   const activeCycles = data?.filter(i => i.activeCycle).length || 0;
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex flex-col bg-dhaba-bg relative overflow-y-auto">
-      <div className="fixed top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-500/10 rounded-full blur-[120px] z-0 pointer-events-none" />
-      <div className="fixed top-[20%] right-[-10%] w-[30%] h-[30%] bg-emerald-500/10 rounded-full blur-[100px] z-0 pointer-events-none" />
+    <div className="min-h-[calc(100dvh-var(--topbar-h))] flex flex-col">
 
-      <div className="relative z-10 flex-1 flex flex-col pb-24 px-4 sm:px-6 md:px-8 max-w-6xl mx-auto w-full pt-8 space-y-8">
+      <div className="relative z-10 flex-1 flex flex-col pb-8 px-4 sm:px-6 md:px-8 max-w-6xl mx-auto w-full pt-8 space-y-8">
 
         {/* Header */}
         <div className="flex items-end justify-between">
@@ -764,7 +762,7 @@ const Inventory: React.FC = () => {
             </div>
           </div>
           <button
-            onClick={() => queryClient.invalidateQueries({ queryKey: ["inventory"] })}
+            onClick={() => queryClient.invalidateQueries({ queryKey: [QK.inventory] })}
             className="flex items-center justify-center h-10 w-10 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all group shrink-0"
             title="Refresh Data"
           >
@@ -774,13 +772,13 @@ const Inventory: React.FC = () => {
 
         {/* Stats Grid */}
         <div className="grid grid-cols-3 gap-4">
-          <div className="glass-card rounded-[1.25rem] p-5 flex flex-col gap-3 border border-dhaba-border/20 shadow-sm relative overflow-hidden group hover:border-blue-500/30 transition-all">
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent opacity-50 group-hover:opacity-100 transition-opacity pointer-events-none" />
-            <div className="h-10 w-10 rounded-xl bg-blue-500/10 flex items-center justify-center shrink-0 border border-blue-500/20">
-              <MdInventory className="text-blue-400 text-lg" />
+          <div className="glass-card rounded-[1.25rem] p-5 flex flex-col gap-3 border border-dhaba-border/20 shadow-sm relative overflow-hidden group hover:border-amber-500/30 transition-all">
+            <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 to-transparent opacity-50 group-hover:opacity-100 transition-opacity pointer-events-none" />
+            <div className="h-10 w-10 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0 border border-amber-500/20">
+              <MdInventory className="text-amber-400 text-lg" />
             </div>
             <div>
-              <p className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">Tracked Items</p>
+              <p className="text-xs font-black text-white/40 uppercase tracking-[0.2em]">Tracked Items</p>
               <p className="font-display text-2xl font-black text-white/90 mt-0.5 tracking-tight">{totalItems}</p>
             </div>
           </div>
@@ -790,7 +788,7 @@ const Inventory: React.FC = () => {
               <FaBoxOpen className="text-emerald-400 text-lg" />
             </div>
             <div>
-              <p className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">Active Cycles</p>
+              <p className="text-xs font-black text-white/40 uppercase tracking-[0.2em]">Active Cycles</p>
               <p className="font-display text-2xl font-black text-emerald-400 mt-0.5 tracking-tight drop-shadow-[0_0_10px_rgba(52,211,153,0.3)]">{activeCycles}</p>
             </div>
           </div>
@@ -800,7 +798,7 @@ const Inventory: React.FC = () => {
               <FaExclamationTriangle className="text-orange-400 text-lg" />
             </div>
             <div>
-              <p className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">Low Stock</p>
+              <p className="text-xs font-black text-white/40 uppercase tracking-[0.2em]">Low Stock</p>
               <p className={`font-display text-2xl font-black mt-0.5 tracking-tight ${lowStockItems > 0 ? "text-orange-400 drop-shadow-[0_0_10px_rgba(251,146,60,0.3)]" : "text-white/90"}`}>
                 {lowStockItems}
               </p>
@@ -839,7 +837,6 @@ const Inventory: React.FC = () => {
           ))}
         </div>
       </div>
-      <BottomNav />
     </div>
   );
 };

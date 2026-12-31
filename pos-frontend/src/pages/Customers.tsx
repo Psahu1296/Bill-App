@@ -3,12 +3,12 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { searchCustomerProfiles } from "../https";
 import type { CustomerProfile } from "../types";
-import BottomNav from "../components/shared/BottomNav";
 import Skeleton from "../components/shared/Skeleton";
 import UserAvatar from "../components/shared/UserAvatar";
 import LedgerBadge from "../components/shared/LedgerBadge";
 import { FaUsers, FaSearch, FaPhone, FaWallet, FaFilter } from "react-icons/fa";
 import { MdAccountBalanceWallet, MdArrowForwardIos } from "react-icons/md";
+import { QK } from "../constants/queryKeys";
 
 const Customers: React.FC = () => {
   const [search, setSearch] = useState("");
@@ -16,7 +16,7 @@ const Customers: React.FC = () => {
   const navigate = useNavigate();
 
   const { data, isLoading } = useQuery({
-    queryKey: ["customerProfiles", search],
+    queryKey: [QK.customerProfiles, search],
     queryFn: () => searchCustomerProfiles({ name: search }),
     placeholderData: (prev) => prev,
     // Ledgers are created server-side by many flows (orders, past orders, payments)
@@ -41,12 +41,9 @@ const Customers: React.FC = () => {
   const totalWithDues = summary?.withDues ?? 0;
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex flex-col bg-dhaba-bg relative overflow-y-auto">
-      {/* Ambient Orbs */}
-      <div className="fixed top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-500/10 rounded-full blur-[100px] z-0 pointer-events-none" />
-      <div className="fixed top-[20%] right-[-10%] w-[30%] h-[30%] bg-purple-500/10 rounded-full blur-[100px] z-0 pointer-events-none" />
+    <div className="min-h-[calc(100dvh-var(--topbar-h))] flex flex-col">
 
-      <div className="relative z-10 flex-1 flex flex-col pb-24 px-4 sm:px-6 md:px-8 max-w-6xl mx-auto w-full pt-8 space-y-8">
+      <div className="relative z-10 flex-1 flex flex-col pb-8 px-4 sm:px-6 md:px-8 max-w-6xl mx-auto w-full pt-8 space-y-8">
 
         {/* Header */}
         <div>
@@ -56,13 +53,13 @@ const Customers: React.FC = () => {
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-          <div className="glass-card rounded-[1.25rem] p-5 flex flex-col gap-3 border border-dhaba-border/20 shadow-sm relative overflow-hidden group hover:border-blue-500/30 transition-all">
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent opacity-50 group-hover:opacity-100 transition-opacity pointer-events-none" />
-            <div className="h-10 w-10 rounded-xl bg-blue-500/10 flex items-center justify-center shrink-0 border border-blue-500/20">
-              <FaUsers className="text-blue-400 text-lg" />
+          <div className="glass-card rounded-[1.25rem] p-5 flex flex-col gap-3 border border-dhaba-border/20 shadow-sm relative overflow-hidden group hover:border-amber-500/30 transition-all">
+            <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 to-transparent opacity-50 group-hover:opacity-100 transition-opacity pointer-events-none" />
+            <div className="h-10 w-10 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0 border border-amber-500/20">
+              <FaUsers className="text-amber-400 text-lg" />
             </div>
             <div>
-              <p className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">Total Customers</p>
+              <p className="text-xs font-black text-white/40 uppercase tracking-[0.2em]">Total Customers</p>
               <p className="font-display text-2xl font-black text-white/90 mt-0.5 tracking-tight">{customers.length}</p>
             </div>
           </div>
@@ -72,7 +69,7 @@ const Customers: React.FC = () => {
               <MdAccountBalanceWallet className="text-red-400 text-lg" />
             </div>
             <div>
-              <p className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">Outstanding Due</p>
+              <p className="text-xs font-black text-white/40 uppercase tracking-[0.2em]">Outstanding Due</p>
               <p className="font-display text-2xl font-black text-red-400 mt-0.5 tracking-tight drop-shadow-[0_0_10px_rgba(248,113,113,0.3)]">₹{totalOutstanding.toFixed(0)}</p>
             </div>
           </div>
@@ -82,7 +79,7 @@ const Customers: React.FC = () => {
               <FaWallet className="text-orange-400 text-lg" />
             </div>
             <div>
-              <p className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">With Dues</p>
+              <p className="text-xs font-black text-white/40 uppercase tracking-[0.2em]">With Dues</p>
               <p className="font-display text-2xl font-black text-orange-400 mt-0.5 tracking-tight">{totalWithDues}</p>
             </div>
           </div>
@@ -93,15 +90,15 @@ const Customers: React.FC = () => {
           <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-hide">
             <div className="flex items-center gap-2 px-3 py-2 bg-white/5 rounded-xl border border-white/10 shrink-0">
               <FaFilter className="text-white/40 text-xs" />
-              <span className="text-[10px] font-black text-white/40 uppercase tracking-widest">Filter</span>
+              <span className="text-xs font-black text-white/40 uppercase tracking-widest">Filter</span>
             </div>
             {(["all", "dues", "ledger"] as const).map(f => (
               <button
                 key={f}
                 onClick={() => setFilter(f)}
-                className={`px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider shrink-0 transition-all border ${filter === f
-                    ? "bg-blue-500/10 text-blue-400 border-blue-500/30 shadow-[0_0_15px_rgba(59,130,246,0.15)]"
-                    : "bg-[#1e293b] text-white/50 border-white/5 hover:bg-white/10 hover:text-white/80"
+                className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider shrink-0 transition-all border ${filter === f
+                    ? "bg-amber-500/10 text-amber-400 border-amber-500/30 shadow-[0_0_15px_rgba(59,130,246,0.15)]"
+                    : "bg-[#2b2320] text-white/50 border-white/5 hover:bg-white/10 hover:text-white/80"
                   }`}
               >
                 {f === "all" ? "All Customers" : f === "dues" ? "With Dues" : "Ledger Only"}
@@ -110,12 +107,12 @@ const Customers: React.FC = () => {
           </div>
 
           <div className="relative group">
-            <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 text-sm pointer-events-none group-focus-within:text-blue-400 transition-colors" />
+            <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 text-sm pointer-events-none group-focus-within:text-amber-400 transition-colors" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by name or phone..."
-              className="w-full bg-[#1e293b] rounded-2xl pl-11 pr-4 py-3.5 text-white font-black text-sm focus:outline-none focus:ring-2 ring-blue-500/50 border border-white/5 placeholder:text-white/20 transition-all shadow-inner"
+              className="w-full bg-[#2b2320] rounded-2xl pl-11 pr-4 py-3.5 text-white font-black text-sm focus:outline-none focus:ring-2 ring-amber-500/50 border border-white/5 placeholder:text-white/20 transition-all shadow-inner"
             />
           </div>
         </div>
@@ -139,7 +136,7 @@ const Customers: React.FC = () => {
               <button
                 key={c.phone}
                 onClick={() => navigate(`/customers/${c.phone}`)}
-                className="w-full glass-card rounded-[1.25rem] px-5 py-4 flex items-center gap-4 hover:border-blue-500/30 hover:shadow-[0_0_20px_rgba(59,130,246,0.1)] transition-all duration-300 text-left border border-dhaba-border/20 group"
+                className="w-full glass-card rounded-[1.25rem] px-5 py-4 flex items-center gap-4 hover:border-amber-500/30 hover:shadow-[0_0_20px_rgba(59,130,246,0.1)] transition-all duration-300 text-left border border-dhaba-border/20 group"
               >
                 <UserAvatar name={c.name} className="h-12 w-12 text-lg group-hover:scale-105 transition-transform" />
 
@@ -149,13 +146,13 @@ const Customers: React.FC = () => {
                     {c.isLedgerOnly && <LedgerBadge />}
                   </div>
                   <div className="flex items-center gap-2 mt-1 flex-wrap">
-                    <span className="text-[11px] text-white/40 font-bold flex items-center gap-1 uppercase tracking-wider">
-                      <FaPhone className="text-[9px]" /> {c.phone}
+                    <span className="text-xs text-white/40 font-bold flex items-center gap-1 uppercase tracking-wider">
+                      <FaPhone className="text-xs" /> {c.phone}
                     </span>
                     {!c.isLedgerOnly && c.totalOrders > 0 && (
                       <>
-                        <span className="text-white/20 text-[10px]">•</span>
-                        <span className="text-[9px] font-black uppercase tracking-wider text-blue-400 px-1.5 py-0.5 bg-blue-500/10 rounded border border-blue-500/20">
+                        <span className="text-white/20 text-xs">•</span>
+                        <span className="text-xs font-black uppercase tracking-wider text-amber-400 px-1.5 py-0.5 bg-amber-500/10 rounded border border-amber-500/20">
                           {c.totalOrders} orders
                         </span>
                       </>
@@ -166,15 +163,15 @@ const Customers: React.FC = () => {
                 <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
                   {c.balanceDue > 0 ? (
                     <div className="flex flex-col items-end">
-                      <span className="text-[9px] font-black text-red-400/70 uppercase tracking-[0.15em]">Due</span>
+                      <span className="text-xs font-black text-red-400/70 uppercase tracking-[0.15em]">Due</span>
                       <span className="text-sm font-black text-red-400 drop-shadow-[0_0_8px_rgba(248,113,113,0.3)] tracking-tight">
                         ₹{c.balanceDue.toFixed(0)}
                       </span>
                     </div>
                   ) : (
-                    <span className="text-[9px] font-black text-emerald-400/50 uppercase tracking-[0.15em]">Settled</span>
+                    <span className="text-xs font-black text-emerald-400/50 uppercase tracking-[0.15em]">Settled</span>
                   )}
-                  <MdArrowForwardIos className="text-white/20 text-xs group-hover:text-blue-400 group-hover:translate-x-1 transition-all" />
+                  <MdArrowForwardIos className="text-white/20 text-xs group-hover:text-amber-400 group-hover:translate-x-1 transition-all" />
                 </div>
               </button>
             ))}
@@ -182,9 +179,6 @@ const Customers: React.FC = () => {
         )}
       </div>
 
-      <div className="relative z-20">
-        <BottomNav />
-      </div>
     </div>
   );
 };

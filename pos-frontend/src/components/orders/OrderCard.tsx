@@ -19,6 +19,7 @@ import OrderStatusSwitcher from "./OrderStatusSwitcher";
 import DeliveryOrderModal from "./DeliveryOrderModal";
 import EditOrderModal from "./EditOrderModal";
 import type { Order, OrderStatus } from "../../types";
+import { QK, refreshOrders } from "../../constants/queryKeys";
 
 interface OrderCardProps {
   order: Order;
@@ -112,17 +113,15 @@ const OrderCard: React.FC<OrderCardProps> = ({ order }) => {
       }),
     onSuccess: (_, newStatus) => {
       enqueueSnackbar(`Status updated to "${newStatus}"`, { variant: "success" });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.invalidateQueries({ queryKey: ["tables"] });
+      queryClient.invalidateQueries({ queryKey: [QK.orders] });
+      queryClient.invalidateQueries({ queryKey: [QK.tables] });
       if (newStatus === "Completed") {
-        queryClient.invalidateQueries({ queryKey: ["customerLedgers"] });
-        queryClient.invalidateQueries({ queryKey: ["customerProfiles"] });
-        queryClient.invalidateQueries({ queryKey: ["earnings"] });
+        refreshOrders(queryClient);
       }
     },
     onError: (error) => {
       enqueueSnackbar(errorMessage(error, "Failed to update status."), { variant: "error" });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: [QK.orders] });
     },
   });
 
@@ -132,8 +131,8 @@ const OrderCard: React.FC<OrderCardProps> = ({ order }) => {
       enqueueSnackbar("Order deleted.", { variant: "success" });
       setShowDeleteConfirm(false);
       setDeletePassword("");
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.invalidateQueries({ queryKey: ["tables"] });
+      queryClient.invalidateQueries({ queryKey: [QK.orders] });
+      queryClient.invalidateQueries({ queryKey: [QK.tables] });
     },
     onError: (err: unknown) => {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
@@ -172,8 +171,8 @@ const OrderCard: React.FC<OrderCardProps> = ({ order }) => {
 
   const cfg = getCardConfig(order.orderStatus, balanceDue);
   const isDelivery = order.orderType === "delivery";
-  const borderCls = isDelivery ? "border-l-4 border-l-blue-400" : cfg.border;
-  const headerBgCls = isDelivery ? "bg-blue-500/5" : cfg.headerBg;
+  const borderCls = isDelivery ? "border-l-4 border-l-amber-400" : cfg.border;
+  const headerBgCls = isDelivery ? "bg-amber-500/5" : cfg.headerBg;
   const batchGroups = groupItemsByBatch(order.items);
   const hasMultipleBatches = batchGroups.length > 1;
   const previewItems = order.items.slice(0, 3);
@@ -186,7 +185,7 @@ const OrderCard: React.FC<OrderCardProps> = ({ order }) => {
         className={`w-full glass-card rounded-2xl overflow-hidden transition-all duration-200 cursor-pointer
           hover:-translate-y-0.5 hover:shadow-glow
           ${isHighlighted ? "ring-2 ring-dhaba-accent animate-pulse shadow-glow" : borderCls}
-          ${isDelivery ? "border border-blue-500/10" : ""}
+          ${isDelivery ? "border border-amber-500/10" : ""}
           ${isCompleted && isFullyPaid ? "opacity-60" : ""}
         `}
       >
@@ -200,13 +199,13 @@ const OrderCard: React.FC<OrderCardProps> = ({ order }) => {
             </div>
             <div>
               <p className="font-bold text-dhaba-text text-sm leading-tight">{order.customerDetails.name}</p>
-              <div className="flex items-center gap-2 text-[11px] text-dhaba-muted mt-0.5">
+              <div className="flex items-center gap-2 text-xs text-dhaba-muted mt-0.5">
                 <span className="flex items-center gap-1">
-                  <FaPhone className="text-[9px]" />{order.customerDetails.phone}
+                  <FaPhone className="text-xs" />{order.customerDetails.phone}
                 </span>
                 <span className="opacity-40">·</span>
                 <span className="flex items-center gap-1">
-                  <FaUser className="text-[9px]" />{order.customerDetails.guests} guests
+                  <FaUser className="text-xs" />{order.customerDetails.guests} guests
                 </span>
               </div>
             </div>
@@ -230,25 +229,25 @@ const OrderCard: React.FC<OrderCardProps> = ({ order }) => {
               </button>
             </div>
             {isDelivery && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-blue-500/15 text-blue-400">
-                <FaMotorcycle className="text-[9px]" /> Delivery
+              <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-400">
+                <FaMotorcycle className="text-xs" /> Delivery
               </span>
             )}
             <OnlinePaymentChips order={order} />
             {isHighlighted && (
-              <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-lg bg-dhaba-accent text-dhaba-bg animate-bounce">
+              <span className="inline-flex items-center text-xs font-bold px-2 py-0.5 rounded-lg bg-dhaba-accent text-dhaba-bg animate-bounce">
                 {notification?.type === "new_order" ? "🔔 New Order!" : "➕ Items Added!"}
               </span>
             )}
             {!isHighlighted && hasMultipleBatches && (
-              <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-lg bg-dhaba-accent/15 text-dhaba-accent">
+              <span className="inline-flex items-center text-xs font-bold px-2 py-0.5 rounded-lg bg-dhaba-accent/15 text-dhaba-accent">
                 Multi-round
               </span>
             )}
             <span className={`inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-lg ${cfg.badge}`}>
               {cfg.icon}{order.orderStatus}
             </span>
-            <p className="text-[10px] text-dhaba-muted mt-0.5">{cfg.subtext}</p>
+            <p className="text-xs text-dhaba-muted mt-0.5">{cfg.subtext}</p>
           </div>
         </div>
 
@@ -268,7 +267,7 @@ const OrderCard: React.FC<OrderCardProps> = ({ order }) => {
               {batchGroups.map(([batch, batchItems]) => (
                 <div key={batch}>
                   <div className="flex items-center gap-1.5 mb-1.5">
-                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md
+                    <span className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md
                       ${batch === 1
                         ? "bg-dhaba-surface text-dhaba-muted"
                         : "bg-dhaba-accent/15 text-dhaba-accent"
@@ -282,13 +281,13 @@ const OrderCard: React.FC<OrderCardProps> = ({ order }) => {
                     {batchItems.map((item, i) => (
                       <span
                         key={i}
-                        className={`flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg font-medium
+                        className={`flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg font-medium
                           ${batch === 1
                             ? "bg-dhaba-surface/60 text-dhaba-text"
                             : "bg-dhaba-accent/10 text-dhaba-accent"
                           }`}
                       >
-                        <FaUtensils className="text-[9px] opacity-60" />
+                        <FaUtensils className="text-xs opacity-60" />
                         {item.name}
                         <span className="opacity-60">×{item.quantity}</span>
                       </span>
@@ -302,15 +301,15 @@ const OrderCard: React.FC<OrderCardProps> = ({ order }) => {
               {previewItems.map((item, i) => (
                 <span
                   key={i}
-                  className="flex items-center gap-1 text-[11px] bg-dhaba-surface/60 text-dhaba-text px-2.5 py-1 rounded-lg font-medium"
+                  className="flex items-center gap-1 text-xs bg-dhaba-surface/60 text-dhaba-text px-2.5 py-1 rounded-lg font-medium"
                 >
-                  <FaUtensils className="text-[9px] text-dhaba-muted" />
+                  <FaUtensils className="text-xs text-dhaba-muted" />
                   {item.name}
                   <span className="text-dhaba-muted">×{item.quantity}</span>
                 </span>
               ))}
               {extraItems > 0 && (
-                <span className="text-[11px] text-dhaba-accent font-bold px-2 py-1 rounded-lg bg-dhaba-accent/10">
+                <span className="text-xs text-dhaba-accent font-bold px-2 py-1 rounded-lg bg-dhaba-accent/10">
                   +{extraItems} more
                 </span>
               )}
@@ -320,17 +319,17 @@ const OrderCard: React.FC<OrderCardProps> = ({ order }) => {
           <div className="flex items-center justify-between pt-1 border-t border-dhaba-border/20">
             <div className="flex items-center gap-3">
               <div>
-                <p className="text-[10px] text-dhaba-muted uppercase tracking-wider">Total</p>
+                <p className="text-xs text-dhaba-muted uppercase tracking-wider">Total</p>
                 <p className="font-bold text-dhaba-text text-base">₹{order.bills.totalWithTax.toFixed(0)}</p>
               </div>
               <div>
-                <p className="text-[10px] text-dhaba-muted uppercase tracking-wider">Paid</p>
+                <p className="text-xs text-dhaba-muted uppercase tracking-wider">Paid</p>
                 <p className="font-semibold text-dhaba-success text-sm">₹{(order.amountPaid || 0).toFixed(0)}</p>
               </div>
             </div>
             {balanceDue > 0.01 ? (
               <div className="text-right">
-                <p className="text-[10px] text-dhaba-muted uppercase tracking-wider">Due</p>
+                <p className="text-xs text-dhaba-muted uppercase tracking-wider">Due</p>
                 <p className="font-bold text-dhaba-danger text-base">₹{balanceDue.toFixed(0)}</p>
               </div>
             ) : (
@@ -368,7 +367,7 @@ const OrderCard: React.FC<OrderCardProps> = ({ order }) => {
             onClose={() => setShowPayModal(false)}
             onSuccess={() => {
               setShowPayModal(false);
-              queryClient.invalidateQueries({ queryKey: ["orders"] });
+              queryClient.invalidateQueries({ queryKey: [QK.orders] });
             }}
           />
         </div>

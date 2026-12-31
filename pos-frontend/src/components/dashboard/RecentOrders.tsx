@@ -8,6 +8,7 @@ import { IoPrintOutline } from "react-icons/io5";
 import type { Order, OrderStatus, PaymentStatus } from "../../types";
 import { useNotifications } from "../../context/NotificationContext";
 import { errorMessage, seen } from "../../utils/orderGuard";
+import { QK, refreshOrders } from "../../constants/queryKeys";
 
 const RecentOrders: React.FC = () => {
   const queryClient = useQueryClient();
@@ -71,14 +72,11 @@ const RecentOrders: React.FC = () => {
     },
     onSuccess: () => {
       enqueueSnackbar("Order status updated!", { variant: "success" });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.invalidateQueries({ queryKey: ["tables"] });
-      queryClient.invalidateQueries({ queryKey: ["earnings"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboardEarnings"] });
+      refreshOrders(queryClient);
     },
     onError: (error) => {
       enqueueSnackbar(errorMessage(error, "Failed to update!"), { variant: "error" });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: [QK.orders] });
     },
   });
 
@@ -88,7 +86,7 @@ const RecentOrders: React.FC = () => {
   })();
 
   const { data: resData, isError } = useQuery({
-    queryKey: ["orders", "dashboard", todayStr],
+    queryKey: [QK.orders, "dashboard", todayStr],
     queryFn: () => getOrders({ startDate: todayStr, endDate: todayStr }),
     placeholderData: keepPreviousData,
     refetchInterval: 30_000,

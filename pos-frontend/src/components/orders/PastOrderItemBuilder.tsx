@@ -136,7 +136,7 @@ const PastOrderItemBuilder: React.FC<PastOrderItemBuilderProps> = ({
                         <button
                           key={v.size}
                           onClick={() => onVariantSelect(dish._id, v)}
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-all ${variant.size === v.size
+                          className={`px-1.5 py-0.5 rounded text-xs font-bold transition-all ${variant.size === v.size
                               ? "bg-dhaba-accent text-dhaba-bg"
                               : "glass-input text-dhaba-muted"
                             }`}
@@ -151,7 +151,7 @@ const PastOrderItemBuilder: React.FC<PastOrderItemBuilderProps> = ({
                   <div className="flex items-center justify-between mt-auto">
                     <div className="flex flex-col">
                       {variant.markedPrice != null && variant.markedPrice > variant.price && (
-                        <span className="text-[10px] line-through text-dhaba-muted leading-none">
+                        <span className="text-xs line-through text-dhaba-muted leading-none">
                           ₹{variant.markedPrice}
                         </span>
                       )}
@@ -163,7 +163,7 @@ const PastOrderItemBuilder: React.FC<PastOrderItemBuilderProps> = ({
                           onClick={() => onChangeQty(dish._id, variant.size, -1)}
                           className="px-2 py-1 text-dhaba-accent font-bold text-xs hover:bg-dhaba-surface transition-colors"
                         >
-                          <FaMinus className="text-[9px]" />
+                          <FaMinus className="text-xs" />
                         </button>
                         <span className="px-2 text-xs font-bold text-dhaba-text min-w-[20px] text-center">
                           {inCart.quantity}
@@ -172,7 +172,7 @@ const PastOrderItemBuilder: React.FC<PastOrderItemBuilderProps> = ({
                           onClick={() => onChangeQty(dish._id, variant.size, 1)}
                           className="px-2 py-1 text-dhaba-accent font-bold text-xs hover:bg-dhaba-surface transition-colors"
                         >
-                          <FaPlus className="text-[9px]" />
+                          <FaPlus className="text-xs" />
                         </button>
                       </div>
                     ) : (
@@ -180,7 +180,7 @@ const PastOrderItemBuilder: React.FC<PastOrderItemBuilderProps> = ({
                         onClick={() => onAddToCart(dish)}
                         className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-dhaba-accent/15 text-dhaba-accent text-xs font-bold hover:bg-dhaba-accent/25 transition-colors"
                       >
-                        <FaPlus className="text-[9px]" /> Add
+                        <FaPlus className="text-xs" /> Add
                       </button>
                     )}
                   </div>
@@ -205,7 +205,7 @@ const PastOrderItemBuilder: React.FC<PastOrderItemBuilderProps> = ({
               >
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-dhaba-text truncate">{item.name}</p>
-                  <p className="text-[11px] text-dhaba-muted">{item.variantSize} · ₹{item.pricePerQuantity} each</p>
+                  <p className="text-xs text-dhaba-muted">{item.variantSize} · ₹{item.pricePerQuantity} each</p>
                 </div>
                 <div className="flex items-center gap-3 ml-3">
                   <div className="flex items-center glass-card rounded-lg overflow-hidden">

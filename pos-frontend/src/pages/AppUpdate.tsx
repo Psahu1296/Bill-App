@@ -415,7 +415,7 @@ const AppUpdate: React.FC = () => {
   };
 
   return (
-    <div className="bg-dhaba-bg min-h-[calc(100vh-4rem)] pb-8">
+    <div className="min-h-[calc(100dvh-var(--topbar-h))] pb-8">
       <div className="container mx-auto px-6 py-6 max-w-4xl">
         {/* Header */}
         <div className="flex items-center gap-3 mb-8">
@@ -455,7 +455,7 @@ const AppUpdate: React.FC = () => {
                   { label: "Last Checked", value: lastChecked },
                 ].map((item) => (
                   <div key={item.label} className="glass-input rounded-xl px-4 py-3">
-                    <p className="text-[10px] text-dhaba-muted font-bold tracking-wider uppercase">{item.label}</p>
+                    <p className="text-xs text-dhaba-muted font-bold tracking-wider uppercase">{item.label}</p>
                     <p className="text-sm font-semibold text-dhaba-text mt-0.5">{item.value}</p>
                   </div>
                 ))}
@@ -489,7 +489,7 @@ const AppUpdate: React.FC = () => {
                     <div className="flex items-center justify-between">
                       <span className="font-display text-sm font-bold text-dhaba-text">v{release.version}</span>
                       <span
-                        className={`text-[9px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-md ${
+                        className={`text-xs font-bold tracking-wider uppercase px-2 py-0.5 rounded-md ${
                           release.tag === "latest"
                             ? "bg-dhaba-success/15 text-dhaba-success"
                             : release.tag === "beta"
@@ -500,7 +500,7 @@ const AppUpdate: React.FC = () => {
                         {release.tag}
                       </span>
                     </div>
-                    <p className="text-[10px] text-dhaba-muted">{release.date}</p>
+                    <p className="text-xs text-dhaba-muted">{release.date}</p>
                     <ul className="space-y-1">
                       {release.changes.map((change, i) => (
                         <li key={i} className="text-xs text-dhaba-muted flex items-start gap-1.5">
@@ -511,7 +511,7 @@ const AppUpdate: React.FC = () => {
                       ))}
                     </ul>
                     {release.version === CURRENT_VERSION && (
-                      <p className="text-[10px] text-dhaba-accent font-bold tracking-wider mt-2">INSTALLED</p>
+                      <p className="text-xs text-dhaba-accent font-bold tracking-wider mt-2">INSTALLED</p>
                     )}
                   </div>
                 ))

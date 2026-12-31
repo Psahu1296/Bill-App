@@ -38,7 +38,7 @@ function OrderEntry({ order }: { order: PendingOrder }) {
         <p className="text-xs font-bold text-dhaba-text truncate">
           {label} · ₹{total.toLocaleString("en-IN")}
         </p>
-        <p className={`text-[10px] font-semibold mt-0.5 ${
+        <p className={`text-xs font-semibold mt-0.5 ${
           status === "submitting" ? "text-dhaba-warning" :
           status === "saved"      ? "text-dhaba-success" :
                                     "text-dhaba-danger"
@@ -55,20 +55,20 @@ function OrderEntry({ order }: { order: PendingOrder }) {
           <button
             onClick={() => retry(localId)}
             title="Retry"
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-bold
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold
               bg-dhaba-accent/10 text-dhaba-accent border border-dhaba-accent/30
               hover:bg-dhaba-accent/20 transition-colors"
           >
-            <FiRefreshCw className="text-[10px]" /> Retry
+            <FiRefreshCw className="text-xs" /> Retry
           </button>
           <button
             onClick={() => restoreAndEdit(localId)}
             title="Edit order"
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-bold
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold
               bg-dhaba-surface text-dhaba-muted border border-dhaba-border/50
               hover:text-dhaba-text transition-colors"
           >
-            <FiEdit2 className="text-[10px]" /> Edit
+            <FiEdit2 className="text-xs" /> Edit
           </button>
         </div>
       )}

@@ -166,13 +166,13 @@ const CustomerFields: React.FC<Props> = ({ value, onChange, disabled = false, in
                       </div>
                       <div>
                         <p className="text-sm font-semibold text-dhaba-text leading-tight">{c.name}</p>
-                        <p className="text-[10px] text-dhaba-muted flex items-center gap-1 mt-0.5">
-                          <FaPhone className="text-[8px]" /> {c.phone}
+                        <p className="text-xs text-dhaba-muted flex items-center gap-1 mt-0.5">
+                          <FaPhone className="text-xs" /> {c.phone}
                         </p>
                       </div>
                     </div>
                     {c.balanceDue > 0 && (
-                      <span className="flex items-center gap-1 text-[10px] font-bold text-dhaba-danger bg-dhaba-danger/10 px-2 py-0.5 rounded-full flex-shrink-0">
+                      <span className="flex items-center gap-1 text-xs font-bold text-dhaba-danger bg-dhaba-danger/10 px-2 py-0.5 rounded-full flex-shrink-0">
                         <MdAccountBalanceWallet className="text-xs" />
                         ₹{c.balanceDue}
                       </span>
@@ -203,8 +203,8 @@ const CustomerFields: React.FC<Props> = ({ value, onChange, disabled = false, in
           />
         </div>
         {phoneWarning && (
-          <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-dhaba-warning">
-            <FaExclamationTriangle className="text-[10px] flex-shrink-0" />
+          <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-dhaba-warning">
+            <FaExclamationTriangle className="text-xs flex-shrink-0" />
             {phoneWarning}
           </p>
         )}

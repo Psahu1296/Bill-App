@@ -51,7 +51,7 @@ const OrderStatusSwitcher: React.FC<OrderStatusSwitcherProps> = ({
         className="flex items-center gap-1 pt-1 border-t border-dhaba-border/20"
         onClick={(e) => e.stopPropagation()}
       >
-        <span className="text-[10px] text-dhaba-warning font-bold uppercase tracking-wider mr-1 shrink-0 animate-pulse">
+        <span className="text-xs text-dhaba-warning font-bold uppercase tracking-wider mr-1 shrink-0 animate-pulse">
           New:
         </span>
         <div className="flex flex-1 gap-1">
@@ -59,7 +59,7 @@ const OrderStatusSwitcher: React.FC<OrderStatusSwitcherProps> = ({
             type="button"
             disabled={isPending}
             onClick={(e) => onStatusChange(e, "Cooking")}
-            className="flex-1 flex items-center justify-center gap-1 text-[11px] font-bold py-1.5 rounded-xl transition-all duration-150 bg-dhaba-success/20 text-dhaba-success border border-dhaba-success/40 hover:bg-dhaba-success/30 disabled:cursor-not-allowed"
+            className="flex-1 flex items-center justify-center gap-1 text-xs font-bold py-1.5 rounded-xl transition-all duration-150 bg-dhaba-success/20 text-dhaba-success border border-dhaba-success/40 hover:bg-dhaba-success/30 disabled:cursor-not-allowed"
           >
             {isAccepting ? (
               <span className="h-3 w-3 border border-current border-t-transparent rounded-full animate-spin" />
@@ -70,7 +70,7 @@ const OrderStatusSwitcher: React.FC<OrderStatusSwitcherProps> = ({
             type="button"
             disabled={isPending}
             onClick={(e) => onStatusChange(e, "Cancelled")}
-            className="flex-1 flex items-center justify-center gap-1 text-[11px] font-bold py-1.5 rounded-xl transition-all duration-150 bg-dhaba-danger/10 text-dhaba-danger border border-dhaba-danger/30 hover:bg-dhaba-danger/20 disabled:cursor-not-allowed"
+            className="flex-1 flex items-center justify-center gap-1 text-xs font-bold py-1.5 rounded-xl transition-all duration-150 bg-dhaba-danger/10 text-dhaba-danger border border-dhaba-danger/30 hover:bg-dhaba-danger/20 disabled:cursor-not-allowed"
           >
             {isRejecting ? (
               <span className="h-3 w-3 border border-current border-t-transparent rounded-full animate-spin" />
@@ -89,7 +89,7 @@ const OrderStatusSwitcher: React.FC<OrderStatusSwitcherProps> = ({
       className="flex items-center gap-1 pt-1 border-t border-dhaba-border/20"
       onClick={(e) => e.stopPropagation()}
     >
-      <span className="text-[10px] text-dhaba-muted font-bold uppercase tracking-wider mr-1 shrink-0">
+      <span className="text-xs text-dhaba-muted font-bold uppercase tracking-wider mr-1 shrink-0">
         Status:
       </span>
       <div className="flex flex-1 gap-1">
@@ -103,7 +103,7 @@ const OrderStatusSwitcher: React.FC<OrderStatusSwitcherProps> = ({
               type="button"
               disabled={isPending}
               onClick={(e) => onStatusChange(e, s)}
-              className={`flex-1 flex items-center justify-center gap-1 text-[11px] font-bold py-1.5 rounded-xl transition-all duration-150
+              className={`flex-1 flex items-center justify-center gap-1 text-xs font-bold py-1.5 rounded-xl transition-all duration-150
                 ${isActive ? btnCfg.active : btnCfg.idle}
                 disabled:cursor-not-allowed
               `}

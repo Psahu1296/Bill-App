@@ -6,7 +6,6 @@ import Metrics from "../components/dashboard/Metrics";
 import RecentOrders from "../components/dashboard/RecentOrders";
 import AddTableModal from "../components/dashboard/AddTableModal";
 import AddExpenseModal from "../components/dashboard/AddExpenseModal";
-import BottomNav from "../components/shared/BottomNav";
 
 const QUICK_ACTIONS = [
   {
@@ -79,12 +78,9 @@ const Dashboard: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex flex-col bg-dhaba-bg relative overflow-y-auto">
-      {/* Ambient Orbs */}
-      <div className="fixed top-[-10%] left-[-10%] w-[40%] h-[40%] bg-dhaba-accent/10 rounded-full blur-[120px] z-0 pointer-events-none" />
-      <div className="fixed top-[20%] right-[-10%] w-[30%] h-[30%] bg-dhaba-orange/10 rounded-full blur-[120px] z-0 pointer-events-none" />
+    <div className="min-h-[calc(100dvh-var(--topbar-h))] flex flex-col">
 
-      <div className="relative z-10 flex-1 flex flex-col pb-24 px-4 sm:px-6 md:px-8 max-w-7xl mx-auto w-full pt-8 space-y-8">
+      <div className="relative z-10 flex-1 flex flex-col pb-8 px-4 sm:px-6 md:px-8 max-w-7xl mx-auto w-full pt-8 space-y-8">
 
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -96,9 +92,9 @@ const Dashboard: React.FC = () => {
               Manage operations and monitor real-time metrics
             </p>
           </div>
-          <div className="flex items-center gap-2 px-4 py-2 bg-dhaba-surface/50 border border-dhaba-border/50 rounded-xl backdrop-blur-md self-start md:self-auto shadow-elevated">
+          <div className="flex items-center gap-2 px-4 py-2 bg-dhaba-surface/50 border border-dhaba-border/50 rounded-xl  self-start md:self-auto shadow-elevated">
             <span className="h-2 w-2 rounded-full bg-dhaba-success shadow-[0_0_8px_hsl(var(--dhaba-success)/0.8)] animate-pulse" />
-            <span className="text-[11px] font-black tracking-widest uppercase text-dhaba-text/70">
+            <span className="text-xs font-black tracking-widest uppercase text-dhaba-text/70">
               {formattedTime}
             </span>
           </div>
@@ -120,7 +116,7 @@ const Dashboard: React.FC = () => {
                 </div>
                 <div className="flex-1">
                   <h3 className="font-display text-[15px] font-black text-dhaba-text tracking-wide group-hover:text-dhaba-accent transition-colors">{label}</h3>
-                  <p className="text-[11px] text-dhaba-muted font-bold mt-0.5 leading-relaxed line-clamp-1">{desc}</p>
+                  <p className="text-xs text-dhaba-muted font-bold mt-0.5 leading-relaxed line-clamp-1">{desc}</p>
                 </div>
               </button>
             );
@@ -163,9 +159,6 @@ const Dashboard: React.FC = () => {
       )}
 
       {/* Bottom Navigation */}
-      <div className="relative z-20">
-        <BottomNav />
-      </div>
     </div>
   );
 };
