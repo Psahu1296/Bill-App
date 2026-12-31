@@ -42,7 +42,8 @@ export function settle(order: Doc, updates: Doc) {
   let amountPaid = wasPaid;
   if (updates.amountPaid !== undefined) amountPaid = updates.amountPaid;
   else if (updates.paymentStatus === "Paid" && order.paymentStatus !== "Paid") amountPaid = Math.max(wasPaid, total);
-  else if (["Refunded", "Pending"].includes(updates.paymentStatus) && order.paymentStatus === "Paid") amountPaid = 0;
+  else if (updates.paymentStatus === "Refunded") amountPaid = 0; // a part payment is given back too
+  else if (updates.paymentStatus === "Pending" && order.paymentStatus === "Paid") amountPaid = 0;
   if (completing && !isLedgerOrderType(order.orderType)) amountPaid = Math.max(amountPaid, total); // cash at the door
 
   const balanceDueOnOrder = Math.max(0, total - amountPaid);

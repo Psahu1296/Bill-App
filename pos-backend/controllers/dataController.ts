@@ -311,6 +311,8 @@ export const deleteData = async (req: Request, res: Response, next: NextFunction
         const r = await Dish.deleteMany({});
         counts["dishes"] = r.deletedCount;
       } else if (mod === "ledger") {
+        // Archived first, so dues already collected still count as earnings.
+        await CustomerLedger.aggregate([{ $merge: { into: ArchivedLedger.collection.name, whenMatched: "replace" } }]);
         const r = await CustomerLedger.deleteMany({});
         counts["ledger"] = r.deletedCount;
       }

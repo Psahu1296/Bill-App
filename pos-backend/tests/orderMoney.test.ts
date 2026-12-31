@@ -22,6 +22,8 @@ test("a discount with payment uses the new bill", () => {
 test("a refund returns the money", () => {
   const r = settle({ ...base, amountPaid: 100, paymentStatus: "Paid" }, { paymentStatus: "Refunded" });
   assert.deepEqual(r, { amountPaid: 0, balanceDueOnOrder: 100, paymentStatus: "Refunded", paidDelta: -100 });
+  const part = settle({ ...base, amountPaid: 40, paymentStatus: "Pending" }, { paymentStatus: "Refunded" });
+  assert.deepEqual(part, { amountPaid: 0, balanceDueOnOrder: 100, paymentStatus: "Refunded", paidDelta: -40 });
 });
 
 test("completing a delivery collects the cash", () => {

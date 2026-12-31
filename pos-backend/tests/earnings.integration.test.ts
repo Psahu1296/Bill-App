@@ -124,3 +124,26 @@ test("week, month and year add up every day of the period", async () => {
   assert.equal(new Set(months).size, 12);
   assert.equal(months[11], `${year}-${pad(month)}`);
 });
+
+test("an old batch sale counts what was paid, then the due when it is collected", async () => {
+  const when = "2026-02-10T06:30:00Z";
+  const [first] = await app.models.Consumable.create([50, 50].map(pricePerUnit => ({
+    type: "snack", quantity: 1, pricePerUnit, consumerType: "customer", consumerName: "Gopal",
+    consumerPhone: "6666666666", amountPaid: null, timestamp: when,
+  })));
+  await app.models.CustomerLedger.create({
+    customerPhone: "6666666666", customerName: "Gopal", balanceDue: 0,
+    transactions: [
+      { orderId: first._id, transactionType: "full_payment_due", amount: 40, timestamp: when },
+      { transactionType: "payment_received", amount: 40, timestamp: "2026-02-12T06:30:00Z" },
+    ],
+  });
+  assert.equal(await onDay("2026-02-10"), 60);
+  assert.equal(await onDay("2026-02-12"), 40);
+
+  await app.models.User.updateOne({ name: "Waiter" }, { role: "Admin" });
+  assert.equal((await app.call("DELETE", "/api/data/delete", { modules: ["ledger"] })).status, 200);
+  assert.equal(await app.models.CustomerLedger.countDocuments(), 0);
+  assert.equal(await onDay("2026-02-10"), 60);
+  assert.equal(await onDay("2026-02-12"), 40);
+});

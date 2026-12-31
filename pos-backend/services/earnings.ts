@@ -22,6 +22,18 @@ export async function receivedBy(unit: Unit, start: Date, end: Date): Promise<Ma
     sumBy("$transactions.timestamp", "$transactions.amount"),
   ];
 
+  // Batch sales saved before 2027 have no paid amount. What was left unpaid went to the customer's
+  // dues under the first entry's id, so it is taken off here and counts when it is collected.
+  const oldEntries = await Consumable.distinct("_id", {
+    consumerType: "customer", orderId: null, amountPaid: null, consumerPhone: { $ne: null }, timestamp: range,
+  });
+  const oldUnpaid = [
+    { $match: { "transactions.orderId": { $in: oldEntries } } },
+    { $unwind: "$transactions" },
+    { $match: { "transactions.orderId": { $in: oldEntries }, "transactions.transactionType": "full_payment_due" } },
+    sumBy("$transactions.timestamp", { $multiply: ["$transactions.amount", -1] }),
+  ];
+
   const results: Row[][] = await Promise.all([
     Order.aggregate([
       { $match: { orderStatus: { $ne: "Cancelled" }, orderDate: range } },
@@ -35,6 +47,7 @@ export async function receivedBy(unit: Unit, start: Date, end: Date): Promise<Ma
     ]),
     CustomerLedger.aggregate(ledgerPayments),
     ArchivedLedger.aggregate(ledgerPayments),
+    ...(oldEntries.length ? [CustomerLedger.aggregate(oldUnpaid), ArchivedLedger.aggregate(oldUnpaid)] : []),
   ]);
 
   const totals = new Map<string, number>();
