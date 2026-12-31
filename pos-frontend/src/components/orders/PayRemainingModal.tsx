@@ -30,7 +30,9 @@ const PayRemainingModal: React.FC<PayRemainingModalProps> = ({
   const payingRaw = parseFloat(amount);
   const paying    = isNaN(payingRaw) ? 0 : payingRaw;
   const hasInput  = amount.trim() !== "";
-  const credit    = Math.max(0, paying - balanceDue);
+  // Notes handed over can be more than the bill: only the bill is booked, the rest goes back.
+  const booked    = Math.min(paying, balanceDue);
+  const change    = paying - booked;
   const remaining = Math.max(0, balanceDue - paying);
   const isOverpay = hasInput && paying > balanceDue + 0.01;
   const isFullPay = hasInput && paying >= balanceDue - 0.01;
@@ -78,7 +80,7 @@ const PayRemainingModal: React.FC<PayRemainingModalProps> = ({
       return;
     }
 
-    const newAmountPaid = (order.amountPaid || 0) + paying;
+    const newAmountPaid = (order.amountPaid || 0) + booked;
     const fullyPaid = newAmountPaid >= order.bills.totalWithTax - 0.01;
 
     paymentMutation.mutate({
@@ -110,7 +112,7 @@ const PayRemainingModal: React.FC<PayRemainingModalProps> = ({
         <>
           <Button onClick={handlePayLater} disabled={busy}>Pay later</Button>
           <Button variant="primary" onClick={handlePay} loading={busy} disabled={!hasInput || paying < 0}>
-            Take {rupees(paying)}
+            Take {rupees(booked)}
           </Button>
         </>
       }
@@ -139,16 +141,16 @@ const PayRemainingModal: React.FC<PayRemainingModalProps> = ({
         </div>
         {hasInput && (isOverpay || !isFullPay) && (
           <p className={`text-sm font-semibold ${isOverpay ? "text-dhaba-success" : "text-dhaba-warning"}`}>
-            {isOverpay ? `${rupees(credit)} extra, kept as credit for next visit` : `${rupees(remaining)} will remain due`}
+            {isOverpay ? `Return ${rupees(change)}` : `${rupees(remaining)} will remain due`}
           </p>
         )}
 
         {/* Online cannot be taken at the counter yet. */}
         <Tabs
           label="Payment method"
-          items={PAYMENT_TABS.map((tab) => (tab.id === "Online" ? { ...tab, label: "Online (off)" } : tab))}
+          items={PAYMENT_TABS.map((tab) => ({ ...tab, disabled: tab.id === "Online" }))}
           value={payMethod}
-          onChange={(method) => { if (method !== "Online") setPayMethod(method); }}
+          onChange={setPayMethod}
         />
       </div>
     </Dialog>
