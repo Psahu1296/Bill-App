@@ -140,6 +140,17 @@ export async function deleteByPhone(phone: string): Promise<boolean> {
 // Transaction types that ADD to the customer's balance (they owe more)
 const BALANCE_INCREASE_TYPES = new Set(["full_payment_due", "balance_increased", "opening_balance"]);
 
+/** What the ledger has booked for each order. A payment is on the whole balance, so it is not taken off here. */
+export function debtByOrder(transactions: { orderId?: unknown; transactionType: string; amount: number }[]) {
+  const debt = new Map<string, number>();
+  for (const t of transactions) {
+    if (t.orderId == null || t.transactionType === "payment_received") continue;
+    const id = String(t.orderId);
+    debt.set(id, (debt.get(id) ?? 0) + (BALANCE_INCREASE_TYPES.has(t.transactionType) ? t.amount : -t.amount));
+  }
+  return debt;
+}
+
 /** Makes this order's share of the customer's dues equal `amount`, with at most one entry. Safe to repeat. */
 export async function setOrderDebt(data: { orderId: string; phone: string; name: string; amount: number; orderDate: Date | string }) {
   const [row] = await CustomerLedger.aggregate([
@@ -147,8 +158,8 @@ export async function setOrderDebt(data: { orderId: string; phone: string; name:
     { $project: { tx: { $filter: { input: "$transactions", as: "t",
       cond: { $eq: ["$$t.orderId", new mongoose.Types.ObjectId(data.orderId)] } } } } },
   ]);
-  const entries = (row?.tx ?? []) as { transactionType: string; amount: number }[];
-  const net = entries.reduce((sum, t) => sum + (BALANCE_INCREASE_TYPES.has(t.transactionType) ? t.amount : -t.amount), 0);
+  const entries = (row?.tx ?? []) as { orderId: unknown; transactionType: string; amount: number }[];
+  const net = debtByOrder(entries).get(data.orderId) ?? 0;
   const delta = data.amount - net;
   if (Math.abs(delta) < 0.01) return;
   const first = entries.length === 0;

@@ -335,6 +335,7 @@ export const importData = async (req: Request, res: Response, next: NextFunction
           paymentStatus: raw["paymentStatus"],
           amountPaid: raw["amountPaid"] ?? 0,
           balanceDueOnOrder: raw["balanceDueOnOrder"] ?? 0,
+          paidFromDues: raw["paidFromDues"] ?? 0,
           orderType: raw["orderType"] ?? "dine-in",
           deliveryAddress: raw["deliveryAddress"] ?? "",
           idempotencyKey: idempKey ?? null,

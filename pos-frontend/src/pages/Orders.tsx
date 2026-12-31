@@ -32,7 +32,8 @@ const Orders: React.FC = () => {
   const active = ORDER_TABS.find((t) => t.id === tab)!;
   const rows = orders.filter((o) => active.match(o.orderStatus)).sort(byUrgency);
 
-  const received = orders.reduce((sum, o) => sum + (o.amountPaid || 0), 0);
+  // Money from a dues payment counts on the day it was paid, not here.
+  const received = orders.reduce((sum, o) => sum + (o.amountPaid || 0) - (o.paidFromDues || 0), 0);
   const due = totalDue(orders);
 
   return (

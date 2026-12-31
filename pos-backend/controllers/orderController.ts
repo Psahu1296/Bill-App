@@ -12,7 +12,7 @@ import { getZonedStartOfDayUtc, getZonedEndOfDayUtc } from "../utils/istDays";
 import {
   createOrderWithEffects, syncConsumablesFromOrder, syncOrderDebt,
 } from "../services/orderService";
-import { isOpen, settle, staleReason, totalOf, withBatches, WALK_IN_PHONE } from "../services/orderMoney";
+import { isOpen, paidDirectly, paidFromDuesOf, settle, staleReason, totalOf, withBatches, WALK_IN_PHONE } from "../services/orderMoney";
 import { lockOrder, lockTable } from "../utils/orderLocks";
 import { runExclusive } from "../utils/runExclusive";
 import { CustomRequest as Request } from "../types";
@@ -144,21 +144,34 @@ const getOrders = async (req: Request, res: Response, next: NextFunction) => {
 
 // Runs under the order's lock: everything is computed from the order as it is now.
 const applyUpdate = async (id: string, req: Request, res: Response, next: NextFunction) => {
-  const { _id: _bodyId, id: _bodyId2, expected, ...updates } = req.body;
+  const { _id: _bodyId, id: _bodyId2, expected, paidFromDues: _dues, ...updates } = req.body;
 
-  const order = await orderRepo.findById(id, false) as Record<string, unknown> | null;
+  let order = await orderRepo.findById(id, false) as Record<string, unknown> | null;
   if (!order) return next(createHttpError(404, "Order not found!"));
 
   const stale = staleReason(order, expected);
   if (stale) return next(createHttpError(409, stale));
 
-  const patch: Record<string, unknown> = { ...updates };
+  const fromDues = paidFromDuesOf(order);
+  if (fromDues > 0 && updates.paymentStatus === "Refunded") {
+    return next(createHttpError(409, "This order was paid from the customer's dues, so it can't be refunded here."));
+  }
+  const newPhone = updates.customerDetails?.phone;
+  const oldPhone = (order.customerDetails as { phone?: string } | undefined)?.phone;
+  const dropDues = fromDues > 0 && updates.customerDetails !== undefined && newPhone !== oldPhone;
+  if (dropDues) {
+    // The old customer's dues payment stays theirs; the new customer starts with only what was paid on the order.
+    order = { ...order, amountPaid: paidDirectly(order), paidFromDues: 0 };
+    if (updates.amountPaid !== undefined) updates.amountPaid = Math.max(0, updates.amountPaid - fromDues);
+  }
+
+  const patch: Record<string, unknown> = { ...updates, ...(dropDues && { paidFromDues: 0 }) };
   if (updates.items !== undefined) {
     patch.items = withBatches(order.items as Record<string, unknown>[], updates.items);
   }
 
   const completing = updates.orderStatus === "Completed" && order.orderStatus !== "Completed";
-  if (updates.bills !== undefined || updates.amountPaid !== undefined || updates.paymentStatus !== undefined || completing) {
+  if (dropDues || updates.bills !== undefined || updates.amountPaid !== undefined || updates.paymentStatus !== undefined || completing) {
     const { paidDelta: _paidDelta, ...money } = settle(order, updates);
     Object.assign(patch, money);
   }

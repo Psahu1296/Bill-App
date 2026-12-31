@@ -90,6 +90,8 @@ export interface Order {
   paymentMethod: PaymentMethod;
   amountPaid: number;
   balanceDueOnOrder: number;
+  /** The part of amountPaid that came from a payment on the customer's dues. */
+  paidFromDues?: number;
   orderDate: string;
   paymentData?: {
     razorpay_order_id: string;

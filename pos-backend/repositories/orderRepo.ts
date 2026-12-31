@@ -22,6 +22,7 @@ function toApi(doc: any, populate = false): Record<string, unknown> | null {
     paymentStatus: doc.paymentStatus,
     amountPaid: doc.amountPaid,
     balanceDueOnOrder: doc.balanceDueOnOrder,
+    paidFromDues: doc.paidFromDues ?? 0,
     orderType: doc.orderType ?? "dine-in",
     deliveryAddress: doc.deliveryAddress ?? "",
     idempotencyKey: doc.idempotencyKey ?? null,
@@ -160,6 +161,16 @@ export async function create(data: {
   return findById(String(doc._id), true)!;
 }
 
+/** Of these orders, the ones still owed money, oldest first. */
+export async function findOwing(ids: string[]) {
+  const docs = await Order.find({
+    _id: { $in: ids }, balanceDueOnOrder: { $gt: 0 },
+    orderStatus: { $ne: "Cancelled" }, paymentStatus: { $ne: "Refunded" },
+  }).sort({ orderDate: 1, _id: 1 }).lean();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return docs as Record<string, any>[];
+}
+
 export async function findByRoundKey(roundKey: string) {
   const doc = await Order.findOne({ "items.roundKey": roundKey })
     .populate({ path: "table", select: "tableNo status seats currentOrderId" })
@@ -242,6 +253,7 @@ export async function update(id: string, updates: Record<string, any>) {
     paymentStatus: "paymentStatus",
     amountPaid: "amountPaid",
     balanceDueOnOrder: "balanceDueOnOrder",
+    paidFromDues: "paidFromDues",
     orderType: "orderType",
     deliveryAddress: "deliveryAddress",
   };

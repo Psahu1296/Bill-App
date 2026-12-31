@@ -37,7 +37,8 @@ export async function receivedBy(unit: Unit, start: Date, end: Date): Promise<Ma
   const results: Row[][] = await Promise.all([
     Order.aggregate([
       { $match: { orderStatus: { $ne: "Cancelled" }, orderDate: range } },
-      sumBy("$orderDate", "$amountPaid"),
+      // Money that came from a dues payment counts once, on the day of that payment.
+      sumBy("$orderDate", { $subtract: ["$amountPaid", { $ifNull: ["$paidFromDues", 0] }] }),
     ]),
     // Only what was sold on its own: entries synced from an order have no amountPaid,
     // and their money is already in the order.

@@ -3,6 +3,7 @@ import { CustomRequest as Request } from "../types";
 import mongoose from "mongoose";
 import createHttpError from "http-errors";
 import * as ledgerRepo from "../repositories/ledgerRepo";
+import { settleOldestOrders } from "../services/dues";
 
 const getCustomerLedger = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -42,6 +43,10 @@ const recordCustomerPayment = async (req: Request, res: Response, next: NextFunc
       notes: notes || `Payment received for Order #${orderId ?? "N/A"}`,
       timestamp: date || undefined,
     });
+
+    // The payment is saved: an error here must not make staff enter it again. The next payment repairs it.
+    try { await settleOldestOrders(phone); }
+    catch (e) { console.error("Could not mark orders paid from dues:", e); }
 
     res.status(200).json({ success: true, message: "Payment recorded successfully!", data: updated });
   } catch (error) {

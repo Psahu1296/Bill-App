@@ -83,6 +83,7 @@ const orderSchema = new Schema(
     paymentStatus:     { type: String, default: "Pending" },
     amountPaid:        { type: Number, default: 0 },
     balanceDueOnOrder: { type: Number, default: 0 },
+    paidFromDues:      { type: Number, default: 0 }, // the part of amountPaid that came from a payment on the customer's dues
     orderType:         { type: String, default: "dine-in" },
     deliveryAddress:   { type: String, default: "" },
     idempotencyKey:    { type: String, default: null, index: true },
