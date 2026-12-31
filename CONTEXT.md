@@ -116,3 +116,21 @@ _Avoid_: stateless menu, dumb menu
 - "plates sold" means completed orders (`orderStatus === "Completed"`) only — pending and cancelled orders do not count as consumption.
 - "fish dishes" is resolved via two-pass lookup: explicit `dish.rawMaterial` tag first, then name-contains fallback for legacy dishes. Both must be checked.
 - "expense" refers to the financial record (`Expense` collection); "stock cycle" refers to the inventory record (`StockCycle` collection) — these are separate concerns that share a reference, not the same thing.
+
+## Kitchen Tokens
+
+**Round**:
+One batch of dishes sent to the kitchen together. A table's order grows by one Round each time more is ordered before the bill is paid.
+_Avoid_: batch order, add-on order, KOT
+
+**Kitchen Token**:
+The numbered slip for one Round: what to cook and for which table, with no prices. The number restarts every day. It is waiting (`queued`) or `done`.
+_Avoid_: ticket, receipt, bill
+
+**Quick Order**:
+The counter screen where one tap adds one plate and sending gives back a Kitchen Token. It asks for no customer details.
+_Avoid_: POS order, fast menu
+
+**Parcel**:
+A takeaway order with no table, held by the virtual table.
+_Avoid_: packing order, to-go

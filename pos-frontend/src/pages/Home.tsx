@@ -3,7 +3,6 @@ import BottomNav from "../components/shared/BottomNav";
 import Greetings from "../components/home/Greetings";
 import RecentOrders from "../components/home/RecentOrders";
 import OnlineOrders from "../components/home/OnlineOrders";
-import NewOrderModal from "../components/home/NewOrderModal";
 import QuickConsumableModal from "../components/home/QuickConsumableModal";
 import { getDailyEarnings, getOrders, getAllExpenses, getDishRequests, getPreOrders } from "../https";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
@@ -12,7 +11,7 @@ import { enqueueSnackbar } from "notistack";
 import {
   FaPlus, FaArrowUp, FaArrowDown,
   FaHourglassHalf, FaCheckCircle, FaExclamationCircle,
-  FaBoxOpen, FaCoffee, FaClipboardList,
+  FaBoxOpen, FaCoffee, FaClipboardList, FaReceipt,
 } from "react-icons/fa";
 import { BsCashCoin } from "react-icons/bs";
 import type { Order } from "../types";
@@ -31,7 +30,6 @@ const yesterdayStr = yesterdayLocalStr();
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
-  const [showNewOrder, setShowNewOrder] = useState(false);
   const [showQuickConsumable, setShowQuickConsumable] = useState(false);
   useEffect(() => { document.title = "Dhaba POS | Home"; }, []);
 
@@ -148,6 +146,7 @@ const Home: React.FC = () => {
   ].filter(Boolean).join(" · ");
 
   const quickActions = [
+    { label: "Tokens", icon: <FaReceipt />, path: "/tokens", badge: 0, badgeTitle: "" },
     { label: "Inventory", icon: <FaBoxOpen />, path: "/inventory", badge: 0, badgeTitle: "" },
   ];
 
@@ -210,7 +209,7 @@ const Home: React.FC = () => {
         {/* ── Quick actions ── */}
         <div className="flex gap-4">
           <button
-            onClick={() => setShowNewOrder(true)}
+            onClick={() => navigate("/quick-order")}
             className="flex items-center gap-2.5 px-6 py-4 rounded-2xl font-bold text-sm bg-gradient-to-r from-orange-400 to-orange-600 text-white flex-1 justify-center hover:shadow-lg hover:shadow-orange-500/30 active:scale-[0.98] transition-all border border-orange-400/20"
           >
             <FaPlus className="text-lg" /> New POS Order
@@ -343,7 +342,6 @@ const Home: React.FC = () => {
 
       </div>
       <BottomNav />
-      {showNewOrder && <NewOrderModal onClose={() => setShowNewOrder(false)} />}
       {showQuickConsumable && <QuickConsumableModal onClose={() => setShowQuickConsumable(false)} />}
     </section>
   );

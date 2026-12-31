@@ -10,6 +10,7 @@ const defaultHeader = {
 // so we must point directly at the Railway backend.
 const backendBase = import.meta.env.VITE_BACKEND_URL ?? "https://api-prod.sahudhaba.in";
 const baseURL = import.meta.env.DEV ? "" : backendBase;
+export const apiBaseURL = baseURL;
 
 export const axiosWrapper = axios.create({
   baseURL,

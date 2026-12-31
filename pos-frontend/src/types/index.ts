@@ -244,6 +244,44 @@ export interface AddOrderPayload {
   };
 }
 
+// ── Kitchen tokens ────────────────────────────────────────────────────────────
+
+export type KitchenTokenStatus = "queued" | "done";
+
+export interface KitchenToken {
+  _id: string;
+  dayKey: string;
+  tokenNo: number;
+  orderId: string;
+  round: number;
+  tableNo: number | null;
+  orderType: string;
+  items: { name: string; variantSize?: string; quantity: number }[];
+  note: string;
+  status: KitchenTokenStatus;
+  createdBy: string;
+  createdAt: string;
+  cancelled: boolean;
+}
+
+export type RoundLine =
+  | { dishId: string; variantSize: string; quantity: number }
+  | { name: string; price: number; quantity: number };
+
+export interface SendRoundPayload {
+  clientKey: string;
+  tableId: string;
+  lines: RoundLine[];
+  note?: string;
+}
+
+export interface SendRoundResult {
+  token: KitchenToken | null;
+  orderId: string;
+  orderTotal: number;
+  round: number;
+}
+
 export interface AddDishPayload {
   name: string;
   image?: string;

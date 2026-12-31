@@ -6,7 +6,7 @@ import {
   useLocation,
   Navigate,
 } from "react-router-dom";
-import { Home, Auth, Orders, Tables, Menu, Dashboard, OrderSummary, Consumables, AppUpdate, Staff, DataManagement, DishesPage, ServerStatus, OnlineConfig, Requests, Expenses, Customers, Inventory, AddPastOrderPage } from "./pages";
+import { Home, Auth, Orders, Tables, Menu, Dashboard, OrderSummary, Consumables, AppUpdate, Staff, DataManagement, DishesPage, ServerStatus, OnlineConfig, Requests, Expenses, Customers, Inventory, AddPastOrderPage, QuickOrder, Tokens } from "./pages";
 import CustomerDetail from "./components/customers/CustomerDetail";
 import Header from "./components/shared/Header";
 import { ErrorBoundary } from "./components/shared";
@@ -23,7 +23,7 @@ import PendingOrdersTray from "./components/shared/PendingOrdersTray";
 function Layout() {
   const isLoading = useLoadData();
   const location = useLocation();
-  const hideHeaderRoutes = ["/auth"];
+  const hideHeaderRoutes = ["/auth", "/quick-order", "/tokens"];
   const { isAuth } = useSelector((state: RootState) => state.user);
 
   if (isLoading) return <FullScreenLoader />;
@@ -186,6 +186,22 @@ function Layout() {
           element={
             <ProtectedRoutes>
               <AddPastOrderPage />
+            </ProtectedRoutes>
+          }
+        />
+        <Route
+          path="/quick-order"
+          element={
+            <ProtectedRoutes>
+              <QuickOrder />
+            </ProtectedRoutes>
+          }
+        />
+        <Route
+          path="/tokens"
+          element={
+            <ProtectedRoutes>
+              <Tokens />
             </ProtectedRoutes>
           }
         />

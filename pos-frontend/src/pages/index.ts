@@ -17,3 +17,5 @@ export { default as Expenses } from './Expenses';
 export { default as Customers } from './Customers';
 export { default as Inventory } from './Inventory';
 export { default as AddPastOrderPage } from './AddPastOrderPage';
+export { default as QuickOrder } from './QuickOrder';
+export { default as Tokens } from './Tokens';

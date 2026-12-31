@@ -1,5 +1,5 @@
 import { axiosWrapper } from "./axiosWrapper";
-import type { AddOrderPayload, AddDishPayload, AddExpensePayload, OrderStatus, PaymentStatus, AddConsumablePayload, AddStaffPayload, AddPaymentPayload } from "../types";
+import type { AddOrderPayload, AddDishPayload, AddExpensePayload, OrderStatus, PaymentStatus, AddConsumablePayload, AddStaffPayload, AddPaymentPayload, SendRoundPayload, KitchenTokenStatus } from "../types";
 
 // Auth Endpoints
 export const login = (data: { email: string; password: string }) =>
@@ -54,6 +54,14 @@ export const verifyPaymentRazorpay = (data: {
   razorpay_payment_id: string;
   razorpay_signature: string;
 }) => axiosWrapper.post("/api/payment/verify-payment", data);
+
+// Kitchen Token Endpoints
+export const sendRound = (data: SendRoundPayload) => axiosWrapper.post("/api/kitchen-tokens", data);
+
+export const getKitchenTokens = () => axiosWrapper.get("/api/kitchen-tokens");
+
+export const setKitchenTokenStatus = ({ id, status }: { id: string; status: KitchenTokenStatus }) =>
+  axiosWrapper.patch(`/api/kitchen-tokens/${id}`, { status });
 
 // Order Endpoints
 export const addOrder = (data: AddOrderPayload) => axiosWrapper.post("/api/order/", data);

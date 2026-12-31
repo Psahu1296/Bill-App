@@ -1,0 +1,88 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
+import { enqueueSnackbar } from "notistack";
+import { sendRound } from "../https";
+import { isAutoPrintOn, printToken } from "../utils/printToken";
+import { useRoundCart } from "./useRoundCart";
+import type { SendRoundResult } from "../types";
+
+export function useSendRound() {
+  const cart = useRoundCart();
+  const queryClient = useQueryClient();
+  const [tableId, setTableId] = useState("");
+  const [note, setNote] = useState("");
+  const [unsure, setUnsure] = useState(false);
+  const [result, setResult] = useState<SendRoundResult | null>(null);
+  // Names this round to the server: the same key again is never cooked twice.
+  const clientKey = useRef<string>(crypto.randomUUID());
+  // isPending updates a render late; this stops a double Ctrl+Enter.
+  const inFlight = useRef(false);
+
+  const reset = () => {
+    clientKey.current = crypto.randomUUID();
+    cart.clear();
+    setNote("");
+    setTableId("");
+    setUnsure(false);
+  };
+
+  const { mutate, isPending } = useMutation({
+    mutationFn: sendRound,
+    // Offline must fail at once (and lock the order), not wait silently for the network.
+    networkMode: "always",
+    onSuccess: (response) => {
+      const data = response.data.data as SendRoundResult;
+      reset();
+      setResult(data);
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: ["tables"] });
+      queryClient.invalidateQueries({ queryKey: ["kitchen-tokens"] });
+      if (data.token && isAutoPrintOn()) printToken(data.token);
+    },
+    onError: (error) => {
+      const status = isAxiosError(error) ? error.response?.status : undefined;
+      if (isAxiosError(error) && status && status >= 400 && status < 500) {
+        // Rejected, so nothing was saved.
+        clientKey.current = crypto.randomUUID();
+        setUnsure(false);
+        enqueueSnackbar(error.response?.data?.message ?? "The order was not accepted.", { variant: "error" });
+        return;
+      }
+      setUnsure(true);
+    },
+    onSettled: () => { inFlight.current = false; },
+  });
+
+  const blockReason = !tableId ? "Pick a table first" : cart.lines.length === 0 ? "Add a dish first" : null;
+
+  const send = () => {
+    if (inFlight.current || blockReason) return;
+    inFlight.current = true;
+    mutate({ clientKey: clientKey.current, tableId, lines: cart.toPayloadLines(), note: note.trim() });
+  };
+
+  const sendRef = useRef(send);
+  sendRef.current = send;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault(); // a focused button must not also be clicked
+      if (!e.repeat) sendRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const closeResult = useCallback(() => setResult(null), []);
+
+  return {
+    cart, tableId, setTableId, note, setNote, blockReason, send,
+    sending: isPending,
+    unsure,
+    // Editing while the outcome is unknown would be silently lost under the same key.
+    locked: isPending || unsure,
+    discard: reset,
+    result, closeResult,
+  };
+}

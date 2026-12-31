@@ -14,7 +14,7 @@ import { getTodayISO } from "../utils";
 import type { Table, Dish, DishVariant, OrderStatus, PaymentMethod } from "../types";
 import { type LocalCartItem } from "../components/orders/PastOrderItemBuilder";
 import PastOrderSummary from "../components/orders/PastOrderSummary";
-import MenuContainer from "../components/menu/MenuContainer";
+import DishBoard from "../components/quickOrder/DishBoard";
 import LocalCartDisplay from "../components/orders/LocalCartDisplay";
 
 const AddPastOrderPage: React.FC = () => {
@@ -120,6 +120,9 @@ const AddPastOrderPage: React.FC = () => {
     setCartItems((prev) => prev.filter((i) => !(i.id === id && i.variantSize === variantSize)));
   }, []);
 
+  const countOf = (dishId: string, size: string) =>
+    cartItems.find((i) => i.id === dishId && i.variantSize === size)?.quantity ?? 0;
+
   // ── Order type / table handlers ───────────────────────────────
   const handleSelectOrderType = useCallback((type: "dine-in" | "takeaway" | "delivery") => {
     setOrderType(type);
@@ -154,18 +157,24 @@ const AddPastOrderPage: React.FC = () => {
   });
 
   const handleSubmit = useCallback(() => {
-    if (!customerName.trim()) {
-      enqueueSnackbar("Customer name is required", { variant: "warning" }); return;
+    const name = customerName.trim();
+    const phone = customerPhone.trim();
+    const paid = amountPaidTouched ? amountPaid : finalTotal;
+    const owed = paid < finalTotal;
+    // Nothing owed and nobody named: a walk-in, same default as the counter's.
+    const walkIn = !name && !phone && !owed;
+    const owedMessage = "Name and phone are needed when money is still owed";
+    if (!walkIn && !name) {
+      enqueueSnackbar(owed ? owedMessage : "Customer name is required", { variant: "warning" }); return;
     }
-    if (!customerPhone.trim() || customerPhone.trim().length < 10) {
-      enqueueSnackbar("Valid phone number is required", { variant: "warning" }); return;
+    if (!walkIn && phone.length < 10) {
+      enqueueSnackbar(owed ? owedMessage : "Valid phone number is required", { variant: "warning" }); return;
     }
     if (cartItems.length === 0) {
       enqueueSnackbar("Add at least one item", { variant: "warning" }); return;
     }
-    const paid = amountPaidTouched ? amountPaid : finalTotal;
     submit({
-      customerDetails: { name: customerName.trim(), phone: customerPhone.trim(), guests },
+      customerDetails: { name: walkIn ? "Driver" : name, phone: walkIn ? "0000000000" : phone, guests },
       orderType,
       orderStatus,
       paymentStatus: paid >= finalTotal ? "Paid" : "Pending",
@@ -213,7 +222,7 @@ const AddPastOrderPage: React.FC = () => {
         {/* ── Left: Menu picker (scrollable) ── */}
         <main className="flex-1 min-h-0 overflow-y-auto border-b lg:border-b-0 lg:border-r border-dhaba-border/20">
           <div className="p-4 sm:p-5">
-            <MenuContainer onAddToCart={handleAddToCart} onAddCustom={handleAddCustom} />
+            <DishBoard onAdd={handleAddToCart} onAddCustom={handleAddCustom} countOf={countOf} />
           </div>
         </main>
 

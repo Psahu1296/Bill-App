@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import BillTemplate from "../components/invoice/BillTemplate";
 import type { Order } from "../types";
 
-export function printBill(order: Order): void {
+export function printElement(element: React.ReactElement): void {
   let container = document.getElementById("bill-print-root");
   if (!container) {
     container = document.createElement("div");
@@ -13,7 +13,7 @@ export function printBill(order: Order): void {
   }
 
   const root = createRoot(container);
-  root.render(React.createElement(BillTemplate, { order }));
+  root.render(element);
 
   // Give React one frame to flush, then open the native print dialog
   requestAnimationFrame(() => {
@@ -23,4 +23,8 @@ export function printBill(order: Order): void {
       container?.remove(); // remove from DOM entirely after printing
     }, { once: true });
   });
+}
+
+export function printBill(order: Order): void {
+  printElement(React.createElement(BillTemplate, { order }));
 }

@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNotifications } from "../context/NotificationContext";
 import { enqueueSnackbar } from "notistack";
 import type { ReminderItem } from "./useReminders";
+import { apiBaseURL } from "../https/axiosWrapper";
 
 // ── Notification sound ────────────────────────────────────────────────────────
 // Drop the file at public/new-order.mp3 to enable audio alerts.
@@ -28,7 +29,7 @@ export function useAdminNotify(enabled = true, onReminders?: (r: ReminderItem[])
 
   useEffect(() => {
     if (!enabled) return;
-    const es = new EventSource("/api/admin/notify/stream", { withCredentials: true });
+    const es = new EventSource(`${apiBaseURL}/api/admin/notify/stream`, { withCredentials: true });
 
     es.onmessage = (e) => {
       try {
@@ -42,6 +43,14 @@ export function useAdminNotify(enabled = true, onReminders?: (r: ReminderItem[])
               { variant: "warning", autoHideDuration: 8000 }
             );
           }
+          return;
+        }
+
+        // Kitchen tokens only refresh lists: no card highlight, toast or sound.
+        if (data.type === "kitchen_token") {
+          queryClient.invalidateQueries({ queryKey: ["kitchen-tokens"] });
+          queryClient.invalidateQueries({ queryKey: ["orders"] });
+          queryClient.invalidateQueries({ queryKey: ["tables"] });
           return;
         }
 
