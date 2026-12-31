@@ -98,7 +98,6 @@ const AddEntryDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           <CustomerFields
             value={{ name, phone }}
             onChange={(next) => { setName(next.name); setPhone(next.phone); }}
-            inputClassName={inputClass}
           />
         )}
         {consumerType === "staff" && (
