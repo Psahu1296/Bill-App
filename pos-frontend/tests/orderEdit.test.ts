@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { billOf } from "../src/utils/bill";
+import { billOf, extraCharge } from "../src/utils/bill";
+import { upiLink } from "../src/utils/upi";
 import {
   buildOrderEdit, countOf, dishChanges, editReducer, EMPTY_DRAFT, isDirty, lockReason, menuRoute, type Draft, type DraftAction,
 } from "../src/utils/orderEdit";
@@ -101,4 +102,26 @@ test("the old menu address leads on, keeping the rest of the query", () => {
   assert.equal(menuRoute(new URLSearchParams("")), "/quick-order");
   assert.equal(menuRoute(new URLSearchParams("orderId=abc")), "/orders/abc/edit");
   assert.equal(menuRoute(new URLSearchParams("table=t1")), "/quick-order?table=t1");
+});
+
+test("a delivery fee stays on the bill when the dishes change, however often it is saved", () => {
+  const saved = order([line("a", 2)], { total: 140, totalWithTax: 140 });
+  assert.equal(extraCharge(saved), 40);
+  const first = buildOrderEdit(saved, run(loaded(saved), add("b")));
+  assert.deepEqual(first.bills, { total: 200, totalWithTax: 200 });
+  const again = { ...saved, items: first.items, bills: first.bills };
+  assert.equal(extraCharge(again), 40);
+  assert.equal(buildOrderEdit(again, run(loaded(again), { type: "discount", value: 10 })).bills.totalWithTax, 190);
+});
+
+test("an ordinary order has no extra charge, discounted or in paise", () => {
+  assert.equal(extraCharge(order([line("a", 2)], { discount: 20, totalWithTax: 80 })), 0);
+  assert.equal(extraCharge(order([line("a", 1, { price: 100.5 })])), 0);
+});
+
+test("the UPI link carries the payee, the exact amount and the order", () => {
+  assert.equal(
+    upiLink({ upiId: "x@ybl", name: "Sahu Dhaba", amount: 1127, note: "Order ab12" }),
+    "upi://pay?pa=x@ybl&pn=Sahu%20Dhaba&am=1127.00&cu=INR&tn=Order%20ab12",
+  );
 });

@@ -8,8 +8,7 @@ import PayRemainingModal from "../components/orders/PayRemainingModal";
 import { Button, EmptyState, Sheet } from "../components/ui";
 import { useOrderEdit } from "../hooks/useOrderEdit";
 import { useLeaveGuard } from "../hooks/useLeaveGuard";
-import { countOf, lockReason, subtotalOf } from "../utils/orderEdit";
-import { billOf } from "../utils/bill";
+import { billOfDraft, countOf, lockReason } from "../utils/orderEdit";
 import { balanceOf, isPaid, isWalkIn, placeOf } from "../utils/order";
 import { errorMessage } from "../utils/orderGuard";
 import { rupees } from "../utils/money";
@@ -31,7 +30,7 @@ const EditOrder: React.FC = () => {
   const back = () => navigate(`/orders?order=${orderId}`);
   const finish = () => {
     allowLeave();
-    navigate("/", { replace: true });
+    navigate(`/orders?order=${orderId}`, { replace: true });
   };
 
   if (!saved) {
@@ -64,7 +63,7 @@ const EditOrder: React.FC = () => {
   });
 
   const totalQty = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const total = billOf(subtotalOf(lines), draft.discount, draft.roundToTen).totalWithTax;
+  const total = billOfDraft(draft).totalWithTax;
   // The dialog follows the server, so a payment taken elsewhere shows up in it.
   const payOrder = live ?? saved;
 

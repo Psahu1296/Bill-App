@@ -2,8 +2,8 @@ import React from "react";
 import { Link } from "react-router-dom";
 import EditLines from "./EditLines";
 import { Button, inputClass } from "../ui";
-import { billOf } from "../../utils/bill";
-import { dishChanges, subtotalOf, type Draft } from "../../utils/orderEdit";
+import { extraCharge, extraChargeLabel } from "../../utils/bill";
+import { billOfDraft, dishChanges, subtotalOf, type Draft } from "../../utils/orderEdit";
 import { hasRealTable } from "../../utils/order";
 import { rupees } from "../../utils/money";
 
@@ -20,7 +20,8 @@ interface EditTicketProps {
 const EditTicket: React.FC<EditTicketProps> = ({ draft, saving, onSetQuantity, onDiscount, onRoundToTen, onSave, onSaveAndPay }) => {
   const { saved, lines, discount, roundToTen } = draft;
   const subtotal = subtotalOf(lines);
-  const bills = billOf(subtotal, discount, roundToTen);
+  const bills = billOfDraft(draft);
+  const extra = saved ? extraCharge(saved) : 0;
   const { added, changed } = dishChanges(draft);
   const empty = lines.length === 0;
 
@@ -56,6 +57,12 @@ const EditTicket: React.FC<EditTicketProps> = ({ draft, saving, onSetQuantity, o
             className={`${inputClass} !h-9 !w-24 text-right`}
           />
         </label>
+        {extra > 0 && (
+          <div className="flex justify-between">
+            <span className="text-dhaba-muted">{extraChargeLabel(saved!)}</span>
+            <span className="tabular-nums text-dhaba-text">{rupees(extra)}</span>
+          </div>
+        )}
         <div className="flex items-center justify-between">
           <label className="flex min-h-[36px] cursor-pointer select-none items-center gap-2 text-dhaba-muted">
             <input type="checkbox" checked={roundToTen} onChange={(e) => onRoundToTen(e.target.checked)} className="h-4 w-4 accent-dhaba-accent" />

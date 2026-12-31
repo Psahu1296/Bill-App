@@ -1,12 +1,15 @@
 import React from "react";
 import { balanceOf, isPartPaid } from "../../utils/order";
+import { extraCharge, extraChargeLabel } from "../../utils/bill";
 import { rupees } from "../../utils/money";
 import type { Order } from "../../types";
 
 const OrderBill: React.FC<{ order: Order }> = ({ order }) => {
   const { total, discount, roundOff, totalWithTax } = order.bills;
+  const extra = extraCharge(order);
   const lines = [
-    ...(total !== totalWithTax ? [{ label: "Subtotal", value: rupees(total) }] : []),
+    ...(extra > 0 || total !== totalWithTax ? [{ label: "Subtotal", value: rupees(total - extra) }] : []),
+    ...(extra > 0 ? [{ label: extraChargeLabel(order), value: rupees(extra) }] : []),
     ...(discount ? [{ label: "Discount", value: rupees(-discount) }] : []),
     ...(roundOff ? [{ label: "Round off", value: `${roundOff > 0 ? "+" : ""}${rupees(roundOff)}` }] : []),
     { label: "Total", value: rupees(totalWithTax), className: "font-display text-lg font-extrabold text-dhaba-text" },

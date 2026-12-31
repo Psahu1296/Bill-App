@@ -1,5 +1,5 @@
 import type { CartItem, Dish, DishVariant, Order } from "../types";
-import { billOf } from "./bill";
+import { billOf, extraCharge } from "./bill";
 import { lastBatch, seen } from "./orderGuard";
 
 /** A saved order as it is being changed. `saved` is what the server's refusal is checked against. */
@@ -113,10 +113,13 @@ export function dishChanges({ saved, lines }: Draft) {
   return { added, changed: added || removed };
 }
 
+export const billOfDraft = ({ saved, lines, discount, roundToTen }: Draft) =>
+  billOf(subtotalOf(lines), discount, roundToTen, saved ? extraCharge(saved) : 0);
+
 /** The edit of a saved order, refused by the server if the order moved on since it loaded. */
-export const buildOrderEdit = (saved: Order, { lines, discount, roundToTen }: Draft) => ({
-  items: lines,
-  bills: billOf(subtotalOf(lines), discount, roundToTen),
+export const buildOrderEdit = (saved: Order, draft: Draft) => ({
+  items: draft.lines,
+  bills: billOfDraft({ ...draft, saved }),
   expected: { ...seen(saved), batch: lastBatch(saved.items) },
 });
 

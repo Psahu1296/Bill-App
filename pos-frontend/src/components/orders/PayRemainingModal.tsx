@@ -8,6 +8,7 @@ import { QK, refreshOrders } from "../../constants/queryKeys";
 import { PAYMENT_TABS } from "../../constants/payment";
 import { rupees } from "../../utils/money";
 import { placeOf, quickAmounts } from "../../utils/order";
+import UpiQr from "./UpiQr";
 import { Button, Dialog, Field, inputClass, Tabs } from "../ui";
 
 interface PayRemainingModalProps {
@@ -145,13 +146,8 @@ const PayRemainingModal: React.FC<PayRemainingModalProps> = ({
           </p>
         )}
 
-        {/* Online cannot be taken at the counter yet. */}
-        <Tabs
-          label="Payment method"
-          items={PAYMENT_TABS.map((tab) => ({ ...tab, disabled: tab.id === "Online" }))}
-          value={payMethod}
-          onChange={setPayMethod}
-        />
+        <Tabs label="Payment method" items={PAYMENT_TABS} value={payMethod} onChange={setPayMethod} />
+        {payMethod === "Online" && booked > 0 && <UpiQr amount={booked} orderRef={order._id.slice(-6)} />}
       </div>
     </Dialog>
   );
