@@ -15,13 +15,11 @@ import {
 } from "react-icons/fa";
 import { BsCashCoin } from "react-icons/bs";
 import type { Order } from "../types";
+import { useToday } from "../hooks/useToday";
 
-function todayLocalStr() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-function yesterdayLocalStr() {
-  const d = new Date(Date.now() - 86_400_000);
+function dayBefore(day: string) {
+  const d = new Date(`${day}T12:00:00`);
+  d.setDate(d.getDate() - 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
@@ -29,9 +27,8 @@ const Home: React.FC = () => {
   const navigate = useNavigate();
   const [showQuickConsumable, setShowQuickConsumable] = useState(false);
   useEffect(() => { document.title = "Dhaba POS | Home"; }, []);
-  // Worked out on every render: the counter app stays open past midnight.
-  const todayStr = todayLocalStr();
-  const yesterdayStr = yesterdayLocalStr();
+  const todayStr = useToday();
+  const yesterdayStr = dayBefore(todayStr);
 
   const { data: earningsRes, isError } = useQuery({
     queryKey: ["earnings"],

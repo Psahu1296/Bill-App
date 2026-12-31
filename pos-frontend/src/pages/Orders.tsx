@@ -5,6 +5,7 @@ import OrderCard from "../components/orders/OrderCard";
 import BackButton from "../components/shared/BackButton";
 import Skeleton from "../components/shared/Skeleton";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useToday } from "../hooks/useToday";
 import { getOpenOrders, getOrders } from "../https/index";
 import { enqueueSnackbar } from "notistack";
 import { motion, AnimatePresence } from "framer-motion";
@@ -18,21 +19,17 @@ import type { Order } from "../types";
 const STATUS_FILTERS = ["All", "Pending", "Cooking", "Ready", "Completed"] as const;
 type FilterKey = typeof STATUS_FILTERS[number];
 
-function todayStr() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
 const Orders: React.FC = () => {
   const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState<FilterKey>("All");
   // null follows today, so the screen rolls over at midnight.
   const [pickedDate, setPickedDate] = useState<string | null>(null);
-  const selectedDate = pickedDate ?? todayStr();
+  const today = useToday();
+  const selectedDate = pickedDate ?? today;
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
-  const isToday = selectedDate === todayStr();
+  const isToday = selectedDate === today;
   const isSearchMode = debouncedSearch.length >= 2;
 
   useEffect(() => { document.title = "Dhaba POS | Orders"; }, []);
@@ -185,7 +182,7 @@ const Orders: React.FC = () => {
                 <input
                   type="date"
                   value={selectedDate}
-                  onChange={(e) => { setPickedDate(e.target.value === todayStr() ? null : e.target.value); setSearchInput(""); setDebouncedSearch(""); }}
+                  onChange={(e) => { setPickedDate(e.target.value === today ? null : e.target.value); setSearchInput(""); setDebouncedSearch(""); }}
                   className="bg-transparent text-white font-black text-sm focus:outline-none uppercase tracking-wider w-full lg:w-auto"
                 />
               </label>

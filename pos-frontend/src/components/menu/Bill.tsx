@@ -64,7 +64,9 @@ const Bill: React.FC<BillProps> = ({ loadedOrder }) => {
   const [isUpiModalOpen, setIsUpiModalOpen] = useState(false);
   const [isUpiConfirming, setIsUpiConfirming] = useState(false);
   // Pending payment details held while QR modal is open
-  const pendingUpi = useRef<{ paidAmount: number; isFullyPaid: boolean; targetOrderId: string | null } | null>(null);
+  const pendingUpi = useRef<{ paidAmount: number; isFullyPaid: boolean; targetOrderId: string | null; confirmFailed?: boolean } | null>(null);
+  // A closed QR cancels its order, so the next try must create a new one.
+  const upiAttempt = useRef(0);
 
   const buildOrderData = () => ({
     customerDetails: { name: customerData.customerName, phone: customerData.customerPhone, guests: customerData.guests },
@@ -159,7 +161,7 @@ const Bill: React.FC<BillProps> = ({ loadedOrder }) => {
       if (!targetOrderId) {
         try {
           const newOrder = { ...buildOrderData(), paymentStatus: "Pending" as const };
-          const orderResp = await addOrder({ ...newOrder, idempotencyKey: submitKey(newOrder) } as AddOrderPayload);
+          const orderResp = await addOrder({ ...newOrder, idempotencyKey: submitKey({ ...newOrder, upiAttempt: upiAttempt.current }) } as AddOrderPayload);
           targetOrderId = (orderResp.data as { data: { _id: string } }).data._id;
         } catch (error) {
           enqueueSnackbar(errorMessage(error, "Failed to create order. Please try again."), { variant: "error" });
@@ -202,19 +204,24 @@ const Bill: React.FC<BillProps> = ({ loadedOrder }) => {
     try {
       await completeOrder(targetOrderId, paidAmount, "Online", isFullyPaid);
       setIsUpiModalOpen(false);
+      pendingUpi.current = null;
     } catch (error) {
+      if (pendingUpi.current) pendingUpi.current.confirmFailed = true;
       enqueueSnackbar(errorMessage(error, "Failed to record payment."), { variant: "error" });
       queryClient.invalidateQueries({ queryKey: ["orders"] });
     } finally {
       setIsUpiConfirming(false);
-      pendingUpi.current = null;
     }
   };
 
   const handleUpiClose = () => {
     if (isUpiConfirming) return;
-    // If we created a new order just for the QR, cancel it
-    if (!orderId && pendingUpi.current?.targetOrderId) {
+    if (pendingUpi.current?.confirmFailed) {
+      // The payment may have been saved even though the reply was lost, so never cancel here.
+      enqueueSnackbar("Check this order in Orders before taking payment again.", { variant: "warning" });
+    } else if (!orderId && pendingUpi.current?.targetOrderId) {
+      // If we created a new order just for the QR, cancel it
+      upiAttempt.current += 1;
       updateOrder({ id: pendingUpi.current.targetOrderId, orderStatus: "Cancelled" }).catch(() => {
         enqueueSnackbar("Could not cancel the unpaid order. Cancel it from Orders.", { variant: "error" });
       });

@@ -103,9 +103,7 @@ const TableCard: React.FC<TableCardProps> = ({ id, name, status, initials, seats
     <>
     <div
       onClick={handleClick}
-      className={`glass-card rounded-2xl p-5 transition-all duration-300 ${
-        !isBooked ? "cursor-pointer hover:shadow-glow hover:-translate-y-1" : "cursor-default"
-      }`}
+      className="glass-card rounded-2xl p-5 transition-all duration-300 cursor-pointer hover:shadow-glow hover:-translate-y-1"
     >
       <div className="flex items-center justify-between mb-5">
         <h3 className="font-display text-lg font-bold text-dhaba-text">
@@ -139,7 +137,7 @@ const TableCard: React.FC<TableCardProps> = ({ id, name, status, initials, seats
           <span>{isVirtual ? "No table" : `${seats} seats`}</span>
         </div>
         {!isVirtual && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
             {confirmFree ? (
               <>
                 <span className="text-[11px] text-dhaba-danger font-bold">Bill still open. Free?</span>
