@@ -83,6 +83,17 @@ export function useAdminNotify(enabled = true, onReminders?: (r: ReminderItem[])
       if (es.readyState === EventSource.CLOSED) es.close();
     };
 
-    return () => es.close();
+    // A left page can stay in memory with its connection open; over HTTP/1.1 six of those block every request.
+    // If the browser brings such a page back, reload it: its lists are stale and its stream is closed.
+    const onHide = () => es.close();
+    const onShow = (e: PageTransitionEvent) => { if (e.persisted) window.location.reload(); };
+    window.addEventListener("pagehide", onHide);
+    window.addEventListener("pageshow", onShow);
+
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      window.removeEventListener("pageshow", onShow);
+      es.close();
+    };
   }, [enabled, queryClient, addNotification, onReminders]);
 }

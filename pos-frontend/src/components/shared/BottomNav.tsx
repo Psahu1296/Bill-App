@@ -41,7 +41,7 @@ const BottomNav: React.FC = () => {
   const onSpecialCheck = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { checked } = e.target;
     setIsDriver(checked);
-    if (checked) { setName("Driver"); setPhone("214214214"); setGuestCount(1); }
+    if (checked) { setName("Driver"); setPhone("0000000000"); setGuestCount(1); }
     else { setName(""); setPhone(""); setGuestCount(0); }
   };
 

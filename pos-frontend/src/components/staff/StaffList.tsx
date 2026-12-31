@@ -40,7 +40,7 @@ const StaffList: React.FC<StaffListProps> = ({
   return (
     <div className="space-y-3">
       {staff.map(s => {
-        const roleConf = ROLE_CONFIG[s.role];
+        const roleConf = ROLE_CONFIG[s.role] ?? ROLE_CONFIG.other;
         const isExpanded = expandedId === s._id;
         return (
           <motion.div key={s._id} layout className="glass-card rounded-2xl overflow-hidden">

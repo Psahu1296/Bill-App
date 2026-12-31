@@ -31,6 +31,8 @@ function Layout() {
   return (
     <>
       {!hideHeaderRoutes.includes(location.pathname) && <Header />}
+      {/* Keyed by page: a crash stays on its own screen and clears when you leave it. */}
+      <ErrorBoundary key={location.pathname}>
       <Routes>
         <Route
           path="/"
@@ -207,6 +209,7 @@ function Layout() {
         />
         <Route path="*" element={<div>Not Found</div>} />
       </Routes>
+      </ErrorBoundary>
     </>
   );
 }
