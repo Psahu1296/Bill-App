@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { FaArrowLeft } from "react-icons/fa";
 import DishBoard, { type DishBoardHandle } from "../components/quickOrder/DishBoard";
 import RoundCart from "../components/quickOrder/RoundCart";
@@ -8,7 +8,8 @@ import TokenDialog from "../components/quickOrder/TokenDialog";
 import { useSendRound } from "../hooks/useSendRound";
 
 const QuickOrder: React.FC = () => {
-  const round = useSendRound();
+  const [searchParams] = useSearchParams();
+  const round = useSendRound(searchParams.get("table") ?? "");
   const { cart, closeResult } = round;
   const boardRef = useRef<DishBoardHandle>(null);
 

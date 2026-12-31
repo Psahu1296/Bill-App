@@ -14,8 +14,8 @@ const MAX_QUANTITY = 200;
 const cap = (quantity: number) => Math.min(MAX_QUANTITY, quantity);
 const dishKey = (dishId: string, size: string) => `${dishId}|${size}`;
 
-export function useRoundCart() {
-  const [lines, setLines] = useState<CartLine[]>([]);
+export function useRoundCart(initialLines: CartLine[] = []) {
+  const [lines, setLines] = useState<CartLine[]>(initialLines);
 
   const add = useCallback((dish: Dish, variant: DishVariant, qty: number) => {
     const key = dishKey(dish._id, variant.size);

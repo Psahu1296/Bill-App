@@ -11,6 +11,7 @@ import { useAppDispatch } from "../../redux/hooks";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updateOrderStatus, deleteOrder } from "../../https/index";
 import { enqueueSnackbar } from "notistack";
+import { errorMessage, seen } from "../../utils/orderGuard";
 import PayRemainingModal from "./PayRemainingModal";
 import DeleteOrderModal from "./DeleteOrderModal";
 import OrderStatusSwitcher from "./OrderStatusSwitcher";
@@ -106,7 +107,7 @@ const OrderCard: React.FC<OrderCardProps> = ({ order }) => {
       updateOrderStatus({
         orderId: order._id,
         orderStatus: newStatus,
-        paymentStatus: order.paymentStatus,
+        expected: newStatus === "Completed" || newStatus === "Cancelled" ? seen(order) : undefined,
       }),
     onSuccess: (_, newStatus) => {
       enqueueSnackbar(`Status updated to "${newStatus}"`, { variant: "success" });
@@ -118,8 +119,9 @@ const OrderCard: React.FC<OrderCardProps> = ({ order }) => {
         queryClient.invalidateQueries({ queryKey: ["earnings"] });
       }
     },
-    onError: () => {
-      enqueueSnackbar("Failed to update status.", { variant: "error" });
+    onError: (error) => {
+      enqueueSnackbar(errorMessage(error, "Failed to update status."), { variant: "error" });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
     },
   });
 

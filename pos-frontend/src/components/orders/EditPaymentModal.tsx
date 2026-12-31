@@ -4,6 +4,7 @@ import { FaTimes, FaEdit } from "react-icons/fa";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updateOrder } from "../../https";
 import { enqueueSnackbar } from "notistack";
+import { errorMessage } from "../../utils/orderGuard";
 import type { Order, PaymentMethod } from "../../types";
 
 interface EditPaymentModalProps {
@@ -15,6 +16,8 @@ const PAYMENT_METHODS: PaymentMethod[] = ["Cash", "Online"];
 
 const EditPaymentModal: React.FC<EditPaymentModalProps> = ({ order, onClose }) => {
   const queryClient = useQueryClient();
+  // The order as this form was filled; a payment taken since then must not be overwritten.
+  const [opened] = useState(order);
   const [amountPaid, setAmountPaid] = useState(String((order.amountPaid || 0).toFixed(2)));
   const [payMethod, setPayMethod] = useState<PaymentMethod>(order.paymentMethod ?? "Cash");
 
@@ -29,6 +32,7 @@ const EditPaymentModal: React.FC<EditPaymentModalProps> = ({ order, onClose }) =
         id: order._id,
         amountPaid: paid,
         paymentMethod: payMethod,
+        expected: { amountPaid: opened.amountPaid || 0 },
         paymentStatus: isFullyPaid ? "Paid" : "Pending",
       } as unknown as { id: string; [key: string]: unknown }),
     onSuccess: () => {
@@ -39,8 +43,9 @@ const EditPaymentModal: React.FC<EditPaymentModalProps> = ({ order, onClose }) =
       enqueueSnackbar("Payment updated.", { variant: "success" });
       onClose();
     },
-    onError: (err: { response?: { data?: { message?: string } } }) => {
-      enqueueSnackbar(err.response?.data?.message || "Failed to update payment.", { variant: "error" });
+    onError: (err) => {
+      enqueueSnackbar(errorMessage(err, "Failed to update payment."), { variant: "error" });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
     },
   });
 

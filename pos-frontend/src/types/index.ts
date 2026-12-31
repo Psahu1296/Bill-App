@@ -242,6 +242,8 @@ export interface AddOrderPayload {
     razorpay_order_id: string;
     razorpay_payment_id: string;
   };
+  /** Same key → the server returns the same order instead of saving a second one. */
+  idempotencyKey?: string;
 }
 
 // ── Kitchen tokens ────────────────────────────────────────────────────────────

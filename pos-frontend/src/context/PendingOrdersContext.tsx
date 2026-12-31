@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useReducer, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
 import { enqueueSnackbar } from "notistack";
 import { useAppDispatch } from "../redux/hooks";
 import { updateList } from "../redux/slices/cartSlice";
@@ -91,7 +92,7 @@ export function PendingOrdersProvider({ children }: { children: React.ReactNode 
     }
 
     navigate("/menu");
-    enqueueSnackbar("Order couldn't be saved — cart restored.", { variant: "error" });
+    enqueueSnackbar("Order couldn't be saved. Check Orders before sending it again.", { variant: "error" });
   }, [navigate, reduxDispatch]);
 
   // isLastChance = true means: if this attempt also fails, restore cart instead of queuing another retry
@@ -102,14 +103,17 @@ export function PendingOrdersProvider({ children }: { children: React.ReactNode 
     isLastChance = false,
   ) => {
     try {
-      await addOrder(payload);
+      await addOrder({ ...payload, idempotencyKey: localId });
       dispatch({ type: "SET_STATUS", localId, status: "saved" });
       invalidate();
       setTimeout(() => dispatch({ type: "REMOVE", localId }), 3000);
-    } catch {
+    } catch (error) {
+      const status = isAxiosError(error) ? error.response?.status : undefined;
+      // A 4xx will not improve on its own.
+      const rejected = !!status && status >= 400 && status < 500;
       if (isLastChance) {
         restoreAndEdit(localId);
-      } else if (attempt < MAX_AUTO_RETRIES) {
+      } else if (!rejected && attempt < MAX_AUTO_RETRIES) {
         dispatch({ type: "INC_RETRIES", localId });
         // Exponential backoff: 2s → 4s → 6s
         setTimeout(() => fire(localId, payload, attempt + 1), 2000 * (attempt + 1));

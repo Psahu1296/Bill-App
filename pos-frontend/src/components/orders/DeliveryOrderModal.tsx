@@ -15,6 +15,7 @@ import { setCustomer, updateTable as tableStateUpdate } from "../../redux/slices
 import { updateList } from "../../redux/slices/cartSlice";
 import { updateOrderStatus } from "../../https/index";
 import { formatDateAndTime } from "../../utils/index";
+import { errorMessage, seen } from "../../utils/orderGuard";
 import PayRemainingModal from "./PayRemainingModal";
 import type { Order, OrderStatus } from "../../types";
 
@@ -69,7 +70,11 @@ const DeliveryOrderModal: React.FC<Props> = ({ order, onClose }) => {
 
   const statusMutation = useMutation({
     mutationFn: (newStatus: OrderStatus) =>
-      updateOrderStatus({ orderId: order._id, orderStatus: newStatus, paymentStatus: order.paymentStatus }),
+      updateOrderStatus({
+        orderId: order._id,
+        orderStatus: newStatus,
+        expected: newStatus === "Completed" || newStatus === "Cancelled" ? seen(order) : undefined,
+      }),
     onSuccess: (_, newStatus) => {
       enqueueSnackbar(
         newStatus === "Cancelled" ? "Order rejected." : `Status → ${newStatus}`,
@@ -78,7 +83,10 @@ const DeliveryOrderModal: React.FC<Props> = ({ order, onClose }) => {
       queryClient.invalidateQueries({ queryKey: ["orders"] });
       if (newStatus === "Cancelled") onClose();
     },
-    onError: () => enqueueSnackbar("Failed to update status.", { variant: "error" }),
+    onError: (error) => {
+      enqueueSnackbar(errorMessage(error, "Failed to update status."), { variant: "error" });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
+    },
   });
 
   const handleEditOrder = () => {

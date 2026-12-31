@@ -41,7 +41,7 @@ const PayModal: React.FC<PayModalProps> = ({ isOpen, onClose, order, isPending, 
       setAmountPaying(outstanding > 0 ? String(Math.ceil(outstanding)) : "");
       setSelectedPaymentMethod("Cash");
     }
-  }, [isOpen, order]);
+  }, [isOpen, outstanding]);
 
   const handleSubmit = () => {
     if (!hasInput || isNaN(payingRaw) || payingNum < 0) {

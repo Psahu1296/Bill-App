@@ -4,6 +4,7 @@ import { FaTimes, FaMoneyBillWave } from "react-icons/fa";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getOrders, updateOrder } from "../../https";
 import { enqueueSnackbar } from "notistack";
+import { errorMessage, seen } from "../../utils/orderGuard";
 import type { CustomerLedger, Order } from "../../types";
 
 interface SettleOrdersModalProps {
@@ -92,6 +93,7 @@ const SettleOrdersModal: React.FC<SettleOrdersModalProps> = ({ isOpen, onClose, 
           paymentMethod: payMethod,
           paymentStatus: fullyPaid ? "Paid" : "Pending",
           orderStatus: "Completed",
+          expected: seen(order),
         } as { id: string; [key: string]: unknown });
 
         leftover -= applyAmount;
@@ -110,8 +112,11 @@ const SettleOrdersModal: React.FC<SettleOrdersModalProps> = ({ isOpen, onClose, 
         { variant: "success" }
       );
       onClose();
-    } catch {
-      enqueueSnackbar("Failed to settle orders. Please try again.", { variant: "error" });
+    } catch (error) {
+      enqueueSnackbar(errorMessage(error, "Failed to settle orders. Please try again."), { variant: "error" });
+      // Some orders may already be saved.
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: ["customerLedgers"] });
     } finally {
       setIsSubmitting(false);
     }

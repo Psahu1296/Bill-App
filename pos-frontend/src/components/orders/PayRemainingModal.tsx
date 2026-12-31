@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FaTimes, FaMoneyBillWave } from "react-icons/fa";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updateOrder } from "../../https";
 import { enqueueSnackbar } from "notistack";
+import { errorMessage, seen } from "../../utils/orderGuard";
 import type { Order, PaymentMethod, OrderStatus } from "../../types";
 
 interface PayRemainingModalProps {
@@ -33,8 +34,17 @@ const PayRemainingModal: React.FC<PayRemainingModalProps> = ({
   const isOverpay = hasInput && paying > balanceDue + 0.01;
   const isFullPay = hasInput && paying >= balanceDue - 0.01;
 
+  // A round added while this is open changes what the customer owes.
+  const shownDue = useRef(balanceDue);
+  useEffect(() => {
+    if (shownDue.current === balanceDue) return;
+    shownDue.current = balanceDue;
+    setAmount(balanceDue.toFixed(2));
+    enqueueSnackbar(`Bill changed, now ₹${balanceDue.toFixed(2)} due`, { variant: "warning" });
+  }, [balanceDue]);
+
   const paymentMutation = useMutation({
-    mutationFn: (updates: Partial<Order> & { id: string }) =>
+    mutationFn: (updates: Partial<Order> & { id: string; expected: ReturnType<typeof seen> }) =>
       updateOrder(updates as unknown as { id: string; [key: string]: unknown }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["earnings"] });
@@ -46,8 +56,9 @@ const PayRemainingModal: React.FC<PayRemainingModalProps> = ({
       enqueueSnackbar("Payment recorded successfully!", { variant: "success" });
       onSuccess();
     },
-    onError: (error: { response?: { data?: { message?: string } } }) => {
-      enqueueSnackbar(error.response?.data?.message || "Failed to process payment.", { variant: "error" });
+    onError: (error) => {
+      enqueueSnackbar(errorMessage(error, "Failed to process payment."), { variant: "error" });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
     },
   });
 
@@ -57,6 +68,7 @@ const PayRemainingModal: React.FC<PayRemainingModalProps> = ({
       orderStatus: "Completed" as OrderStatus,
       amountPaid: order.amountPaid || 0,
       paymentStatus: "Pending" as typeof order.paymentStatus,
+      expected: seen(order),
     });
   };
 
@@ -79,6 +91,7 @@ const PayRemainingModal: React.FC<PayRemainingModalProps> = ({
       paymentMethod: payMethod,
       paymentStatus: (fullyPaid ? "Paid" : "Pending") as typeof order.paymentStatus,
       orderStatus: "Completed" as OrderStatus,
+      expected: seen(order),
     });
   };
 

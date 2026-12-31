@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { IoPrintOutline } from "react-icons/io5";
 import type { Order, OrderStatus, PaymentStatus } from "../../types";
 import { useNotifications } from "../../context/NotificationContext";
+import { errorMessage, seen } from "../../utils/orderGuard";
 
 const RecentOrders: React.FC = () => {
   const queryClient = useQueryClient();
@@ -57,13 +58,28 @@ const RecentOrders: React.FC = () => {
   };
 
   const orderStatusUpdateMutation = useMutation({
-    mutationFn: ({ orderId, orderStatus }: { orderId: string; orderStatus: OrderStatus }) =>
-      updateOrderStatus({ orderId, orderStatus, paymentStatus: (orderStatus === "Completed" ? "Paid" : "Pending") as PaymentStatus }),
+    mutationFn: ({ order, orderStatus }: { order: Order; orderStatus: OrderStatus }) => {
+      // Only moving into or out of Completed touches the payment; a prepaid order stays paid.
+      const paymentStatus: PaymentStatus | undefined =
+        orderStatus === "Completed" ? "Paid" : order.orderStatus === "Completed" ? "Pending" : undefined;
+      return updateOrderStatus({
+        orderId: order._id,
+        orderStatus,
+        paymentStatus,
+        expected: orderStatus === "Completed" || orderStatus === "Cancelled" ? seen(order) : undefined,
+      });
+    },
     onSuccess: () => {
       enqueueSnackbar("Order status updated!", { variant: "success" });
       queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: ["tables"] });
+      queryClient.invalidateQueries({ queryKey: ["earnings"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboardEarnings"] });
     },
-    onError: () => { enqueueSnackbar("Failed to update!", { variant: "error" }); },
+    onError: (error) => {
+      enqueueSnackbar(errorMessage(error, "Failed to update!"), { variant: "error" });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
+    },
   });
 
   const todayStr = (() => {
@@ -120,7 +136,7 @@ const RecentOrders: React.FC = () => {
                     className="glass-input rounded-lg px-3 py-1.5 text-xs font-bold focus:outline-none appearance-none"
                     style={{ color: order.orderStatus === "Ready" || order.orderStatus === "Completed" ? "hsl(var(--dhaba-success))" : "hsl(var(--dhaba-accent))" }}
                     value={order.orderStatus}
-                    onChange={(e) => orderStatusUpdateMutation.mutate({ orderId: order._id, orderStatus: e.target.value as OrderStatus })}
+                    onChange={(e) => orderStatusUpdateMutation.mutate({ order, orderStatus: e.target.value as OrderStatus })}
                   >
                     <option value="In Progress">In Progress</option>
                     <option value="Ready">Ready</option>

@@ -6,7 +6,9 @@ import { removeCustomer, updateTable as tableStateUpdate } from "../../redux/sli
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updateTable, deleteTable } from "../../https";
 import { removeAllItems } from "../../redux/slices/cartSlice";
-import { useAppDispatch } from "../../redux/hooks";
+import { useAppDispatch, useAppSelector } from "../../redux/hooks";
+import { enqueueSnackbar } from "notistack";
+import { errorMessage } from "../../utils/orderGuard";
 import { MdChair } from "react-icons/md";
 import { MdQrCode2, MdDownload, MdClose, MdDeleteOutline } from "react-icons/md";
 import { QRCodeCanvas } from "qrcode.react";
@@ -29,6 +31,8 @@ const TableCard: React.FC<TableCardProps> = ({ id, name, status, initials, seats
 
   const [showQr, setShowQr] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmFree, setConfirmFree] = useState(false);
+  const customerName = useAppSelector((state) => state.customer.customerName);
   const [tunnelUrl, setTunnelUrl] = useState<string | null>(null);
   const qrRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -52,14 +56,22 @@ const TableCard: React.FC<TableCardProps> = ({ id, name, status, initials, seats
     link.click();
   };
 
+  // With a customer filled in, a free table goes to the menu; otherwise (and to add a round) Quick Order.
   const handleClick = () => {
-    if (isBooked) return;
-    dispatch(tableStateUpdate({ table: { tableId: id, tableNo: name } }));
-    navigate("/menu");
+    if (customerName && !isBooked) {
+      dispatch(tableStateUpdate({ table: { tableId: id, tableNo: name } }));
+      navigate("/menu");
+      return;
+    }
+    navigate(`/quick-order?table=${id}`);
   };
 
   const onChangeStatus = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (isBooked && orderId) {
+      setConfirmFree(true);
+      return;
+    }
     tableUpdateMutation.mutate({ tableId: id, status: isBooked ? "Available" : "Booked", orderId: isBooked ? null : (orderId ?? null) });
   };
 
@@ -70,6 +82,10 @@ const TableCard: React.FC<TableCardProps> = ({ id, name, status, initials, seats
       dispatch(removeAllItems());
       queryClient.invalidateQueries({ queryKey: ["tables"] });
       queryClient.invalidateQueries({ queryKey: ["orders"] });
+      setConfirmFree(false);
+    },
+    onError: (error) => {
+      enqueueSnackbar(errorMessage(error, "Failed to update table."), { variant: "error" });
     },
   });
 
@@ -77,6 +93,9 @@ const TableCard: React.FC<TableCardProps> = ({ id, name, status, initials, seats
     mutationFn: () => deleteTable(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tables"] });
+    },
+    onError: (error) => {
+      enqueueSnackbar(errorMessage(error, "Failed to delete table."), { variant: "error" });
     },
   });
 
@@ -121,7 +140,23 @@ const TableCard: React.FC<TableCardProps> = ({ id, name, status, initials, seats
         </div>
         {!isVirtual && (
           <div className="flex items-center gap-2">
-            {confirmDelete ? (
+            {confirmFree ? (
+              <>
+                <span className="text-[11px] text-dhaba-danger font-bold">Bill still open. Free?</span>
+                <button
+                  className="text-xs font-bold px-2.5 py-1.5 rounded-xl bg-dhaba-danger/15 text-dhaba-danger hover:bg-dhaba-danger/30 transition-colors"
+                  onClick={(e) => { e.stopPropagation(); tableUpdateMutation.mutate({ tableId: id, status: "Available", orderId: null }); }}
+                >
+                  Yes
+                </button>
+                <button
+                  className="text-xs font-bold px-2.5 py-1.5 rounded-xl bg-dhaba-surface text-dhaba-muted hover:text-dhaba-text transition-colors"
+                  onClick={(e) => { e.stopPropagation(); setConfirmFree(false); }}
+                >
+                  No
+                </button>
+              </>
+            ) : confirmDelete ? (
               <>
                 <span className="text-[11px] text-dhaba-danger font-bold">Sure?</span>
                 <button

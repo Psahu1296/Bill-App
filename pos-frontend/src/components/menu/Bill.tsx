@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 import { getTotalPrice } from "../../redux/slices/cartSlice";
-import { addOrder, updateOrder, getOrderById } from "../../https/index";
+import { addOrder, updateOrder } from "../../https/index";
 import { enqueueSnackbar } from "notistack";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { removeAllItems } from "../../redux/slices/cartSlice";
 import { removeCustomer } from "../../redux/slices/customerSlice";
 import Invoice from "../invoice/Invoice";
@@ -14,8 +14,15 @@ import { useAppDispatch } from "../../redux/hooks";
 import type { RootState } from "../../redux/store";
 import type { Order, AddOrderPayload, PaymentMethod, OrderStatus } from "../../types";
 import { usePendingOrders } from "../../context/PendingOrdersContext";
+import { useSubmitKey } from "../../hooks/useSubmitKey";
+import { errorMessage, lastBatch, seen } from "../../utils/orderGuard";
 
-const Bill: React.FC = () => {
+interface BillProps {
+  /** The saved order being edited, once it has loaded. */
+  loadedOrder?: Order | null;
+}
+
+const Bill: React.FC<BillProps> = ({ loadedOrder }) => {
   const dispatch = useAppDispatch();
   const [param] = useSearchParams();
   const [isPayModalOpen, setIsPayModalOpen] = useState(false);
@@ -35,35 +42,16 @@ const Bill: React.FC = () => {
   const roundOff = roundedTotal - afterDiscount;
   const finalTotal = roundedTotal;
 
-  // Fetch saved order when editing an existing one — bills must come from DB, not UI
-  const { data: existingOrderRes } = useQuery({
-    queryKey: ["order", orderId],
-    queryFn: () => getOrderById(orderId!),
-    enabled: !!orderId,
-  });
-  const existingOrder = (existingOrderRes?.data as { data?: Order })?.data;
-
-  // Auto-update bills in DB whenever tax/discount/roundoff changes for an existing order
-  const billSyncDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isFirstRender = useRef(true);
+  // Start from the saved discount and round off, so saving does not drop them.
   useEffect(() => {
-    if (isFirstRender.current) { isFirstRender.current = false; return; }
-    if (!orderId) return;
-    if (billSyncDebounce.current) clearTimeout(billSyncDebounce.current);
-    billSyncDebounce.current = setTimeout(() => {
-      updateOrder({
-        id: orderId,
-        bills: {
-          total: Math.floor(total),
-          ...(discount > 0 && { discount }),
-          ...(roundOffEnabled && roundOff !== 0 && { roundOff }),
-          totalWithTax: Math.round(finalTotal),
-        },
-      } as { id: string; [key: string]: unknown });
-    }, 500);
-    return () => { if (billSyncDebounce.current) clearTimeout(billSyncDebounce.current); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [discount, roundOffEnabled, orderId, total]);
+    if (!loadedOrder) return;
+    setDiscount(loadedOrder.bills.discount ?? 0);
+    setRoundOffEnabled(Boolean(loadedOrder.bills.roundOff));
+  }, [loadedOrder]);
+
+  // An existing order cannot be saved or paid before it has loaded.
+  const awaitingOrder = !!orderId && !loadedOrder;
+  const submitKey = useSubmitKey();
 
   const { submit: submitPending } = usePendingOrders();
   const [isPaymentProcessing, setIsPaymentProcessing] = useState(false);
@@ -92,12 +80,19 @@ const Bill: React.FC = () => {
     paymentMethod,
   });
 
+  /** The edit of a saved order, refused by the server if the order moved on since it loaded. */
+  const buildOrderEdit = (saved: Order) => {
+    const { items, bills } = buildOrderData();
+    return { items, bills, expected: { ...seen(saved), batch: lastBatch(saved.items) } };
+  };
+
   type OrderMutationData = AddOrderPayload & { id?: string };
 
   const handlePlaceOrder = () => {
     if (orderId) {
+      if (!loadedOrder) return;
       // Updating an existing order — keep blocking so admin sees confirmation
-      orderMutation.mutate({ id: orderId, ...buildOrderData() } as unknown as OrderMutationData);
+      orderMutation.mutate({ id: orderId, ...buildOrderEdit(loadedOrder) } as unknown as OrderMutationData);
       return;
     }
     // New order — optimistic: clear UI immediately, submit in background
@@ -124,18 +119,19 @@ const Bill: React.FC = () => {
       setIsPayModalOpen(false);
       navigate("/", { replace: true });
     },
-    onError: (error: { response?: { data?: { message?: string } } }) => {
-      enqueueSnackbar(error.response?.data?.message || "Failed to place order.", { variant: "error" });
+    onError: (error) => {
+      enqueueSnackbar(errorMessage(error, "Failed to place order."), { variant: "error" });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
     },
   });
 
   const isAnyPaymentPending = orderMutation.isPending || isPaymentProcessing;
 
   const completeOrder = async (targetId: string, paidAmount: number, payMethod: PaymentMethod, isFullyPaid: boolean) => {
-    const amountAlreadyPaid = existingOrder?.amountPaid ?? orderInfo?.amountPaid ?? 0;
     return updateOrder({
       id: targetId,
-      amountPaid: orderId ? amountAlreadyPaid + paidAmount : paidAmount,
+      ...(orderId && loadedOrder ? buildOrderEdit(loadedOrder) : {}),
+      amountPaid: orderId ? (loadedOrder?.amountPaid ?? 0) + paidAmount : paidAmount,
       paymentMethod: payMethod,
       paymentStatus: isFullyPaid ? "Paid" : "Pending",
       orderStatus: "Completed",
@@ -162,10 +158,11 @@ const Bill: React.FC = () => {
       let targetOrderId: string | null = orderId;
       if (!targetOrderId) {
         try {
-          const orderResp = await addOrder({ ...buildOrderData(), paymentStatus: "Pending" });
+          const newOrder = { ...buildOrderData(), paymentStatus: "Pending" as const };
+          const orderResp = await addOrder({ ...newOrder, idempotencyKey: submitKey(newOrder) } as AddOrderPayload);
           targetOrderId = (orderResp.data as { data: { _id: string } }).data._id;
-        } catch {
-          enqueueSnackbar("Failed to create order. Please try again.", { variant: "error" });
+        } catch (error) {
+          enqueueSnackbar(errorMessage(error, "Failed to create order. Please try again."), { variant: "error" });
           return;
         }
       }
@@ -176,23 +173,23 @@ const Bill: React.FC = () => {
     }
 
     if (orderId) {
-      // Existing order: never rebake bills — only send payment fields
       setIsPaymentProcessing(true);
       completeOrder(orderId, paidAmount, payMethod, isFullyPaid)
-        .catch((error: { response?: { data?: { message?: string } } }) => {
-          enqueueSnackbar(error.response?.data?.message || "Failed to process payment.", { variant: "error" });
+        .catch((error) => {
+          enqueueSnackbar(errorMessage(error, "Failed to process payment."), { variant: "error" });
+          queryClient.invalidateQueries({ queryKey: ["orders"] });
         })
         .finally(() => setIsPaymentProcessing(false));
     } else {
       // New order: bake in current bills (discount/roundoff) + payment
-      const orderData = buildOrderData();
-      orderMutation.mutate({
-        ...orderData,
+      const newOrder = {
+        ...buildOrderData(),
         amountPaid: paidAmount,
         paymentMethod: payMethod,
         paymentStatus: isFullyPaid ? "Paid" : "Pending",
         orderStatus: isFullyPaid ? "Completed" : "In Progress",
-      } as unknown as OrderMutationData);
+      };
+      orderMutation.mutate({ ...newOrder, idempotencyKey: submitKey(newOrder) } as unknown as OrderMutationData);
     }
   };
 
@@ -205,9 +202,9 @@ const Bill: React.FC = () => {
     try {
       await completeOrder(targetOrderId, paidAmount, "Online", isFullyPaid);
       setIsUpiModalOpen(false);
-    } catch (error: unknown) {
-      const err = error as { response?: { data?: { message?: string } } };
-      enqueueSnackbar(err.response?.data?.message || "Failed to record payment.", { variant: "error" });
+    } catch (error) {
+      enqueueSnackbar(errorMessage(error, "Failed to record payment."), { variant: "error" });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
     } finally {
       setIsUpiConfirming(false);
       pendingUpi.current = null;
@@ -218,7 +215,9 @@ const Bill: React.FC = () => {
     if (isUpiConfirming) return;
     // If we created a new order just for the QR, cancel it
     if (!orderId && pendingUpi.current?.targetOrderId) {
-      updateOrder({ id: pendingUpi.current.targetOrderId, orderStatus: "Cancelled" }).catch(() => {});
+      updateOrder({ id: pendingUpi.current.targetOrderId, orderStatus: "Cancelled" }).catch(() => {
+        enqueueSnackbar("Could not cancel the unpaid order. Cancel it from Orders.", { variant: "error" });
+      });
     }
     pendingUpi.current = null;
     setIsUpiModalOpen(false);
@@ -227,11 +226,11 @@ const Bill: React.FC = () => {
   // For PayModal: use DB data for existing orders but always override bills with
   // the locally-computed total so the modal reflects discount/roundoff instantly
   // without waiting for a query refetch.
-  const currentOrderData = orderId && existingOrder
+  const currentOrderData = orderId && loadedOrder
     ? {
-        ...existingOrder,
+        ...loadedOrder,
         bills: {
-          ...existingOrder.bills,
+          ...loadedOrder.bills,
           totalWithTax: Math.round(finalTotal),
         },
       }
@@ -319,7 +318,7 @@ const Bill: React.FC = () => {
       <div className="space-y-2">
         <button
           onClick={handlePlaceOrder}
-          disabled={!!orderId && orderMutation.isPending}
+          disabled={awaitingOrder || (!!orderId && orderMutation.isPending)}
           className="w-full btn-accent rounded-xl py-3 text-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {orderId && orderMutation.isPending
@@ -328,7 +327,7 @@ const Bill: React.FC = () => {
           {orderId ? "Update Order" : "Place Order"}
         </button>
         <button
-          disabled={isAnyPaymentPending}
+          disabled={awaitingOrder || isAnyPaymentPending}
           className="w-full py-2.5 rounded-xl bg-dhaba-success/10 text-dhaba-success font-bold text-sm border border-dhaba-success/20 hover:bg-dhaba-success/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           onClick={() => setIsPayModalOpen(true)}
         >

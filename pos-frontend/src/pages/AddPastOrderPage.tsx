@@ -11,6 +11,8 @@ import { PiTruckTrailerLight } from "react-icons/pi";
 import { getTables, addOrder } from "../https";
 import CustomerFields from "../components/shared/CustomerFields";
 import { getTodayISO } from "../utils";
+import { useSubmitKey } from "../hooks/useSubmitKey";
+import { errorMessage } from "../utils/orderGuard";
 import type { Table, Dish, DishVariant, OrderStatus, PaymentMethod } from "../types";
 import { type LocalCartItem } from "../components/orders/PastOrderItemBuilder";
 import PastOrderSummary from "../components/orders/PastOrderSummary";
@@ -140,19 +142,21 @@ const AddPastOrderPage: React.FC = () => {
   }, []);
 
   // ── Submit ────────────────────────────────────────────────────
+  const submitKey = useSubmitKey();
   const { mutate: submit, isPending } = useMutation({
     mutationFn: addOrder,
     onSuccess: () => {
       enqueueSnackbar("Past order added successfully!", { variant: "success" });
       queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: ["tables"] });
       queryClient.invalidateQueries({ queryKey: ["customerLedgers"] });
       queryClient.invalidateQueries({ queryKey: ["customerProfiles"] });
       queryClient.invalidateQueries({ queryKey: ["earnings"] });
       queryClient.invalidateQueries({ queryKey: ["dashboardEarnings"] });
       navigate("/orders");
     },
-    onError: (err: Error) => {
-      enqueueSnackbar("Failed to add order: " + err.message, { variant: "error" });
+    onError: (err) => {
+      enqueueSnackbar(errorMessage(err, "Failed to add order."), { variant: "error" });
     },
   });
 
@@ -173,7 +177,7 @@ const AddPastOrderPage: React.FC = () => {
     if (cartItems.length === 0) {
       enqueueSnackbar("Add at least one item", { variant: "warning" }); return;
     }
-    submit({
+    const payload: Parameters<typeof addOrder>[0] = {
       customerDetails: { name: walkIn ? "Driver" : name, phone: walkIn ? "0000000000" : phone, guests },
       orderType,
       orderStatus,
@@ -184,11 +188,12 @@ const AddPastOrderPage: React.FC = () => {
       paymentMethod,
       amountPaid: paid,
       orderDate: new Date(orderDate).toISOString(),
-    });
+    };
+    submit({ ...payload, idempotencyKey: submitKey(payload) });
   }, [
     customerName, customerPhone, guests, cartItems, amountPaidTouched, amountPaid,
     finalTotal, subtotal, discount, orderStatus, orderType, tableId, paymentMethod,
-    orderDate, submit, virtualTable,
+    orderDate, submit, submitKey, virtualTable,
   ]);
 
   // ── Render ────────────────────────────────────────────────────

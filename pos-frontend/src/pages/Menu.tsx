@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { enqueueSnackbar } from "notistack";
 import BottomNav from "../components/shared/BottomNav";
 import BackButton from "../components/shared/BackButton";
 import { MdRestaurantMenu } from "react-icons/md";
@@ -10,7 +11,7 @@ import { useSelector } from "react-redux";
 import { useAppDispatch } from "../redux/hooks";
 import { addItems, removeAllItems, updateList } from "../redux/slices/cartSlice";
 import { setCustomer, updateTable } from "../redux/slices/customerSlice";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { getOrderById } from "../https";
 import type { RootState } from "../redux/store";
 import type { Dish, DishVariant, Order } from "../types";
@@ -19,13 +20,19 @@ const Menu: React.FC = () => {
   const dispatch = useAppDispatch();
   const [searchParams] = useSearchParams();
   const orderId = searchParams.get("orderId");
+  const navigate = useNavigate();
+  // The order as loaded: the cart comes from it, and saving is checked against it.
+  const [loadedOrder, setLoadedOrder] = useState<Order | null>(null);
 
   useEffect(() => {
     document.title = "POS | Menu";
+    let ignore = false;
+    setLoadedOrder(null);
 
     if (orderId) {
       getOrderById(orderId)
         .then((res) => {
+          if (ignore) return;
           const orderData = res.data.data as Order;
           dispatch(
             setCustomer({
@@ -45,13 +52,17 @@ const Menu: React.FC = () => {
             );
           }
           dispatch(updateList(orderData.items));
+          setLoadedOrder(orderData);
         })
         .catch((err) => {
+          if (ignore) return;
           console.error("Failed to load order data:", err);
+          enqueueSnackbar("Could not load the order.", { variant: "error" });
         });
     }
 
     return () => {
+      ignore = true;
       dispatch(removeAllItems());
     };
   }, [dispatch, orderId]);
@@ -103,6 +114,18 @@ const Menu: React.FC = () => {
             </div>
           </div>
         </div>
+        {/* Table 0 is the parcel counter, not a real table. */}
+        {orderId && loadedOrder?.table && Number(loadedOrder.table.tableNo) !== 0 && (
+          <div className="flex items-center gap-3 px-10 pb-3 text-sm text-[#ababab]">
+            <span>Adding dishes? Send them from Quick Order so the kitchen gets a token.</span>
+            <button
+              onClick={() => navigate(`/quick-order?table=${loadedOrder.table!._id}`)}
+              className="rounded-xl px-3 py-1.5 text-sm font-bold text-dhaba-accent bg-dhaba-accent/10"
+            >
+              Quick Order
+            </button>
+          </div>
+        )}
         <MenuContainer onAddToCart={handleAddToCart} onAddCustom={handleAddCustom} />
       </div>
       <div className="flex-[1] bg-[#1a1a1a] mt-4 mr-3 h-[780px] rounded-lg pt-2 basis-[12%]">
@@ -110,7 +133,7 @@ const Menu: React.FC = () => {
         <hr className="border-[#2a2a2a] border-t-2" />
         <CartInfo />
         <hr className="border-[#2a2a2a] border-t-2" />
-        <Bill />
+        <Bill loadedOrder={loadedOrder} />
       </div>
       <BottomNav />
     </section>
