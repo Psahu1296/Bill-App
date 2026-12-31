@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { addConsumable, getAllStaff, getDishes } from "../../https";
 import { enqueueSnackbar } from "notistack";
 import type { ConsumableType, ConsumerType, StaffMember, Dish } from "../../types";
-import { QK } from "../../constants/queryKeys";
+import { QK, refreshOrders } from "../../constants/queryKeys";
 import { CONSUMERS, DEFAULT_TYPES, dishToType, type TypeConfig } from "../../constants/consumables";
 import { rupees } from "../../utils/money";
 import { Button, Dialog, Field, inputClass, Tabs } from "../ui";
@@ -100,11 +100,13 @@ const QuickConsumableModal: React.FC<QuickConsumableModalProps> = ({ onClose }) 
         pricePerUnit: activeVariant.price,
         consumerType,
         consumerName: resolvedName,
+        consumerPhone: consumerType === "customer" ? custPhone.trim() || undefined : undefined,
         staffIds: consumerType === "staff" ? selectedStaff : undefined,
       }),
     onSuccess: () => {
       enqueueSnackbar(`${selected.label} ×${qty} logged!`, { variant: "success" });
       queryClient.invalidateQueries({ queryKey: [QK.consumables] });
+      refreshOrders(queryClient); // tea is part of the day's earnings
       onClose();
     },
     onError: () => enqueueSnackbar("Failed to log entry.", { variant: "error" }),
