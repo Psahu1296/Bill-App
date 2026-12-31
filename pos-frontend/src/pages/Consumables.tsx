@@ -12,7 +12,8 @@ import {
   getAllStaff,
   getDishes,
 } from "../https";
-import type { ConsumableEntry, ConsumableType, ConsumableDailySummary, ConsumerType, StaffMember, Dish, StaffRole } from "../types";
+import type { ConsumableEntry, ConsumableType, ConsumableDailySummary, ConsumerType, StaffMember, Dish } from "../types";
+import { ROLE_CONFIG } from "../components/staff/constants";
 
 interface SizeVariant { label: string; price: number; }
 
@@ -50,10 +51,6 @@ const dishToConsumableType = (dish: Dish): ConsumableType | null => {
   if (n.includes("gutka")) return "gutka";
   if (n.includes("cigarette") || n.includes("cig")) return "cigarette";
   return null;
-};
-
-const ROLE_EMOJI: Record<StaffRole, string> = {
-  cook: "👨‍🍳", supplier: "🚚", owner: "👑", manager: "📋", delivery: "🏍️", other: "👤",
 };
 
 const getSummaryFromEntries = (entries: ConsumableEntry[], type: ConsumableType): ConsumableDailySummary => {
@@ -421,7 +418,7 @@ const Consumables: React.FC = () => {
                     {availableStaff.filter((s) => s.role !== "owner").map((s) => (
                       <button key={s._id} onClick={() => toggleStaffSelection(s._id)}
                         className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${formSelectedStaff.includes(s._id) ? "bg-dhaba-accent/20 text-dhaba-accent ring-1 ring-dhaba-accent/40" : "glass-input text-dhaba-muted hover:text-dhaba-text"}`}>
-                        {ROLE_EMOJI[s.role]} {s.name}
+                        {(ROLE_CONFIG[s.role] ?? ROLE_CONFIG.other).emoji} {s.name}
                         {formSelectedStaff.includes(s._id) && <FaTimes size={8} className="ml-1" />}
                       </button>
                     ))}

@@ -1,112 +1,66 @@
-import { motion } from "framer-motion";
+import React, { useId, useState } from "react";
+import { ROLES, roleLabel } from "./constants";
+import { useSaveStaff } from "./useStaff";
+import { Button, Dialog, Field, inputClass } from "../ui";
 import type { StaffMember, StaffRole } from "../../types";
-import { ROLES, ROLE_CONFIG } from "./constants";
 
-export interface StaffFormValues {
-  name: string;
-  phone: string;
-  role: StaffRole;
-  monthlySalary: string;
-}
+/** Adds a staff member, or changes the one given. */
+const AddStaffModal: React.FC<{ staff: StaffMember | null; onClose: () => void }> = ({ staff, onClose }) => {
+  const formId = useId();
+  const [form, setForm] = useState(() => ({
+    name: staff?.name ?? "",
+    phone: staff?.phone ?? "",
+    role: (staff?.role ?? "cook") as StaffRole,
+    monthlySalary: staff ? String(staff.monthlySalary) : "",
+  }));
+  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+  const save = useSaveStaff(staff?._id, onClose);
+  const complete = Boolean(form.name.trim() && form.phone.trim());
 
-interface AddStaffModalProps {
-  isOpen: boolean;
-  editingStaff: StaffMember | null;
-  form: StaffFormValues;
-  onFieldChange: <K extends keyof StaffFormValues>(key: K, value: StaffFormValues[K]) => void;
-  isPending: boolean;
-  onSave: () => void;
-  onClose: () => void;
-}
-
-const AddStaffModal: React.FC<AddStaffModalProps> = ({
-  isOpen, editingStaff, form, onFieldChange, isPending, onSave, onClose,
-}) => {
-  if (!isOpen) return null;
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!complete || save.isPending) return;
+    save.mutate({
+      name: form.name.trim(),
+      phone: form.phone.trim(),
+      role: form.role,
+      monthlySalary: Number(form.monthlySalary) || 0,
+    });
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 " onClick={onClose}>
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="glass-card rounded-2xl p-6 w-full max-w-md mx-4 space-y-5"
-        onClick={e => e.stopPropagation()}
-      >
-        <h2 className="font-display text-xl font-bold text-dhaba-text">
-          {editingStaff ? "Edit Staff" : "Add Staff"}
-        </h2>
-
-        <div>
-          <label className="text-xs text-dhaba-muted font-bold tracking-wider uppercase mb-2 block">Name</label>
-          <input
-            type="text"
-            value={form.name}
-            onChange={e => onFieldChange("name", e.target.value)}
-            placeholder="Full name"
-            className="glass-input w-full rounded-xl px-4 py-2.5 text-dhaba-text text-sm outline-none placeholder:text-dhaba-muted/50"
-          />
+    <Dialog
+      open
+      onClose={onClose}
+      closeOnOutside={false}
+      busy={save.isPending}
+      title={staff ? "Edit staff" : "Add staff"}
+      footer={
+        <>
+          <Button onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button type="submit" form={formId} variant="primary" disabled={!complete} loading={save.isPending}>{staff ? "Save" : "Add staff"}</Button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={submit} className="space-y-4">
+        <Field label="Name">
+          <input required value={form.name} onChange={(e) => set({ name: e.target.value })} className={inputClass} />
+        </Field>
+        <Field label="Phone">
+          <input required type="tel" value={form.phone} onChange={(e) => set({ phone: e.target.value })} className={inputClass} />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Role">
+            <select value={form.role} onChange={(e) => set({ role: e.target.value as StaffRole })} className={inputClass}>
+              {ROLES.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
+            </select>
+          </Field>
+          <Field label="Monthly pay (₹)">
+            <input type="number" value={form.monthlySalary} onChange={(e) => set({ monthlySalary: e.target.value })} className={inputClass} />
+          </Field>
         </div>
-
-        <div>
-          <label className="text-xs text-dhaba-muted font-bold tracking-wider uppercase mb-2 block">Phone</label>
-          <input
-            type="tel"
-            value={form.phone}
-            onChange={e => onFieldChange("phone", e.target.value)}
-            placeholder="Mobile number"
-            className="glass-input w-full rounded-xl px-4 py-2.5 text-dhaba-text text-sm outline-none placeholder:text-dhaba-muted/50"
-          />
-        </div>
-
-        <div>
-          <label className="text-xs text-dhaba-muted font-bold tracking-wider uppercase mb-2 block">Role</label>
-          <div className="grid grid-cols-3 gap-2">
-            {ROLES.map(r => (
-              <button
-                key={r}
-                onClick={() => onFieldChange("role", r)}
-                className={`py-2 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1 ${
-                  form.role === r ? "bg-dhaba-accent/15 text-dhaba-accent" : "glass-input text-dhaba-muted hover:text-dhaba-text"
-                }`}
-              >
-                {ROLE_CONFIG[r].emoji} {ROLE_CONFIG[r].label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <label className="text-xs text-dhaba-muted font-bold tracking-wider uppercase mb-2 block">Monthly Salary (₹)</label>
-          <input
-            type="number"
-            value={form.monthlySalary}
-            onChange={e => onFieldChange("monthlySalary", e.target.value)}
-            placeholder="e.g. 15000"
-            className="glass-input w-full rounded-xl px-4 py-2.5 text-dhaba-text text-sm outline-none placeholder:text-dhaba-muted/50"
-          />
-        </div>
-
-        <div className="flex gap-3">
-          <button
-            onClick={onClose}
-            disabled={isPending}
-            className="flex-1 glass-input rounded-xl py-2.5 text-dhaba-muted font-semibold text-sm hover:text-dhaba-text transition-colors disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={onSave}
-            disabled={isPending || !form.name.trim() || !form.phone.trim()}
-            className="flex-1 bg-gradient-warm text-dhaba-bg rounded-xl py-2.5 font-bold text-sm hover:shadow-glow transition-all disabled:opacity-60 flex items-center justify-center gap-2"
-          >
-            {isPending
-              ? <><div className="w-4 h-4 border-2 border-dhaba-bg border-t-transparent rounded-full animate-spin" />Saving…</>
-              : editingStaff ? "Update" : "Add Staff"
-            }
-          </button>
-        </div>
-      </motion.div>
-    </div>
+      </form>
+    </Dialog>
   );
 };
 

@@ -404,7 +404,7 @@ export interface ConsumableDailySummary {
 
 // ── Staff ─────────────────────────────────────────────────────────────────────
 
-export type StaffRole = "cook" | "supplier" | "owner" | "manager" | "delivery" | "other";
+export type StaffRole = "cook" | "waiter" | "supplier" | "owner" | "manager" | "delivery" | "other";
 
 export interface StaffPayment {
   _id: string;
