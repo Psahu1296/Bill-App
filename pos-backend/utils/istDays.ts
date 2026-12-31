@@ -14,3 +14,14 @@ export const getZonedStartOfMonthUtc = (date: Date) => fromZonedTime(startOfMont
 export const getZonedEndOfMonthUtc   = (date: Date) => fromZonedTime(endOfMonth(toZonedTime(date, TIMEZONE)), TIMEZONE);
 export const getZonedStartOfYearUtc  = (date: Date) => fromZonedTime(startOfYear(toZonedTime(date, TIMEZONE)), TIMEZONE);
 export const getZonedEndOfYearUtc    = (date: Date) => fromZonedTime(endOfYear(toZonedTime(date, TIMEZONE)), TIMEZONE);
+
+/** A filter for the Indian days `startDate` to `endDate` (YYYY-MM-DD), both included. No dates: no filter. */
+export function dayRangeFilter(column: string, startDate?: string, endDate?: string): Record<string, { $gte?: Date; $lte?: Date }> {
+  if (!startDate && !endDate) return {};
+  return {
+    [column]: {
+      ...(startDate && { $gte: getZonedStartOfDayUtc(new Date(startDate)) }),
+      ...(endDate && { $lte: getZonedEndOfDayUtc(new Date(endDate)) }),
+    },
+  };
+}

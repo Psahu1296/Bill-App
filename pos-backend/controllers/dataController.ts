@@ -8,24 +8,26 @@ import {
   CustomerLedger, ArchivedLedger, Payment, Expense, DailyEarning,
 } from "../models";
 import * as userRepo from "../repositories/userRepo";
+import { dayRangeFilter } from "../utils/istDays";
 
 // ─── Stats ────────────────────────────────────────────────────────────────────
 
 export const getStats = async (_req: Request, res: Response, next: NextFunction) => {
   try {
-    const [orders, staff, consumables, tables, dishes, ledger] = await Promise.all([
+    const [orders, staff, consumables, tables, dishes, ledger, storage] = await Promise.all([
       Order.countDocuments(),
       Staff.countDocuments(),
       Consumable.countDocuments(),
       Table.countDocuments(),
       Dish.countDocuments(),
       CustomerLedger.countDocuments(),
+      mongoose.connection.db!.stats(),
     ]);
 
     const counts = { orders, staff, consumables, tables, dishes, ledger };
     const totalRecords = Object.values(counts).reduce((a, b) => a + b, 0);
 
-    res.json({ success: true, data: { totalRecords, counts, dbSize: "MongoDB Atlas" } });
+    res.json({ success: true, data: { totalRecords, counts, dbSize: `${((storage.storageSize + storage.indexSize) / 1024 / 1024).toFixed(1)} MB` } });
   } catch (err) {
     next(err);
   }
@@ -38,24 +40,15 @@ async function fetchModuleRows(
   startDate?: string,
   endDate?: string
 ): Promise<Record<string, unknown>[]> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const dateRange = (col: string): Record<string, any> | null => {
-    if (!startDate && !endDate) return null;
-    const q: Record<string, unknown> = {};
-    if (startDate) q.$gte = new Date(startDate);
-    if (endDate) { const e = new Date(endDate); e.setUTCHours(23,59,59,999); q.$lte = e; }
-    return { [col]: q };
-  };
-
   if (mod === "orders") {
-    const q = dateRange("orderDate") ?? {};
+    const q = dayRangeFilter("orderDate", startDate, endDate);
     return (await Order.find(q).sort({ orderDate: -1 }).lean()).map(d => ({
       ...d, _id: String(d._id),
       table: d.table ? String(d.table) : null,
     }));
   }
   if (mod === "consumables") {
-    const q = dateRange("timestamp") ?? {};
+    const q = dayRangeFilter("timestamp", startDate, endDate);
     return (await Consumable.find(q).sort({ timestamp: -1 }).lean()).map(d => ({
       ...d, _id: String(d._id),
       orderId: d.orderId ? String(d.orderId) : null,
@@ -168,14 +161,7 @@ export const deletePreview = async (req: Request, res: Response, next: NextFunct
     const counts: Record<string, number> = {};
     const cascaded: Record<string, number> = {};
 
-    const dateQuery = (col: string) => {
-      if (!startDate && !endDate) return {};
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const q: Record<string, any> = {};
-      if (startDate) q.$gte = new Date(startDate);
-      if (endDate) { const e = new Date(endDate); e.setUTCHours(23,59,59,999); q.$lte = e; }
-      return { [col]: q };
-    };
+    const dateQuery = (col: string) => dayRangeFilter(col, startDate, endDate);
 
     const ModelMap: Record<string, typeof mongoose.Model> = {
       orders: Order, consumables: Consumable, staff: Staff,
@@ -236,14 +222,7 @@ export const deleteData = async (req: Request, res: Response, next: NextFunction
 
     const counts: Record<string, number> = {};
 
-    const dateQ = (col: string) => {
-      if (!startDate && !endDate) return {};
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const q: Record<string, any> = {};
-      if (startDate) q.$gte = new Date(startDate);
-      if (endDate) { const e = new Date(endDate); e.setUTCHours(23,59,59,999); q.$lte = e; }
-      return { [col]: q };
-    };
+    const dateQ = (col: string) => dayRangeFilter(col, startDate, endDate);
 
     if (modules.includes("orders")) {
       const ordQ = dateQ("orderDate");
