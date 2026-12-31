@@ -147,3 +147,19 @@ test("an old batch sale counts what was paid, then the due when it is collected"
   assert.equal(await onDay("2026-02-10"), 60);
   assert.equal(await onDay("2026-02-12"), 40);
 });
+
+test("a whole year can be read as one range, and its days match the earnings", async () => {
+  const days = await get("/api/daily-summary/range?from=2026-01-01&to=2026-12-31");
+  assert.equal(days.length, 365);
+  const on = (date: string) => days.find((d: { date: string }) => d.date === date);
+  assert.equal(on("2026-03-10").revenue, 70);
+  assert.equal(on("2026-03-10").order_count, 1);
+  assert.equal(on("2026-03-11").revenue, 80);
+  assert.equal((await app.call("GET", "/api/daily-summary/range?from=2020-01-01&to=2026-12-31")).status, 400);
+});
+
+test("this week's expenses can be read", async () => {
+  await app.models.Expense.create({ type: "other", name: "Gas", amount: 120, expenseDate: new Date() });
+  await app.models.Expense.create({ type: "other", name: "Old gas", amount: 900, expenseDate: new Date(Date.now() - 8 * 86400000) });
+  assert.equal((await get("/api/expenses/summary/week")).totalExpenses, 120);
+});

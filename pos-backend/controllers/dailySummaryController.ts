@@ -7,6 +7,22 @@ import { receivedBetween, receivedBy } from "../services/earnings";
 import { TIMEZONE, getZonedStartOfDayUtc, getZonedEndOfDayUtc } from "../utils/istDays";
 import { CustomRequest as Request } from "../types";
 
+const MAX_RANGE_DAYS = 3 * 366;
+
+const istDay = (date: Date) => format(toZonedTime(date, TIMEZONE), "yyyy-MM-dd");
+
+/** The rows of each Indian day, keyed YYYY-MM-DD. */
+function groupByDay<T>(rows: T[], dateOf: (row: T) => Date): Map<string, T[]> {
+  const days = new Map<string, T[]>();
+  for (const row of rows) {
+    const key = istDay(new Date(dateOf(row)));
+    const day = days.get(key);
+    if (day) day.push(row);
+    else days.set(key, [row]);
+  }
+  return days;
+}
+
 function formatTimeIst(date: Date): string {
   const zoned = toZonedTime(date, TIMEZONE);
   const hours = zoned.getHours();
@@ -151,7 +167,7 @@ export const getDailySummaryRange = async (req: Request, res: Response, next: Ne
     const toDate = new Date(to);
     const diffDays = Math.round((toDate.getTime() - fromDate.getTime()) / 86400000);
     if (diffDays < 0) return next(createHttpError(400, "from must be before or equal to to."));
-    if (diffDays > 90) return next(createHttpError(400, "Range cannot exceed 90 days."));
+    if (diffDays >= MAX_RANGE_DAYS) return next(createHttpError(400, "Range cannot exceed 3 years."));
 
     const rangeStart = getZonedStartOfDayUtc(fromDate);
     const rangeEnd = getZonedEndOfDayUtc(toDate);
@@ -164,27 +180,16 @@ export const getDailySummaryRange = async (req: Request, res: Response, next: Ne
       Consumable.find({ timestamp: { $gte: rangeStart, $lte: rangeEnd }, consumerType: "customer" }).lean(),
     ]);
 
-    const summaries = [];
-    for (let i = 0; i <= diffDays; i++) {
-      const dateStr = format(addDays(fromDate, i), "yyyy-MM-dd");
-      const dayStart = getZonedStartOfDayUtc(new Date(dateStr));
-      const dayEnd = getZonedEndOfDayUtc(new Date(dateStr));
+    const ordersOn = groupByDay(allOrders, (o) => o.orderDate as Date);
+    const expensesOn = groupByDay(allExpenses, (e) => e.expenseDate as Date);
+    const consumablesOn = groupByDay(allConsumables, (c) => c.timestamp as Date);
 
-      const orders = allOrders.filter(o => {
-        const d = new Date(o.orderDate as Date);
-        return d >= dayStart && d <= dayEnd;
-      });
-      const expenses = allExpenses.filter(e => {
-        const d = new Date(e.expenseDate as Date);
-        return d >= dayStart && d <= dayEnd;
-      });
-      const consumables = allConsumables.filter(c => {
-        const d = new Date(c.timestamp as Date);
-        return d >= dayStart && d <= dayEnd;
-      });
-
-      summaries.push(buildSummaryFromData(dateStr, received.get(dateStr) ?? 0, orders, expenses, consumables));
-    }
+    const summaries = Array.from({ length: diffDays + 1 }, (_, i) => {
+      const day = format(addDays(fromDate, i), "yyyy-MM-dd");
+      return buildSummaryFromData(
+        day, received.get(day) ?? 0, ordersOn.get(day) ?? [], expensesOn.get(day) ?? [], consumablesOn.get(day) ?? [],
+      );
+    });
 
     res.status(200).json({ success: true, data: summaries });
   } catch (error) {

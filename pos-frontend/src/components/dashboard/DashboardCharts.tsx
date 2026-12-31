@@ -5,6 +5,7 @@ import {
   ResponsiveContainer, Legend,
   PieChart, Pie, Cell,
 } from "recharts";
+import { EmptyState } from "../ui";
 import { DishTooltip, FinancialTooltip, OrdersTooltip, PaymentTooltip, type TopDish } from "./chartTooltips";
 
 interface ChartData {
@@ -25,6 +26,8 @@ interface DashboardChartsProps {
   data: ChartData | undefined;
   isLoading: boolean;
   period: string;
+  /** The range is charted by month, not by day. */
+  monthly?: boolean;
   customRange?: { from: string; to: string };
   topDishes?: TopDish[];
   paymentSplit?: PaymentSplit;
@@ -32,15 +35,15 @@ interface DashboardChartsProps {
 
 const LABEL: Record<string, string> = {
   day: "Today (hourly)", week: "This Week (daily)",
-  month: "This Month (daily)", year: "This Year (monthly)",
+  month: "This Month (daily)", year: "This Year (monthly)", lastYear: "Last Year (monthly)",
 };
 
 const PERIOD_LABEL: Record<string, string> = {
-  day: "Today", week: "This Week", month: "This Month", year: "This Year",
+  day: "Today", week: "This Week", month: "This Month", year: "This Year", lastYear: "Last Year",
 };
 
-function customLabel(range: { from: string; to: string }): string {
-  return `${range.from} → ${range.to} (daily)`;
+function customLabel(range: { from: string; to: string }, monthly: boolean): string {
+  return `${range.from} → ${range.to} (${monthly ? "monthly" : "daily"})`;
 }
 
 const PAYMENT_COLORS: Record<string, string> = {
@@ -58,10 +61,10 @@ function axisRupees(value: number): string {
 }
 
 const DashboardCharts: React.FC<DashboardChartsProps> = ({
-  data, isLoading, period, customRange, topDishes, paymentSplit,
+  data, isLoading, period, monthly = false, customRange, topDishes, paymentSplit,
 }) => {
   const chartSubLabel = period === "custom" && customRange
-    ? customLabel(customRange)
+    ? customLabel(customRange, monthly)
     : (LABEL[period] ?? period);
   const chartData = data?.labels.map((label, i) => ({
     label,
@@ -70,6 +73,9 @@ const DashboardCharts: React.FC<DashboardChartsProps> = ({
     profit:   (data.income[i] ?? 0) - (data.expenses[i] ?? 0),
     orders:   data.orders[i]   ?? 0,
   })) ?? [];
+
+  const hasMoney = chartData.some((d) => d.income !== 0 || d.expenses !== 0);
+  const hasOrders = chartData.some((d) => d.orders > 0);
 
   const tickStyle = { fill: "hsl(var(--dhaba-muted))", fontSize: 11 };
 
@@ -93,8 +99,16 @@ const DashboardCharts: React.FC<DashboardChartsProps> = ({
 
   return (
     <div className="space-y-4">
+      {data && !hasOrders && (
+        <div className="surface rounded-2xl">
+          <EmptyState title={period === "custom" || period === "lastYear"
+            ? "No orders in this period."
+            : "No orders yet in this period. Older ones are under Last year and Custom."} />
+        </div>
+      )}
+
       {/* ── Income vs Expenses + Profit ── */}
-      <div className="surface rounded-2xl p-5">
+      {hasMoney && <div className="surface rounded-2xl p-5">
         <div className="mb-4">
           <h3 className="font-display font-bold text-dhaba-text text-base">Income vs Expenses</h3>
           <p className="text-xs text-dhaba-muted mt-0.5">{chartSubLabel}</p>
@@ -131,10 +145,10 @@ const DashboardCharts: React.FC<DashboardChartsProps> = ({
             <Area type="monotone" dataKey="profit"   stroke="hsl(var(--dhaba-info))" strokeWidth={1.5} strokeDasharray="4 3" fill="url(#profitGrad)" dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
           </AreaChart>
         </ResponsiveContainer>
-      </div>
+      </div>}
 
       {/* ── Order Count ── */}
-      <div className="surface rounded-2xl p-5">
+      {hasOrders && <div className="surface rounded-2xl p-5">
         <div className="mb-4">
           <h3 className="font-display font-bold text-dhaba-text text-base">Orders</h3>
           <p className="text-xs text-dhaba-muted mt-0.5">{chartSubLabel}</p>
@@ -148,7 +162,7 @@ const DashboardCharts: React.FC<DashboardChartsProps> = ({
             <Bar dataKey="orders" fill="hsl(var(--dhaba-accent))" radius={[4, 4, 0, 0]} maxBarSize={32} />
           </BarChart>
         </ResponsiveContainer>
-      </div>
+      </div>}
 
       {/* ── Top Dishes by Revenue ── */}
       {topDishes && topDishes.length > 0 && (

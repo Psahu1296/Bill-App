@@ -7,7 +7,7 @@ import * as stockCycleRepo from "../repositories/stockCycleRepo";
 import { CustomRequest as Request } from "../types";
 import {
   getZonedStartOfDayUtc, getZonedEndOfDayUtc,
-  getZonedStartOfMonthUtc, getZonedEndOfMonthUtc,
+  getZonedStartOfWeekUtc, getZonedEndOfWeekUtc, getZonedStartOfMonthUtc, getZonedEndOfMonthUtc,
   getZonedStartOfYearUtc, getZonedEndOfYearUtc,
 } from "../utils/istDays";
 import { format } from "date-fns/format";
@@ -90,6 +90,11 @@ const getExpensesByPeriod = async (req: Request, res: Response, next: NextFuncti
         endDate = getZonedEndOfDayUtc(dateQuery);
         groupByFormat = "yyyy-MM-dd";
         break;
+      case "week":
+        startDate = getZonedStartOfWeekUtc(dateQuery);
+        endDate = getZonedEndOfWeekUtc(dateQuery);
+        groupByFormat = "yyyy-II";
+        break;
       case "month":
         startDate = getZonedStartOfMonthUtc(dateQuery);
         endDate = getZonedEndOfMonthUtc(dateQuery);
@@ -101,7 +106,7 @@ const getExpensesByPeriod = async (req: Request, res: Response, next: NextFuncti
         groupByFormat = "yyyy";
         break;
       default:
-        return next(createHttpError(400, "Invalid periodType. Use 'day', 'month', or 'year'."));
+        return next(createHttpError(400, "Invalid periodType. Use 'day', 'week', 'month', or 'year'."));
     }
 
     const [expenses, expensesSummary] = await Promise.all([

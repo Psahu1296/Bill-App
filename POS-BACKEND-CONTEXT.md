@@ -157,7 +157,7 @@ Routes are registered in `app.ts`. All paths prefixed with `/api/`.
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/range` | Array of daily summaries (max 90 days); `?from=&to=` |
+| GET | `/range` | Array of daily summaries (max 3 years); `?from=&to=` |
 | GET | `/:date` | Full day picture: revenue, orders, payment split, top items, peak hour, expenses, consumables |
 
 ### `/api/online-config` endpoints

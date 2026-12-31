@@ -21,5 +21,11 @@ const STARTS: Record<Exclude<Period, "all">, (now: Date) => string> = {
 export const periodDates = (period: Period, now: Date = new Date()): Record<string, string> =>
   period === "all" ? {} : { startDate: STARTS[period](now), endDate: isoDay(now) };
 
+/** 1 January to 31 December of the year before this one. */
+export const lastYearRange = (now: Date = new Date()) => {
+  const year = now.getFullYear() - 1;
+  return { from: `${year}-01-01`, to: `${year}-12-31` };
+};
+
 /** The delete range for orders more than 30 days old. The server includes the whole of `endDate`. */
 export const oldOrdersRange = (now: Date = new Date()) => ({ startDate: "2020-01-01", endDate: daysAgo(31, now) });

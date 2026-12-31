@@ -14,15 +14,17 @@ import {
 import DashboardCharts from "./DashboardCharts";
 import type { Dish, Order, Table } from "../../types";
 import { QK } from "../../constants/queryKeys";
-import { daysAgo, isoDay } from "../../utils/dates";
+import { daysAgo, isoDay, lastYearRange } from "../../utils/dates";
+import { byMonth, isLongRange, toChart, type DaySummary } from "../../utils/dashboardRange";
 import { rupees } from "../../utils/money";
-import { inputClass, StatStrip, Tabs } from "../ui";
+import { Button, inputClass, StatStrip, Tabs } from "../ui";
 
 const PERIOD_TABS = [
   { id: "day", label: "Today" },
   { id: "week", label: "This week" },
   { id: "month", label: "This month" },
   { id: "year", label: "This year" },
+  { id: "lastYear", label: "Last year" },
   { id: "custom", label: "Custom" },
 ];
 
@@ -30,12 +32,8 @@ const TypeMap: Record<string, string> = {
   day: "daily", week: "weekly", month: "monthly", year: "yearly",
 };
 
-interface DailySummaryItem {
-  date: string;
-  revenue: number;
-  order_count: number;
-  expenses: { total: number };
-}
+/** Shown for a number that has not loaded: ₹0 would read as no sales. */
+const NOT_LOADED = "–";
 
 function getPeriodRange(period: string): { from: string; to: string } {
   const today = new Date();
@@ -59,69 +57,73 @@ function getPeriodRange(period: string): { from: string; to: string } {
 const Metrics: React.FC = () => {
   const [period, setPeriod] = React.useState("day");
   const isCustom = period === "custom";
+  // Last year and Custom are read as a range of days; the other tabs have their own totals.
+  const isRange = isCustom || period === "lastYear";
 
   const todayStr = isoDay();
   const [customFrom, setCustomFrom] = React.useState(() => daysAgo(6));
   const [customTo, setCustomTo] = React.useState(todayStr);
+  const range = isCustom ? { from: customFrom, to: customTo } : lastYearRange();
+  const rangeValid = Boolean(range.from && range.to && range.from <= range.to);
 
   // ── Preset financial data ────────────────────────────────────────────────────
-  const { data: expensesRes } = useQuery({
+  const expensesQ = useQuery({
     queryKey: [QK.expensesSummary, period],
     queryFn: () => getExpensesByPeriod(period),
-    enabled: !isCustom,
+    enabled: !isRange,
     placeholderData: keepPreviousData,
     refetchInterval: 60_000,
   });
 
-  const { data: earningsRes } = useQuery({
+  const earningsQ = useQuery({
     queryKey: [QK.dashboardEarnings],
     queryFn: getDashboardEarningsSummary,
-    enabled: !isCustom,
+    enabled: !isRange,
     placeholderData: keepPreviousData,
     refetchInterval: 60_000,
   });
 
   // ── Preset chart ─────────────────────────────────────────────────────────────
-  const { data: chartRes, isLoading: presetChartLoading } = useQuery({
+  const chartQ = useQuery({
     queryKey: [QK.dashboardChart, period],
     queryFn: () => getDashboardChartData(period),
-    enabled: !isCustom,
+    enabled: !isRange,
     placeholderData: keepPreviousData,
     refetchInterval: 60_000,
   });
 
-  // ── Custom range chart (daily summary range) ─────────────────────────────────
-  const { data: rangeRes, isLoading: rangeLoading } = useQuery({
-    queryKey: [QK.dailySummaryRange, customFrom, customTo],
-    queryFn: () => getDailySummaryRange(customFrom, customTo),
-    enabled: isCustom,
+  // ── Last year and Custom (daily summary range) ─────────────────────────────────
+  const rangeQ = useQuery({
+    queryKey: [QK.dailySummaryRange, range.from, range.to],
+    queryFn: () => getDailySummaryRange(range.from, range.to),
+    enabled: isRange && rangeValid,
     placeholderData: keepPreviousData,
     refetchInterval: 60_000,
   });
 
   // ── Live inventory / order counts ────────────────────────────────────────────
-  const { data: dishesRes } = useQuery({
+  const dishesQ = useQuery({
     queryKey: [QK.dishes],
     queryFn: getDishes,
     placeholderData: keepPreviousData,
     refetchInterval: 120_000,
   });
 
-  const { data: tablesRes } = useQuery({
+  const tablesQ = useQuery({
     queryKey: [QK.tables],
     queryFn: getTables,
     placeholderData: keepPreviousData,
     refetchInterval: 30_000,
   });
 
-  const { data: ordersRes } = useQuery({
+  const ordersQ = useQuery({
     queryKey: [QK.orders, "in-progress"],
     queryFn: () => getOrders({ orderStatus: "In Progress" }),
     placeholderData: keepPreviousData,
     refetchInterval: 30_000,
   });
 
-  const { data: readyRes } = useQuery({
+  const readyQ = useQuery({
     queryKey: [QK.orders, "ready"],
     queryFn: () => getOrders({ orderStatus: "Ready" }),
     placeholderData: keepPreviousData,
@@ -130,18 +132,19 @@ const Metrics: React.FC = () => {
 
   // ── Top dishes (respects preset period OR custom range) ──────────────────────
   const periodRange = getPeriodRange(period);
-  const dishesFrom = isCustom ? customFrom : periodRange.from;
-  const dishesTo   = isCustom ? customTo   : periodRange.to;
+  const dishesFrom = isRange ? range.from : periodRange.from;
+  const dishesTo   = isRange ? range.to   : periodRange.to;
 
-  const { data: topDishesRes } = useQuery({
+  const topDishesQ = useQuery({
     queryKey: [QK.topRevenueDishes, dishesFrom, dishesTo],
     queryFn: () => getTopRevenueDishes({ limit: 6, from: dishesFrom, to: dishesTo }),
+    enabled: !isRange || rangeValid,
     placeholderData: keepPreviousData,
     refetchInterval: 60_000,
   });
 
   // ── Today's daily summary for payment split donut ────────────────────────────
-  const { data: dailySummaryRes } = useQuery({
+  const dailySummaryQ = useQuery({
     queryKey: [QK.dailySummary, todayStr],
     queryFn: () => getDailySummary(todayStr),
     placeholderData: keepPreviousData,
@@ -149,43 +152,42 @@ const Metrics: React.FC = () => {
   });
 
   // ── Derived values ───────────────────────────────────────────────────────────
-  const rangeItems = (rangeRes?.data as { data?: DailySummaryItem[] } | undefined)?.data ?? [];
+  const rangeItems = rangeValid ? (rangeQ.data?.data as { data?: DaySummary[] } | undefined)?.data : undefined;
+  const monthly = rangeItems !== undefined && isLongRange(rangeItems);
 
-  // Financial cards
-  const earningsData = earningsRes?.data?.data as Record<string, { total: number; percentageChange: number }> | undefined;
+  // Financial cards. Undefined means not loaded, which is not the same as zero.
+  const earningsData = earningsQ.data?.data?.data as Record<string, { total: number; percentageChange: number }> | undefined;
   const earnings     = earningsData?.[TypeMap[period]];
 
-  const displayIncome: number = isCustom
-    ? rangeItems.reduce((s, d) => s + d.revenue, 0)
-    : Math.floor(earnings?.total ?? 0);
+  const income = isRange
+    ? rangeItems?.reduce((s, d) => s + d.revenue, 0)
+    : earnings?.total;
 
-  const displayExpenses: number | undefined = isCustom
-    ? rangeItems.reduce((s, d) => s + d.expenses.total, 0)
-    : (expensesRes?.data?.data as { totalExpenses?: number } | undefined)?.totalExpenses;
+  const expenses = isRange
+    ? rangeItems?.reduce((s, d) => s + d.expenses.total, 0)
+    : (expensesQ.data?.data?.data as { totalExpenses?: number } | undefined)?.totalExpenses;
 
-  const percent = isCustom ? 0 : Math.round(earnings?.percentageChange ?? 0);
+  const percent = isRange ? 0 : Math.round(earnings?.percentageChange ?? 0);
 
   // Chart data
-  const presetChartData = (chartRes?.data as { data?: { labels: string[]; income: number[]; expenses: number[]; orders: number[] } })?.data;
+  const presetChartData = (chartQ.data?.data as { data?: { labels: string[]; income: number[]; expenses: number[]; orders: number[] } })?.data;
+  const rangeChartData  = rangeItems && toChart(monthly ? byMonth(rangeItems) : rangeItems);
 
-  const customChartData = isCustom && rangeItems.length > 0
-    ? {
-        labels:   rangeItems.map(d => d.date.slice(5)),
-        income:   rangeItems.map(d => d.revenue),
-        expenses: rangeItems.map(d => d.expenses.total),
-        orders:   rangeItems.map(d => d.order_count),
-      }
-    : undefined;
+  const chartData    = isRange ? rangeChartData : presetChartData;
+  const chartLoading = isRange ? rangeQ.isLoading : chartQ.isLoading;
 
-  const chartData   = isCustom ? customChartData : presetChartData;
-  const chartLoading = isCustom ? rangeLoading : presetChartLoading;
+  // A failed refresh keeps the last numbers, so only what has nothing to show counts.
+  const failed = [
+    ...(isRange ? (rangeValid ? [rangeQ] : []) : [earningsQ, expensesQ, chartQ]),
+    dishesQ, tablesQ, ordersQ, readyQ, topDishesQ, dailySummaryQ,
+  ].filter((q) => q.isError && !q.data);
 
   // Live cards
-  const dishes     = (dishesRes?.data?.data  as Dish[]  | undefined) ?? [];
+  const dishes     = (dishesQ.data?.data?.data  as Dish[]  | undefined) ?? [];
   // Parcel is stored as a table but nobody sits at it.
-  const tables     = ((tablesRes?.data?.data as Table[] | undefined) ?? []).filter((t) => !t.isVirtual);
-  const inProgress = (ordersRes?.data?.data  as Order[] | undefined) ?? [];
-  const ready      = (readyRes?.data?.data   as Order[] | undefined) ?? [];
+  const tables     = ((tablesQ.data?.data?.data as Table[] | undefined) ?? []).filter((t) => !t.isVirtual);
+  const inProgress = (ordersQ.data?.data?.data  as Order[] | undefined) ?? [];
+  const ready      = (readyQ.data?.data?.data   as Order[] | undefined) ?? [];
 
   const totalDishes     = dishes.length;
   const availableDishes = dishes.filter((d) => d.isAvailable).length;
@@ -194,9 +196,8 @@ const Metrics: React.FC = () => {
   const activeOrders    = inProgress.length + ready.length;
   const uniqueCategories = new Set(dishes.map((d) => d.type)).size;
 
-  const chartPeriodLabel = isCustom ? "custom" : period;
   const dateClass = `${inputClass} !w-auto`;
-  const summary = (dailySummaryRes?.data as { data?: { avg_order_value: number } })?.data;
+  const summary = (dailySummaryQ.data?.data as { data?: { avg_order_value: number } })?.data;
 
   return (
     <div className="space-y-4">
@@ -211,24 +212,36 @@ const Metrics: React.FC = () => {
         )}
       </div>
 
+      {isCustom && !rangeValid && (
+        <p className="text-sm text-dhaba-muted">Pick a From date that is on or before the To date.</p>
+      )}
+
+      {failed.length > 0 && (
+        <div role="alert" className="surface flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3">
+          <p className="text-sm font-semibold text-dhaba-danger-text">Some numbers didn't load. Check the internet and try again.</p>
+          <Button onClick={() => failed.forEach((q) => void q.refetch())}>Try again</Button>
+        </div>
+      )}
+
       <StatStrip stats={[
-        { label: "Income", value: rupees(displayIncome), tone: "good", hint: percent ? `${percent > 0 ? "+" : ""}${percent}%` : undefined },
-        { label: "Expenses", value: displayExpenses != null ? rupees(Math.floor(displayExpenses)) : "No data", tone: "bad" },
+        { label: "Income", value: income === undefined ? NOT_LOADED : rupees(Math.floor(income)), tone: "good", hint: percent ? `${percent > 0 ? "+" : ""}${percent}%` : undefined },
+        { label: "Expenses", value: expenses === undefined ? NOT_LOADED : rupees(Math.floor(expenses)), tone: "bad" },
         ...(summary?.avg_order_value != null ? [{ label: "Avg order today", value: rupees(summary.avg_order_value) }] : []),
-        { label: "Active orders", value: activeOrders, tone: "accent", hint: ready.length > 0 ? `${ready.length} ready` : undefined },
-        { label: "Tables occupied", value: `${bookedTables} / ${totalTables}` },
-        { label: "Dishes available", value: `${availableDishes} / ${totalDishes}` },
-        { label: "Dish types", value: uniqueCategories },
+        { label: "Active orders", value: ordersQ.data && readyQ.data ? activeOrders : NOT_LOADED, tone: "accent", hint: ready.length > 0 ? `${ready.length} ready` : undefined },
+        { label: "Tables occupied", value: tablesQ.data ? `${bookedTables} / ${totalTables}` : NOT_LOADED },
+        { label: "Dishes available", value: dishesQ.data ? `${availableDishes} / ${totalDishes}` : NOT_LOADED },
+        { label: "Dish types", value: dishesQ.data ? uniqueCategories : NOT_LOADED },
       ]} />
 
       {/* ── Charts ── */}
       <DashboardCharts
         data={chartData}
         isLoading={chartLoading}
-        period={chartPeriodLabel}
+        period={period}
+        monthly={monthly}
         customRange={isCustom ? { from: customFrom, to: customTo } : undefined}
-        topDishes={(topDishesRes?.data as { data?: { name: string; totalRevenue: number; totalQuantity: number; orderCount: number }[] })?.data}
-        paymentSplit={(dailySummaryRes?.data as { data?: { payment_split: { cash: number; upi: number; card: number; credit: number } } })?.data?.payment_split}
+        topDishes={isRange && !rangeValid ? undefined : (topDishesQ.data?.data as { data?: { name: string; totalRevenue: number; totalQuantity: number; orderCount: number }[] })?.data}
+        paymentSplit={(dailySummaryQ.data?.data as { data?: { payment_split: { cash: number; upi: number; card: number; credit: number } } })?.data?.payment_split}
       />
     </div>
   );
