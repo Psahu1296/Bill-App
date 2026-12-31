@@ -4,8 +4,6 @@ import * as tableRepo from "../repositories/tableRepo";
 import * as dishRepo from "../repositories/dishRepo";
 import * as consumableRepo from "../repositories/consumableRepo";
 import * as ledgerRepo from "../repositories/ledgerRepo";
-import * as earningRepo from "../repositories/earningRepo";
-import { getZonedStartOfDayUtc } from "../controllers/earningController";
 import { debtOf, isOpen } from "./orderMoney";
 
 // ── Consumable sync helper ────────────────────────────────────────────────────
@@ -110,16 +108,6 @@ export async function createOrderWithEffects(
   }) as Record<string, unknown>;
 
   await bookTable(table, newOrder);
-
-  // Daily earnings
-  if (amountPaid > 0) {
-    try {
-      const dateIso = getZonedStartOfDayUtc(
-        new Date((newOrder.orderDate as Date | string | undefined) ?? new Date())
-      ).toISOString();
-      await earningRepo.incrementEarnings(dateIso, amountPaid);
-    } catch (e) { console.error("Earnings error on addOrder:", e); }
-  }
 
   // Ledger: the unpaid balance of a dine-in or takeaway order is owed from creation.
   try {

@@ -9,9 +9,7 @@ import createHttpError from "http-errors";
 import config from "../config/config";
 import * as OrderRepo from "../repositories/orderRepo";
 import * as PaymentRepo from "../repositories/paymentRepo";
-import * as earningRepo from "../repositories/earningRepo";
 import * as PreOrderRepo from "../repositories/preOrderRepo";
-import { getZonedStartOfDayUtc } from "./earningController";
 import { lockOrder } from "../utils/orderLocks";
 
 // Sandbox shares one base URL; production uses separate hosts for token vs API
@@ -168,17 +166,6 @@ export async function handleCallback(req: Request, res: Response, next: NextFunc
               method:    "UPI",
               contact:   ((order.customerDetails as Record<string, unknown>)?.phone as string) ?? "",
             });
-
-            // Record earnings for this online payment
-            const received = total - (Number(order.amountPaid) || 0);
-            try {
-              const orderDate = new Date((order as Record<string, unknown>).orderDate as Date | string);
-              if (received !== 0) {
-                await earningRepo.incrementEarnings(getZonedStartOfDayUtc(orderDate).toISOString(), received);
-              }
-            } catch (e) {
-              console.error("Error updating daily earnings on PhonePe callback:", e);
-            }
           }
         });
       } else if (prefix === "DEP") {

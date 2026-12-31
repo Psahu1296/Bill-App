@@ -9,7 +9,7 @@ import {
   getZonedStartOfDayUtc, getZonedEndOfDayUtc,
   getZonedStartOfMonthUtc, getZonedEndOfMonthUtc,
   getZonedStartOfYearUtc, getZonedEndOfYearUtc,
-} from "./earningController";
+} from "../utils/istDays";
 import { format } from "date-fns/format";
 
 const addExpense = async (req: Request, res: Response, next: NextFunction) => {

@@ -2,10 +2,9 @@ import { Response, NextFunction } from "express";
 import mongoose from "mongoose";
 import createHttpError from "http-errors";
 import * as consumableRepo from "../repositories/consumableRepo";
-import * as earningRepo from "../repositories/earningRepo";
 import * as ledgerRepo from "../repositories/ledgerRepo";
 import { CustomRequest as Request } from "../types";
-import { getZonedStartOfDayUtc, getZonedEndOfDayUtc } from "./earningController";
+import { getZonedStartOfDayUtc, getZonedEndOfDayUtc } from "../utils/istDays";
 
 const UNIT_PRICES: Record<string, number> = { tea: 15, gutka: 25, cigarette: 20 };
 
@@ -36,11 +35,6 @@ const addConsumable = async (req: Request, res: Response, next: NextFunction) =>
     });
 
     if (consumerType === "customer") {
-      try {
-        const dateIso = getZonedStartOfDayUtc(new Date(resolvedTimestamp)).toISOString();
-        if (paid > 0) await earningRepo.incrementEarnings(dateIso, paid);
-      } catch (e) { console.error("Earnings error on addConsumable:", e); }
-
       // Record outstanding balance in customer ledger
       if (balanceDue > 0 && consumerPhone) {
         try {
@@ -85,9 +79,18 @@ const addConsumableBatch = async (req: Request, res: Response, next: NextFunctio
       : grandTotal;
     const balanceDue = grandTotal - paid;
 
-    // Create one consumable entry per item (no per-item earnings — handled below as one sum)
+    // The paid part is stored on the entries, filling each up to its price until it runs out.
+    let unallocated = paid;
+    const paidParts = items.map((item) => {
+      if (consumerType !== "customer") return null;
+      const part = Math.min(item.quantity * item.pricePerUnit, unallocated);
+      unallocated -= part;
+      return part;
+    });
+
+    // Create one consumable entry per item
     const entries = await Promise.all(
-      items.map((item) =>
+      items.map((item, index) =>
         consumableRepo.create({
           type: item.type,
           itemName: item.itemName ?? null,
@@ -96,19 +99,13 @@ const addConsumableBatch = async (req: Request, res: Response, next: NextFunctio
           consumerType,
           consumerName,
           consumerPhone: consumerPhone ?? null,
-          amountPaid: null,
+          amountPaid: paidParts[index],
           timestamp: resolvedTimestamp,
         })
       )
     );
 
     if (consumerType === "customer") {
-      // Record combined earnings once
-      try {
-        const dateIso = getZonedStartOfDayUtc(new Date(resolvedTimestamp)).toISOString();
-        if (paid > 0) await earningRepo.incrementEarnings(dateIso, paid);
-      } catch (e) { console.error("Earnings error on addConsumableBatch:", e); }
-
       // One ledger entry for the combined balance
       if (balanceDue > 0 && consumerPhone) {
         try {
@@ -216,13 +213,6 @@ const deleteConsumable = async (req: Request, res: Response, next: NextFunction)
     }
     const entry = await consumableRepo.remove(id) as Record<string, unknown> | null;
     if (!entry) return next(createHttpError(404, "Consumable entry not found."));
-
-    if (entry.consumerType === "customer") {
-      try {
-        const dateIso = getZonedStartOfDayUtc(new Date(entry.timestamp as string)).toISOString();
-        await earningRepo.incrementEarnings(dateIso, -((entry.quantity as number) * (entry.pricePerUnit as number)));
-      } catch (e) { console.error("Earnings error on deleteConsumable:", e); }
-    }
 
     res.status(200).json({ success: true, message: "Entry deleted.", data: entry });
   } catch (error) {

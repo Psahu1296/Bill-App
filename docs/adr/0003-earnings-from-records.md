@@ -1,0 +1,3 @@
+# Earnings are computed from the records
+
+Earnings are money received: non-cancelled orders, counter sales sold on their own, and dues collected. They are worked out from those records on every read, not kept as a running total: the total was updated by live actions, a nightly job and a recalculate button, each with its own rule, so the screens disagreed. An order's money counts on the order's date, because single payments on an order have no date of their own. Old batch consumables have no paid amount, so they count in full. Deleted customers' ledgers are archived, so their past payments still count.

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FaCheckCircle, FaExclamationTriangle, FaFolderOpen,
-  FaSave, FaSync, FaUpload,
+  FaSave, FaUpload,
 } from "react-icons/fa";
 import { MdRestore } from "react-icons/md";
 import { isAxiosError } from "axios";
@@ -29,7 +29,6 @@ const BackupRestoreSection: React.FC<BackupRestoreSectionProps> = ({
   const [backupProcessing, setBackupProcessing] = useState(false);
   const [restoreFile, setRestoreFile]           = useState<File | null>(null);
   const [restoreProcessing, setRestoreProcessing] = useState(false);
-  const [recalcProcessing, setRecalcProcessing] = useState(false);
   const [result, setResult]                     = useState<ActionResult | null>(null);
 
   const handleChooseFolder = async () => {
@@ -83,19 +82,6 @@ const BackupRestoreSection: React.FC<BackupRestoreSectionProps> = ({
       setResult({ type: "error", message: "Restore failed. Ensure the file is a valid backup." });
     } finally {
       setRestoreProcessing(false);
-    }
-  };
-
-  const handleRecalcEarnings = async () => {
-    setRecalcProcessing(true);
-    setResult(null);
-    try {
-      const res = await axiosWrapper.post<{ success: boolean; message: string }>("/api/data/recalc-earnings");
-      setResult({ type: "success", message: res.data.message });
-    } catch {
-      setResult({ type: "error", message: "Recalculation failed." });
-    } finally {
-      setRecalcProcessing(false);
     }
   };
 
@@ -168,25 +154,6 @@ const BackupRestoreSection: React.FC<BackupRestoreSectionProps> = ({
             <><span className="animate-spin h-3.5 w-3.5 border-2 border-current border-t-transparent rounded-full" />Restoring…</>
           ) : (
             <><MdRestore className="text-lg" />Restore Data</>
-          )}
-        </button>
-      </div>
-
-      {/* Recalculate earnings */}
-      <div className="glass rounded-xl p-4 space-y-3">
-        <p className="text-dhaba-text font-semibold text-xs uppercase tracking-wider">Fix Earnings</p>
-        <p className="text-dhaba-muted text-xs">
-          Recomputes daily earnings from actual orders & consumables. Use this if earnings show incorrect values after a restore.
-        </p>
-        <button
-          onClick={handleRecalcEarnings}
-          disabled={recalcProcessing}
-          className="w-full py-2.5 rounded-xl font-bold text-sm bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-        >
-          {recalcProcessing ? (
-            <><span className="animate-spin h-3.5 w-3.5 border-2 border-current border-t-transparent rounded-full" />Recalculating…</>
-          ) : (
-            <><FaSync />Recalculate Earnings</>
           )}
         </button>
       </div>

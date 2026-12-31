@@ -8,7 +8,6 @@ import cors from "cors";
 import path from "path";
 import cron from "node-cron";
 import rateLimit from "express-rate-limit";
-import { calculateAndSaveDailyEarnings } from "./controllers/earningController";
 
 import userRoute from "./routes/userRoute";
 import orderRoute from "./routes/orderRoute";
@@ -54,20 +53,6 @@ app.use((req, res, next) => {
   });
   next();
 });
-
-cron.schedule(
-  "5 0 * * *",
-  async () => {
-    console.log("Running daily earning calculation job...");
-    try {
-      await calculateAndSaveDailyEarnings({});
-      console.log("Daily earning calculation job completed successfully.");
-    } catch (error) {
-      console.error("Daily earning calculation job failed:", error);
-    }
-  },
-  { timezone: "Asia/Kolkata" }
-);
 
 // ── Reminder cron jobs — 12:00, 17:00, 22:00 IST ─────────────────────────────
 const reminderCronTimes = ["0 12 * * *", "0 17 * * *", "0 22 * * *"];

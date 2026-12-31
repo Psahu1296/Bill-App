@@ -34,6 +34,7 @@ const Home: React.FC = () => {
     queryKey: ["earnings"],
     queryFn: getDailyEarnings,
     placeholderData: keepPreviousData,
+    refetchInterval: 30_000,
   });
 
   const { data: todayOrdersRes } = useQuery({
@@ -66,11 +67,8 @@ const Home: React.FC = () => {
   const todayOrders: Order[] = useMemo(() => (todayOrdersRes?.data?.data as Order[]) ?? [], [todayOrdersRes]);
   const yesterdayOrders: Order[] = useMemo(() => (yesterdayOrdersRes?.data?.data as Order[]) ?? [], [yesterdayOrdersRes]);
 
-  // Derived from live order data — stays in sync with Orders page (no DailyEarning cache lag)
-  const earnings = useMemo(
-    () => Math.floor(todayOrders.reduce((s, o) => s + (o.amountPaid || 0), 0)),
-    [todayOrders]
-  );
+  // Money received today, as the server counts it: orders, counter sales and dues collected.
+  const earnings = Math.floor(earningsData?.todayEarning ?? 0);
   const netEarnings = earnings - todayExpenses;
 
   const stats = useMemo(() => {

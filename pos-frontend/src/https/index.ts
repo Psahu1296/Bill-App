@@ -135,9 +135,6 @@ export const getDailyEarnings = () =>
 export const getDashboardEarningsSummary = () =>
   axiosWrapper.get("/api/earnings/dashboard");
 
-export const getPeriodEarnings = (periodType: string) =>
-  axiosWrapper.get(`/api/earnings/${periodType}`);
-
 export const getDashboardChartData = (period: string) =>
   axiosWrapper.get("/api/earnings/chart", { params: { period } });
 

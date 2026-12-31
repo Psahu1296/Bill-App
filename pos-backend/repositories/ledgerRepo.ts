@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { CustomerLedger } from "../models";
+import { ArchivedLedger, CustomerLedger } from "../models";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function compactToApi(doc: any) {
@@ -129,8 +129,12 @@ export async function updateCustomer(phone: string, data: { name?: string; newPh
 }
 
 export async function deleteByPhone(phone: string): Promise<boolean> {
-  const result = await CustomerLedger.findOneAndDelete({ customerPhone: phone });
-  return result !== null;
+  const ledger = await CustomerLedger.findOne({ customerPhone: phone }).lean() as { _id: unknown } | null;
+  if (!ledger) return false;
+  // Copied first, so past earnings survive. By _id, so a retry can't copy it twice.
+  await ArchivedLedger.replaceOne({ _id: ledger._id }, ledger, { upsert: true });
+  await CustomerLedger.deleteOne({ _id: ledger._id });
+  return true;
 }
 
 // Transaction types that ADD to the customer's balance (they owe more)

@@ -59,7 +59,7 @@ GET /api/daily-summary/2026-05-20
 
 **Notes:**
 - All times are in IST (Asia/Kolkata). UTC day boundaries are computed correctly via `getZonedStartOfDayUtc` / `getZonedEndOfDayUtc`.
-- `revenue` = sum of `amountPaid` for non-cancelled orders (matches the DailyEarning model).
+- `revenue` = money received that day: non-cancelled orders, counter sales and dues collected (`services/earnings.ts`, same as `/api/earnings/*`). `avg_order_value` counts order money only.
 - `payment_split` counts orders per method. `credit` is the catch-all for anything not cash/upi/card.
 - `top_items_by_qty` and `top_items_by_revenue` return top 5 each.
 - `consumables` counts only customer-facing entries (`consumerType: "customer"`).
@@ -92,14 +92,14 @@ Each entry has the same full shape as endpoint #1.
 
 **Notes:**
 - Max range: 90 days. Returns 400 if exceeded.
-- **Performance:** Runs exactly 3 MongoDB queries for the entire range (Orders, Expenses, Consumables), then partitions by day in memory. Not N×3.
+- **Performance:** One query per collection for the entire range, then partitions by day. Not N per day.
 - `/range` is registered before `/:date` in the router so "range" is never treated as a date param.
 
 ---
 
 ## 3. `GET /api/earnings/range?from=YYYY-MM-DD&to=YYYY-MM-DD`
 
-**What it does:** Lightweight revenue-per-date array. Reads from the pre-computed `DailyEarning` collection (fast). For queries like "revenue this month" or "best week in March".
+**What it does:** Lightweight revenue-per-date array. Money received per day, computed from the records (`services/earnings.ts`). For queries like "revenue this month" or "best week in March".
 
 **Files:**
 - Modified: `pos-backend/controllers/earningController.ts` — added `getEarningsRange`
@@ -123,8 +123,8 @@ GET /api/earnings/range?from=2026-03-01&to=2026-03-31
 ```
 
 **Notes:**
-- Zero-fills every date in range. Days with no orders show `revenue: 0` instead of being omitted.
-- Reads from `DailyEarning` (pre-computed nightly) — very fast even for large ranges.
+- Zero-fills every date in range. Days with no money received show `revenue: 0` instead of being omitted.
+- Computed on every read from orders, consumables and ledger payments; nothing is stored.
 - `/range` registered before `/:periodType` to avoid route conflict.
 
 ---

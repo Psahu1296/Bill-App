@@ -6,10 +6,9 @@ import * as orderRepo from "../repositories/orderRepo";
 import * as tableRepo from "../repositories/tableRepo";
 import * as consumableRepo from "../repositories/consumableRepo";
 import * as ledgerRepo from "../repositories/ledgerRepo";
-import * as earningRepo from "../repositories/earningRepo";
 import * as userRepo from "../repositories/userRepo";
 import * as profileRepo from "../repositories/customerProfileRepo";
-import { getZonedStartOfDayUtc, getZonedEndOfDayUtc } from "./earningController";
+import { getZonedStartOfDayUtc, getZonedEndOfDayUtc } from "../utils/istDays";
 import {
   createOrderWithEffects, syncConsumablesFromOrder, syncOrderDebt,
 } from "../services/orderService";
@@ -159,11 +158,9 @@ const applyUpdate = async (id: string, req: Request, res: Response, next: NextFu
   }
 
   const completing = updates.orderStatus === "Completed" && order.orderStatus !== "Completed";
-  let paidDelta = 0;
   if (updates.bills !== undefined || updates.amountPaid !== undefined || updates.paymentStatus !== undefined || completing) {
-    const { paidDelta: delta, ...money } = settle(order, updates);
+    const { paidDelta: _paidDelta, ...money } = settle(order, updates);
     Object.assign(patch, money);
-    paidDelta = delta;
   }
 
   const updatedOrder = await orderRepo.update(id, patch) as Record<string, unknown> | null;
@@ -189,11 +186,6 @@ const applyUpdate = async (id: string, req: Request, res: Response, next: NextFu
     await syncOrderDebt(updatedOrder);
   } else if (newCustomer.name !== oldCustomer.name && newCustomer.phone && newCustomer.phone !== WALK_IN_PHONE) {
     await ledgerRepo.updateCustomer(newCustomer.phone, { name: newCustomer.name });
-  }
-
-  // Earnings delta
-  if (paidDelta !== 0) {
-    await earningRepo.incrementEarnings(getZonedStartOfDayUtc(orderDate).toISOString(), paidDelta);
   }
 
   // Auto table status. No table lock here: the lock order is table first, then order.
@@ -257,7 +249,6 @@ const deleteOrderById = async (req: Request, res: Response, next: NextFunction) 
       const order = await orderRepo.findById(id, false) as Record<string, unknown> | null;
       if (!order) return next(createHttpError(404, "Order not found!"));
 
-      const amountPaid      = (order.amountPaid as number) ?? 0;
       const orderDate       = new Date(order.orderDate as Date | string);
       const customerDetails = order.customerDetails as Record<string, unknown>;
       const phone           = customerDetails?.phone as string;
@@ -265,14 +256,6 @@ const deleteOrderById = async (req: Request, res: Response, next: NextFunction) 
 
       // Reverse ledger
       if (phone) await ledgerRepo.setOrderDebt({ orderId: id, phone, name, amount: 0, orderDate });
-
-      // Reverse earnings
-      if (amountPaid > 0) {
-        await earningRepo.incrementEarnings(
-          getZonedStartOfDayUtc(orderDate).toISOString(),
-          -amountPaid
-        );
-      }
 
       // Free the table
       const tableId = tableIdOf(order);

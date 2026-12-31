@@ -17,6 +17,7 @@ before(async () => {
 });
 after(() => app.stop());
 
+const istToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 const newKey = () => `rush-key-${++keyNo}`;
 const newTable = () => app.models.Table.create({ tableNo: ++tableNo });
 const send = (table: { _id: unknown }, quantity = 1, clientKey = newKey(), dish = dal) =>
@@ -26,8 +27,9 @@ const send = (table: { _id: unknown }, quantity = 1, clientKey = newKey(), dish 
 const put = (id: string, body: object) => app.call("PUT", `/api/order/${id}`, body);
 const order = (id: string) => app.models.Order.findById(id).lean();
 const table = (t: { _id: unknown }) => app.models.Table.findById(t._id).lean();
-const earned = async () => (await app.models.DailyEarning.find().lean())
-  .reduce((sum: number, d: { totalEarnings: number }) => sum + d.totalEarnings, 0);
+// Every day any of these orders could be on.
+const earned = async () => (await app.call("GET", `/api/earnings/range?from=2026-01-01&to=${istToday()}`))
+  .body.data.reduce((sum: number, d: { revenue: number }) => sum + d.revenue, 0);
 const owed = async (phone: string) =>
   (await app.models.CustomerLedger.findOne({ customerPhone: phone }).lean())?.balanceDue ?? 0;
 const orderBody = (t: { _id: unknown }, extra: object = {}) => ({

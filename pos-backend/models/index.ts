@@ -140,6 +140,8 @@ const expenseSchema = new Schema(
 export const Expense = mongoose.models.Expense ?? mongoose.model("Expense", expenseSchema);
 
 // ── DailyEarning ──────────────────────────────────────────────────────────────
+// No longer read or written by the app: earnings are computed from the records
+// (services/earnings.ts). Kept for old data: backup and the SQLite migration.
 const dailyEarningSchema = new Schema(
   {
     date:                          { type: Date, required: true, unique: true },
@@ -162,17 +164,25 @@ const ledgerTxSchema = new Schema(
   { _id: true, toJSON: baseOptions.toJSON }
 );
 
+const ledgerFields = {
+  customerName:  { type: String, required: true },
+  balanceDue:    { type: Number, default: 0 },
+  lastActivity:  { type: Date, default: Date.now },
+  transactions:  { type: [ledgerTxSchema], default: [] },
+};
 const customerLedgerSchema = new Schema(
-  {
-    customerPhone: { type: String, required: true, unique: true },
-    customerName:  { type: String, required: true },
-    balanceDue:    { type: Number, default: 0 },
-    lastActivity:  { type: Date, default: Date.now },
-    transactions:  { type: [ledgerTxSchema], default: [] },
-  },
+  { customerPhone: { type: String, required: true, unique: true }, ...ledgerFields },
   baseOptions
 );
 export const CustomerLedger = mongoose.models.CustomerLedger ?? mongoose.model("CustomerLedger", customerLedgerSchema);
+
+// Deleted customers. Their payments are still money earned, so earnings read these too.
+// The phone is not unique: a number can be added and deleted again.
+const archivedLedgerSchema = new Schema(
+  { customerPhone: { type: String, required: true }, ...ledgerFields },
+  baseOptions
+);
+export const ArchivedLedger = mongoose.models.ArchivedLedger ?? mongoose.model("ArchivedLedger", archivedLedgerSchema);
 
 // ── Consumable ────────────────────────────────────────────────────────────────
 const consumableSchema = new Schema(
