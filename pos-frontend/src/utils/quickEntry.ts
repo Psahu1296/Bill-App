@@ -1,4 +1,5 @@
 import type { Dish, DishVariant } from "../types";
+import { aliasQueries } from "./dishAliases";
 
 export interface QuickEntry { quantity: number; size: string | null; text: string }
 
@@ -33,18 +34,21 @@ export function searchDishes(dishes: Dish[], text: string): Dish[] {
   if (wanted.length === 0) return [];
   const start = text.trim().toLowerCase();
   const startsWithText = (dish: Dish) => Number(dish.name.toLowerCase().startsWith(start));
+  const byRank = (a: Dish, b: Dish) =>
+    startsWithText(b) - startsWithText(a) ||
+    (b.numberOfOrders ?? 0) - (a.numberOfOrders ?? 0) ||
+    a.name.localeCompare(b.name);
+  const matches = (dish: Dish, words: string[]) => {
+    const nameWords = toWords(dish.name);
+    return words.every((w) => nameWords.some((n) => n.startsWith(w)));
+  };
 
-  return dishes
-    .filter((dish) => {
-      if (!dish.isAvailable) return false;
-      const nameWords = toWords(dish.name);
-      return wanted.every((w) => nameWords.some((n) => n.startsWith(w)));
-    })
-    .sort((a, b) =>
-      startsWithText(b) - startsWithText(a) ||
-      (b.numberOfOrders ?? 0) - (a.numberOfOrders ?? 0) ||
-      a.name.localeCompare(b.name)
-    );
+  const available = dishes.filter((dish) => dish.isAvailable);
+  const direct = available.filter((dish) => matches(dish, wanted));
+  const others = aliasQueries(wanted);
+  const byAlias = available.filter((dish) => !direct.includes(dish) && others.some((words) => matches(dish, words)));
+
+  return [...direct.sort(byRank), ...byAlias.sort(byRank)];
 }
 
 export function pickVariant(dish: Dish, size: string | null): DishVariant | undefined {

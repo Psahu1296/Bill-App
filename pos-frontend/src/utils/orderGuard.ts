@@ -7,3 +7,6 @@ export const lastBatch = (items: { batch?: number }[]) => items.reduce((max, i) 
 
 export const errorMessage = (error: unknown, fallback: string): string =>
   (error as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;
+
+/** The server refused because the order moved on since it was loaded. */
+export const isStaleOrder = (error: unknown) => (error as { response?: { status?: number } })?.response?.status === 409;

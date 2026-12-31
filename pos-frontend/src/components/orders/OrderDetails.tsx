@@ -53,7 +53,7 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({ order, open, onClose }) => 
 
   const footer = (isOpen || completed) && (
     <>
-      {isOpen && <Button onClick={() => navigate(`/menu?orderId=${order._id}`)}>Edit dishes</Button>}
+      {isOpen && <Button onClick={() => navigate(`/orders/${order._id}/edit`)}>Edit dishes</Button>}
       {isOpen && hasRealTable(order) && (
         <Button onClick={() => navigate(`/quick-order?table=${order.table!._id}`)}>Add dishes</Button>
       )}

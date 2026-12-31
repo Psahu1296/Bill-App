@@ -5,8 +5,9 @@ import {
   Route,
   useLocation,
   Navigate,
+  useSearchParams,
 } from "react-router-dom";
-import { Home, Auth, Orders, Tables, Menu, Dashboard, OrderSummary, Consumables, Staff, DishesPage, Settings, Requests, Expenses, Customers, Inventory, AddPastOrderPage, QuickOrder, Tokens } from "./pages";
+import { Home, Auth, Orders, Tables, EditOrder, Dashboard, OrderSummary, Consumables, Staff, DishesPage, Settings, Requests, Expenses, Customers, Inventory, AddPastOrderPage, QuickOrder, Tokens } from "./pages";
 import CustomerDetail from "./components/customers/CustomerDetail";
 import AppShell from "./components/shell/AppShell";
 import { ConfirmProvider } from "./components/ui";
@@ -18,8 +19,7 @@ import type { RootState } from "./redux/store";
 import { NotificationProvider } from "./context/NotificationContext";
 import { useAdminNotify } from "./hooks/useAdminNotify";
 import { ReminderProvider, useReminderContext } from "./context/ReminderContext";
-import { PendingOrdersProvider } from "./context/PendingOrdersContext";
-import PendingOrdersTray from "./components/shared/PendingOrdersTray";
+import { menuRoute } from "./utils/orderEdit";
 
 /** Every screen behind the sign-in, and who may open it. */
 const SCREENS: { path: string; element: React.ReactNode; adminOnly?: boolean }[] = [
@@ -30,7 +30,7 @@ const SCREENS: { path: string; element: React.ReactNode; adminOnly?: boolean }[]
   { path: "/orders/add-past", element: <AddPastOrderPage /> },
   { path: "/order-summary", element: <OrderSummary /> },
   { path: "/tables", element: <Tables /> },
-  { path: "/menu", element: <Menu /> },
+  { path: "/orders/:orderId/edit", element: <EditOrder /> },
   { path: "/customers", element: <Customers /> },
   { path: "/customers/:phone", element: <CustomerDetail /> },
   { path: "/consumables", element: <Consumables /> },
@@ -44,13 +44,19 @@ const SCREENS: { path: string; element: React.ReactNode; adminOnly?: boolean }[]
 ];
 
 /** Old addresses that may still be bookmarked. */
-const MOVED: Record<string, string> = {
+const MOVED: Record<string, string | ((query: URLSearchParams) => string)> = {
+  "/menu": menuRoute,
   "/ledger": "/customers",
   "/online-config": "/settings?tab=online",
   "/data-management": "/settings?tab=data",
   "/server-status": "/settings?tab=server",
   "/app-update": "/settings?tab=update",
 };
+
+function Moved({ to }: { to: (typeof MOVED)[string] }) {
+  const [query] = useSearchParams();
+  return <Navigate to={typeof to === "string" ? to : to(query)} replace />;
+}
 
 function Layout() {
   const isLoading = useLoadData();
@@ -75,7 +81,7 @@ function Layout() {
           {SCREENS.map(({ path, element, adminOnly }) => (
             <Route key={path} path={path} element={adminOnly && role !== "Admin" ? <Navigate to="/" replace /> : element} />
           ))}
-          {Object.entries(MOVED).map(([from, to]) => <Route key={from} path={from} element={<Navigate to={to} replace />} />)}
+          {Object.entries(MOVED).map(([from, to]) => <Route key={from} path={from} element={<Moved to={to} />} />)}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </ErrorBoundary>
@@ -108,10 +114,7 @@ function App() {
     <NotificationProvider>
       <Router>
         <ConfirmProvider>
-          <PendingOrdersProvider>
-            <AppInner />
-            <PendingOrdersTray />
-          </PendingOrdersProvider>
+          <AppInner />
         </ConfirmProvider>
       </Router>
     </NotificationProvider>

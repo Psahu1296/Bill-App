@@ -78,3 +78,21 @@ test("default size: only, Full, Regular, first", () => {
   assert.equal(pickVariant(dish("Tea", ["Small", "Regular"]), null)?.size, "Regular");
   assert.equal(pickVariant(dish("Egg", ["Single", "Half"]), null)?.size, "Single");
 });
+
+test("search finds a dish by its other name, after the direct hits", () => {
+  const menu = [
+    dish("Paneer Masala", ["Full"], { numberOfOrders: 9 }),
+    dish("Cottage cheese roll", ["Full"]),
+    dish("Masala Chai", ["Regular"]),
+    dish("Anda Chawal", ["Full"]),
+    dish("Daal Fry", ["Full"], { numberOfOrders: 50 }),
+    dish("Dal Tadka", ["Full"]),
+  ];
+  const names = (text: string) => searchDishes(menu, text).map((d) => d.name);
+  assert.deepEqual(names("tea"), ["Masala Chai"]);
+  assert.deepEqual(names("egg rice"), ["Anda Chawal"]);
+  assert.deepEqual(names("paneer"), ["Paneer Masala", "Cottage cheese roll"]);
+  assert.deepEqual(names("cottage cheese"), ["Cottage cheese roll", "Paneer Masala"]);
+  assert.deepEqual(names("dal"), ["Dal Tadka", "Daal Fry"]);
+  assert.deepEqual(names("te"), []);
+});

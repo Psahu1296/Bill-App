@@ -25,11 +25,6 @@ export interface Dish {
   rawMaterial?: string;
 }
 
-export interface TableInfo {
-  tableId: string;
-  tableNo: number | string;
-}
-
 export interface Table {
   _id: string;
   tableNo: number | string;
@@ -115,14 +110,6 @@ export interface User {
 }
 
 // ── Redux state types ─────────────────────────────────────────────────────────
-
-export interface CustomerState {
-  orderId: string;
-  customerName: string;
-  customerPhone: string;
-  guests: number;
-  table: TableInfo | null;
-}
 
 export interface UserState extends User {
   isAuth: boolean;
