@@ -49,7 +49,7 @@ test("a dues payment closes the oldest orders first and is earned once, on its o
   assert.equal(await earned(), 40 + 110);
   const today = await ok("GET", `/api/earnings/range?from=${day(0)}&to=${day(0)}`);
   assert.equal(today[0].revenue, 110);
-  assert.equal((await ok("GET", `/api/daily-summary/${day(3)}`)).avg_order_value, 40);
+  assert.equal((await ok("GET", `/api/daily-summary/${day(3)}`)).avg_order_value, 100); // what the order was paid, whoever holds the money
 });
 
 test("paying the rest on the order itself clears the dues without counting twice", async () => {

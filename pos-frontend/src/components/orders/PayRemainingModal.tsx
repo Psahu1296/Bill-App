@@ -7,7 +7,7 @@ import type { Order, PaymentMethod, OrderStatus } from "../../types";
 import { QK, refreshOrders } from "../../constants/queryKeys";
 import { PAYMENT_TABS } from "../../constants/payment";
 import { rupees } from "../../utils/money";
-import { placeOf, quickAmounts } from "../../utils/order";
+import { PAID_MARGIN, placeOf, quickAmounts } from "../../utils/order";
 import UpiQr from "./UpiQr";
 import { Button, Dialog, Field, inputClass, Tabs } from "../ui";
 
@@ -38,15 +38,6 @@ const PayRemainingModal: React.FC<PayRemainingModalProps> = ({
   const isOverpay = hasInput && paying > balanceDue + 0.01;
   const isFullPay = hasInput && paying >= balanceDue - 0.01;
 
-  // A round added while this is open changes what the customer owes.
-  const shownDue = useRef(balanceDue);
-  useEffect(() => {
-    if (shownDue.current === balanceDue) return;
-    shownDue.current = balanceDue;
-    setAmount(balanceDue.toFixed(2));
-    enqueueSnackbar(`Bill changed, now ${rupees(balanceDue)} due`, { variant: "warning" });
-  }, [balanceDue]);
-
   const paymentMutation = useMutation({
     mutationFn: (updates: Partial<Order> & { id: string; expected: ReturnType<typeof seen> }) =>
       updateOrder(updates as unknown as { id: string; [key: string]: unknown }),
@@ -60,6 +51,22 @@ const PayRemainingModal: React.FC<PayRemainingModalProps> = ({
       queryClient.invalidateQueries({ queryKey: [QK.orders] });
     },
   });
+
+  const busy = paymentMutation.isPending;
+
+  // A round added, or a payment taken on another screen, changes what is owed while this is open.
+  const shownDue = useRef(balanceDue);
+  useEffect(() => {
+    if (busy || shownDue.current === balanceDue) return; // busy: it may be this payment
+    shownDue.current = balanceDue;
+    if (balanceDue <= PAID_MARGIN) {
+      enqueueSnackbar("Nothing left to pay on this order.", { variant: "warning" });
+      onClose();
+      return;
+    }
+    setAmount(balanceDue.toFixed(2));
+    enqueueSnackbar(`Bill changed, now ${rupees(balanceDue)} due`, { variant: "warning" });
+  }, [balanceDue, busy, onClose]);
 
   const handlePayLater = () => {
     paymentMutation.mutate({
@@ -94,7 +101,6 @@ const PayRemainingModal: React.FC<PayRemainingModalProps> = ({
     });
   };
 
-  const busy = paymentMutation.isPending;
   const quick = [
     { label: "Full", value: balanceDue.toFixed(2) },
     ...quickAmounts(balanceDue).map((note) => ({ label: rupees(note), value: String(note) })),

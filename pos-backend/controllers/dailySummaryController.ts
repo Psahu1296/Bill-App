@@ -4,7 +4,6 @@ import { addDays, format } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
 import { Order, Expense, Consumable } from "../models";
 import { receivedBetween, receivedBy } from "../services/earnings";
-import { paidDirectly } from "../services/orderMoney";
 import { TIMEZONE, getZonedStartOfDayUtc, getZonedEndOfDayUtc } from "../utils/istDays";
 import { CustomRequest as Request } from "../types";
 
@@ -32,7 +31,7 @@ function buildSummaryFromData(dateStr: string, received: number, orders: any[], 
   const nonCancelled = orders.filter(o => o.orderStatus !== "Cancelled");
   const cancelledCount = orders.length - nonCancelled.length;
 
-  const orderMoney = nonCancelled.reduce((sum, o) => sum + paidDirectly(o), 0);
+  const orderMoney = nonCancelled.reduce((sum, o) => sum + (o.amountPaid ?? 0), 0);
   const orderCount = nonCancelled.length;
   const avgOrderValue = orderCount > 0 ? Math.round(orderMoney / orderCount) : 0;
 
