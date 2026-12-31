@@ -114,7 +114,7 @@ const QuickConsumableModal: React.FC<QuickConsumableModalProps> = ({ onClose }) 
     <Dialog
       open
       size="sm"
-      title="Tea & snacks"
+      title="Tea & Gutka"
       onClose={onClose}
       closeOnOutside={false}
       busy={mutation.isPending}

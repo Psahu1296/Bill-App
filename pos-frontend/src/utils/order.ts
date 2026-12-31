@@ -18,6 +18,15 @@ export const balanceOf = (order: Pick<Order, "bills" | "amountPaid">) =>
 
 export const isPaid = (order: Pick<Order, "bills" | "amountPaid">) => balanceOf(order) <= PAID_MARGIN;
 
+const isCancelled = (order: Pick<Order, "orderStatus">) => order.orderStatus === "Cancelled";
+
+/** Orders that count in a day's figures. */
+export const notCancelled = <T extends Pick<Order, "orderStatus">>(orders: T[]) => orders.filter((o) => !isCancelled(o));
+
+/** What customers still owe; nobody owes for a cancelled order. */
+export const totalDue = (orders: Pick<Order, "bills" | "amountPaid" | "orderStatus">[]) =>
+  notCancelled(orders).reduce((sum, o) => sum + balanceOf(o), 0);
+
 export const isWalkIn = (order: Pick<Order, "customerDetails">) => order.customerDetails?.phone === WALK_IN_PHONE;
 
 /** Some money taken, some still to come. */

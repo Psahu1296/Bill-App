@@ -10,7 +10,7 @@ import { useSelectedOrder } from "../hooks/useSelectedOrder";
 import { useNow } from "../hooks/useNow";
 import { useNotifications } from "../context/NotificationContext";
 import { ORDER_TABS, type OrderTabId } from "../constants/orderStatus";
-import { balanceOf, byUrgency } from "../utils/order";
+import { balanceOf, byUrgency, notCancelled, totalDue } from "../utils/order";
 import { rupees } from "../utils/money";
 
 const Orders: React.FC = () => {
@@ -33,7 +33,7 @@ const Orders: React.FC = () => {
   const rows = orders.filter((o) => active.match(o.orderStatus)).sort(byUrgency);
 
   const received = orders.reduce((sum, o) => sum + (o.amountPaid || 0), 0);
-  const due = orders.reduce((sum, o) => sum + balanceOf(o), 0);
+  const due = totalDue(orders);
 
   return (
     <Page
@@ -68,7 +68,7 @@ const Orders: React.FC = () => {
           <StatStrip stats={[
             { label: "Received", value: rupees(received), tone: "good" },
             { label: "Due", value: rupees(due), tone: due > 0 ? "bad" : "default" },
-            { label: "Orders", value: orders.length },
+            { label: "Orders", value: notCancelled(orders).length },
           ]} />
         </div>
       }

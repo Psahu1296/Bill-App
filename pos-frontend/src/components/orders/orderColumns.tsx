@@ -49,7 +49,9 @@ export const orderColumns = ({ hasNotification, now, onNeedsPayment }: ColumnOpt
     align: "right",
     width: "minmax(0,0.7fr)",
     cell: (order) =>
-      isPaid(order)
+      order.orderStatus === "Cancelled"
+        ? <span className="text-dhaba-muted">–</span>
+        : isPaid(order)
         ? <span className="text-dhaba-muted">Paid</span>
         : <span className="font-bold text-red-400">{rupees(balanceOf(order))}</span>,
   },

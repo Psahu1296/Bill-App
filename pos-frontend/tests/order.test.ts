@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agoLabel, balanceOf, itemsLabel, placeOf, sortOpen } from "../src/utils/order";
+import { agoLabel, balanceOf, itemsLabel, placeOf, sortOpen, notCancelled, totalDue } from "../src/utils/order";
 import { rupees } from "../src/utils/money";
 import { ORDER_STATUS, ORDER_TABS } from "../src/constants/orderStatus";
 import type { Order, OrderStatus } from "../src/types";
@@ -61,4 +61,11 @@ test("open orders list ready ones first, then the oldest", () => {
   const at = (orderStatus: OrderStatus, hour: number) => ({ orderStatus, orderDate: `2026-12-31T0${hour}:00:00.000Z` });
   const orders = [at("Pending", 1), at("Ready", 3), at("Cooking", 2), at("Ready", 2)];
   assert.deepEqual(sortOpen(orders), [orders[3], orders[1], orders[0], orders[2]]);
+});
+
+test("a cancelled order is not money due", () => {
+  const order = (orderStatus: OrderStatus, amountPaid = 0) =>
+    ({ orderStatus, amountPaid, bills: { total: 300, totalWithTax: 300 } }) as Parameters<typeof totalDue>[0][number];
+  assert.equal(totalDue([order("Cancelled"), order("Cooking", 100), order("Completed", 300)]), 200);
+  assert.equal(notCancelled([order("Cancelled"), order("Ready")]).length, 1);
 });

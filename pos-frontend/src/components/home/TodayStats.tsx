@@ -5,7 +5,7 @@ import { StatStrip } from "../ui";
 import { getAllExpenses, getDailyEarnings, getOrders } from "../../https";
 import { QK } from "../../constants/queryKeys";
 import { useToday } from "../../hooks/useToday";
-import { balanceOf } from "../../utils/order";
+import { notCancelled, totalDue } from "../../utils/order";
 import { rupees } from "../../utils/money";
 import type { Order } from "../../types";
 
@@ -60,7 +60,7 @@ const TodayStats: React.FC = () => {
 
   const todayOrders: Order[] = todayOrdersRes?.data?.data ?? [];
   const yesterdayOrders: Order[] = yesterdayOrdersRes?.data?.data ?? [];
-  const due = todayOrders.reduce((sum, o) => sum + balanceOf(o), 0);
+  const due = totalDue(todayOrders);
 
   return (
     <StatStrip stats={[
@@ -68,12 +68,12 @@ const TodayStats: React.FC = () => {
         label: "Received today",
         value: rupees(received),
         tone: "good",
-        hint: change !== 0 && received !== 0 ? `${change > 0 ? "▲" : "▼"} ${Math.abs(change)}% vs yesterday` : undefined,
+        hint: change !== 0 && received !== 0 ? `${change > 0 ? "▲" : "▼"} ${Math.round(Math.abs(change))}%` : undefined,
       },
       { label: "Spent today", value: rupees(spent) },
       { label: "Left", value: rupees(left), tone: left < 0 ? "bad" : "default" },
       { label: "Due", value: rupees(due), tone: due > 0 ? "bad" : "default" },
-      { label: "Orders today", value: todayOrders.length, hint: `${yesterdayOrders.length} yesterday` },
+      { label: "Orders today", value: notCancelled(todayOrders).length, hint: `${notCancelled(yesterdayOrders).length} yesterday` },
     ]} />
   );
 };

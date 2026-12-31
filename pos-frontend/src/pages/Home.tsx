@@ -29,7 +29,7 @@ const Home: React.FC = () => {
   const column = { now, onOpen: select, loading: isLoading, failed: isError };
 
   return (
-    <Page title="Home" actions={<Button onClick={() => setAddingConsumable(true)}>Tea & snacks</Button>}>
+    <Page title="Home" actions={<Button onClick={() => setAddingConsumable(true)}>Tea & Gutka</Button>}>
       <TodayStats />
       <PendingRequests />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

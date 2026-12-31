@@ -159,14 +159,3 @@ export function getErrorMessage(err: unknown, fallback = "Something went wrong."
   }
   return fallback;
 }
-
-export function computeOrderStats(orders: Order[]) {
-  return {
-    active: orders.filter(o => o.orderStatus === "In Progress" || o.orderStatus === "Ready").length,
-    inProgress: orders.filter(o => o.orderStatus === "In Progress").length,
-    ready: orders.filter(o => o.orderStatus === "Ready").length,
-    completed: orders.filter(o => o.orderStatus === "Completed").length,
-    totalRevenue: orders.reduce((s, o) => s + (o.amountPaid ?? 0), 0),
-    pendingBalance: orders.reduce((s, o) => s + Math.max(0, (o.bills?.totalWithTax ?? 0) - (o.amountPaid ?? 0)), 0),
-  };
-}
