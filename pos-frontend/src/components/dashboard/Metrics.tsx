@@ -163,7 +163,7 @@ const Metrics: React.FC = () => {
     ? rangeItems.reduce((s, d) => s + d.expenses.total, 0)
     : (expensesRes?.data?.data as { totalExpenses?: number } | undefined)?.totalExpenses;
 
-  const percent = isCustom ? undefined : (earnings?.percentageChange ?? 0);
+  const percent = isCustom ? 0 : Math.round(earnings?.percentageChange ?? 0);
 
   // Chart data
   const presetChartData = (chartRes?.data as { data?: { labels: string[]; income: number[]; expenses: number[]; orders: number[] } })?.data;
@@ -182,7 +182,8 @@ const Metrics: React.FC = () => {
 
   // Live cards
   const dishes     = (dishesRes?.data?.data  as Dish[]  | undefined) ?? [];
-  const tables     = (tablesRes?.data?.data  as Table[] | undefined) ?? [];
+  // Parcel is stored as a table but nobody sits at it.
+  const tables     = ((tablesRes?.data?.data as Table[] | undefined) ?? []).filter((t) => !t.isVirtual);
   const inProgress = (ordersRes?.data?.data  as Order[] | undefined) ?? [];
   const ready      = (readyRes?.data?.data   as Order[] | undefined) ?? [];
 
@@ -214,7 +215,7 @@ const Metrics: React.FC = () => {
         { label: "Income", value: rupees(displayIncome), tone: "good", hint: percent ? `${percent > 0 ? "+" : ""}${percent}%` : undefined },
         { label: "Expenses", value: displayExpenses != null ? rupees(Math.floor(displayExpenses)) : "No data", tone: "bad" },
         ...(summary?.avg_order_value != null ? [{ label: "Avg order today", value: rupees(summary.avg_order_value) }] : []),
-        { label: "Active orders", value: activeOrders, tone: "accent", hint: `${inProgress.length} cooking · ${ready.length} ready` },
+        { label: "Active orders", value: activeOrders, tone: "accent", hint: ready.length > 0 ? `${ready.length} ready` : undefined },
         { label: "Tables occupied", value: `${bookedTables} / ${totalTables}` },
         { label: "Dishes available", value: `${availableDishes} / ${totalDishes}` },
         { label: "Dish types", value: uniqueCategories },

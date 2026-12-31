@@ -9,6 +9,7 @@ import { QK, refreshOrders } from "../../constants/queryKeys";
 import { addConsumableBatch } from "../../https";
 import { errorMessage } from "../../utils/orderGuard";
 import { rupees } from "../../utils/money";
+import { isPhone } from "../../utils/phone";
 import { Button, Dialog, Field, inputClass, Tabs } from "../ui";
 import ChipPicker from "../home/ChipPicker";
 import CustomerFields from "../shared/CustomerFields";
@@ -28,7 +29,10 @@ const AddEntryDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   const isSale = consumerType === "customer";
   const total = cart.reduce((sum, i) => sum + i.quantity * i.pricePerUnit, 0);
-  const canSubmit = cart.length > 0 && (consumerType !== "staff" || staffIds.length > 0);
+  const due = isSale && amountPaid !== "" ? Math.max(0, total - amountPaid) : 0;
+  // Without a phone number there is no ledger to put the due in, and it would be lost.
+  const canRecordDue = due === 0 || isPhone(phone);
+  const canSubmit = cart.length > 0 && canRecordDue && (consumerType !== "staff" || staffIds.length > 0);
 
   const switchConsumer = (next: ConsumerType) => {
     setConsumerType(next);
@@ -132,11 +136,11 @@ const AddEntryDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 className={inputClass}
               />
             </Field>
-            {amountPaid !== "" && amountPaid < total && (
-              <p className={`text-xs font-semibold ${phone ? "text-dhaba-warning" : "text-red-400"}`}>
-                {phone
-                  ? `${rupees(total - amountPaid)} will be added to ${name || "customer"}'s ledger`
-                  : "Phone required to record due in ledger"}
+            {due > 0 && (
+              <p className={`text-xs font-semibold ${canRecordDue ? "text-dhaba-warning" : "text-red-400"}`}>
+                {canRecordDue
+                  ? `${rupees(due)} will be added to ${name || "customer"}'s ledger`
+                  : "Enter a 10-digit phone number to record the due"}
               </p>
             )}
           </>

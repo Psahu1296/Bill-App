@@ -50,6 +50,13 @@ const PAYMENT_COLORS: Record<string, string> = {
   credit: "hsl(var(--dhaba-danger))",
 };
 
+/** Short money for a chart axis: ₹1.2k, −₹600. */
+function axisRupees(value: number): string {
+  const size = Math.abs(value);
+  const text = size >= 1000 ? `${Number((size / 1000).toFixed(1))}k` : String(size);
+  return `${value < 0 ? "−" : ""}₹${text}`;
+}
+
 const DashboardCharts: React.FC<DashboardChartsProps> = ({
   data, isLoading, period, customRange, topDishes, paymentSplit,
 }) => {
@@ -112,7 +119,7 @@ const DashboardCharts: React.FC<DashboardChartsProps> = ({
             <XAxis dataKey="label" tick={tickStyle} axisLine={false} tickLine={false} interval="preserveStartEnd" />
             <YAxis
               tick={tickStyle} axisLine={false} tickLine={false} width={55}
-              tickFormatter={v => v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`}
+              tickFormatter={axisRupees}
             />
             <Tooltip content={<FinancialTooltip />} cursor={{ stroke: "hsl(var(--dhaba-border))", strokeWidth: 1 }} />
             <Legend
@@ -164,7 +171,7 @@ const DashboardCharts: React.FC<DashboardChartsProps> = ({
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--dhaba-border) / 0.4)" horizontal={false} />
               <XAxis
                 type="number" tick={tickStyle} axisLine={false} tickLine={false}
-                tickFormatter={v => v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`}
+                tickFormatter={axisRupees}
               />
               <YAxis
                 type="category" dataKey="name" tick={tickStyle} axisLine={false} tickLine={false}

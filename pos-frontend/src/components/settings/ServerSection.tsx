@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { FaRedo } from "react-icons/fa";
+import { axiosWrapper } from "../../https/axiosWrapper";
 import { Button, StatStrip } from "../ui";
 
 const REFRESH_MS = 10_000;
@@ -13,9 +14,8 @@ interface Snapshot {
 async function checkHealth(): Promise<{ ok: boolean; ms: number }> {
   const t = Date.now();
   try {
-    const res = await fetch("/health", { cache: "no-store" });
-    const json = await res.json().catch(() => null);
-    return { ok: json?.app === "dhaba-pos", ms: Date.now() - t };
+    const { data } = await axiosWrapper.get<{ app?: string }>("/health");
+    return { ok: data?.app === "dhaba-pos", ms: Date.now() - t };
   } catch {
     return { ok: false, ms: Date.now() - t };
   }
@@ -52,13 +52,12 @@ const ServerSection: React.FC = () => {
         <Button size="sm" icon={<FaRedo />} loading={refreshing} onClick={refresh}>Refresh</Button>
       </div>
       <StatStrip stats={[
-        { label: "Backend", value: checking ? "Checking…" : online ? "Online" : "Offline", tone: checking ? "default" : online ? "good" : "bad" },
+        { label: "Server", value: checking ? "Checking…" : online ? "Online" : "Offline", tone: checking ? "default" : online ? "good" : "bad" },
         { label: "Response time", value: snap.healthMs === null ? "–" : `${snap.healthMs} ms` },
-        { label: "Health endpoint", value: "/health" },
       ]} />
       {snap.health === "offline" && (
         <p role="alert" className="text-sm text-red-400">
-          The backend Railway server is not responding. Please check your Railway deployment dashboard or internet connection.
+          The server is not answering. Check the internet connection, then the Railway dashboard.
         </p>
       )}
     </div>
