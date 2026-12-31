@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agoLabel, balanceOf, itemsLabel, placeOf } from "../src/utils/order";
+import { agoLabel, balanceOf, itemsLabel, placeOf, sortOpen } from "../src/utils/order";
 import { rupees } from "../src/utils/money";
 import { ORDER_STATUS, ORDER_TABS } from "../src/constants/orderStatus";
 import type { Order, OrderStatus } from "../src/types";
@@ -55,4 +55,10 @@ test("every status is in exactly one step tab, or cancelled", () => {
     const matches = steps.filter((t) => t.match(status)).length;
     assert.equal(matches, status === "Cancelled" ? 0 : 1, status);
   }
+});
+
+test("open orders list ready ones first, then the oldest", () => {
+  const at = (orderStatus: OrderStatus, hour: number) => ({ orderStatus, orderDate: `2026-12-31T0${hour}:00:00.000Z` });
+  const orders = [at("Pending", 1), at("Ready", 3), at("Cooking", 2), at("Ready", 2)];
+  assert.deepEqual(sortOpen(orders), [orders[3], orders[1], orders[0], orders[2]]);
 });

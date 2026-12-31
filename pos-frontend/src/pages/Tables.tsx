@@ -1,86 +1,92 @@
-import React, { useState, useEffect } from "react";
-import BackButton from "../components/shared/BackButton";
-import TableCard from "../components/tables/TableCard";
+import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { getTables } from "../https";
 import { enqueueSnackbar } from "notistack";
-import type { Table } from "../types";
+import AddTableModal from "../components/dashboard/AddTableModal";
+import OrderPanel from "../components/orders/OrderPanel";
+import TableCard from "../components/tables/TableCard";
+import { Button, EmptyState, Page, Tabs } from "../components/ui";
+import { getTables } from "../https";
+import { useNow } from "../hooks/useNow";
+import { useOpenOrders } from "../hooks/useOpenOrders";
+import { useSelectedOrder } from "../hooks/useSelectedOrder";
+import { useAppSelector } from "../redux/hooks";
 import { QK } from "../constants/queryKeys";
+import type { Table } from "../types";
+
+const FILTERS = [
+  { id: "all", label: "All", match: () => true },
+  { id: "busy", label: "Busy", match: (table: Table) => table.status === "Booked" },
+  { id: "free", label: "Free", match: (table: Table) => table.status !== "Booked" },
+] as const;
+
+type FilterId = (typeof FILTERS)[number]["id"];
 
 const Tables: React.FC = () => {
-  const [status, setStatus] = useState("all");
+  const navigate = useNavigate();
+  const isAdmin = useAppSelector((state) => state.user.role) === "Admin";
+  const [filter, setFilter] = useState<FilterId>("all");
+  const [adding, setAdding] = useState(false);
+  const { orders, isLoading: ordersLoading, isError: ordersFailed } = useOpenOrders();
+  const { selected, select } = useSelectedOrder(orders, ordersLoading);
+  const now = useNow();
 
-  useEffect(() => { document.title = "Dhaba POS | Tables"; }, []);
-
-  const { data: resData, isError } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: [QK.tables],
     queryFn: async () => getTables(),
     placeholderData: keepPreviousData,
   });
 
   useEffect(() => {
-    if (isError) enqueueSnackbar("Something went wrong!", { variant: "error" });
-  }, [isError]);
+    if (isError || ordersFailed) enqueueSnackbar("Something went wrong!", { variant: "error" });
+  }, [isError, ordersFailed]);
 
-  const allTables: Table[] = resData?.data?.data ?? [];
-  const virtualTables = allTables.filter((t) => t.isVirtual);
-  const regularTables = allTables.filter((t) => !t.isVirtual && (status === "all" || t.status === "Booked"));
+  const tables: Table[] = data?.data?.data ?? [];
+  const real = tables.filter((t) => !t.isVirtual);
+  // The parcel counter is not a table: it stays first whatever the filter.
+  const shown = [...tables.filter((t) => t.isVirtual), ...real.filter(FILTERS.find((f) => f.id === filter)!.match)];
+  const orderOf = (table: Table) =>
+    table.isVirtual ? undefined : orders.find((o) => o._id === table.currentOrder?._id);
+
+  const open = (table: Table) => {
+    const order = table.status === "Booked" ? orderOf(table) : undefined;
+    if (order) select(order._id);
+    else navigate(`/quick-order?table=${table._id}`);
+  };
 
   return (
-    <section className="min-h-[calc(100dvh-var(--topbar-h))] pb-8">
-      <div className="flex items-center justify-between px-6 py-5">
-        <div className="flex items-center gap-4">
-          <BackButton />
-          <h1 className="font-display text-2xl font-bold text-dhaba-text">Tables</h1>
-        </div>
-        <div className="glass-card rounded-2xl p-1 flex gap-1">
-          {["all", "booked"].map((s) => (
-            <button
-              key={s}
-              onClick={() => setStatus(s)}
-              className={`text-sm rounded-xl px-5 py-2 font-semibold transition-all duration-200 ${
-                status === s
-                  ? "bg-dhaba-accent/15 text-dhaba-accent shadow-glow"
-                  : "text-dhaba-muted hover:text-dhaba-text hover:bg-dhaba-surface-hover"
-              }`}
-            >
-              {s === "all" ? "All" : "Booked"}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Virtual takeaway table — always visible, outside Booked/All filter */}
-      {virtualTables.length > 0 && (
-        <div className="px-6 pb-2">
-          {virtualTables.map((table) => (
+    <Page
+      title="Tables"
+      actions={isAdmin && <Button variant="primary" onClick={() => setAdding(true)}>Add table</Button>}
+      toolbar={
+        <Tabs
+          label="Table status"
+          value={filter}
+          onChange={setFilter}
+          items={FILTERS.map(({ id, label, match }) => ({ id, label, count: real.filter(match).length }))}
+        />
+      }
+    >
+      {shown.length === 0 ? (
+        <EmptyState title={isLoading ? "Loading tables…" : isError ? "Could not load tables" : "No tables"} />
+      ) : (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3">
+          {shown.map((table) => (
             <TableCard
               key={table._id}
-              id={table._id}
-              name={table.tableNo}
-              status={table.status}
-              seats={table.seats}
-              isVirtual
+              table={table}
+              order={orderOf(table)}
+              now={now}
+              isAdmin={isAdmin}
+              onOpen={() => open(table)}
             />
           ))}
         </div>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 px-6 py-2">
-        {regularTables.map((table) => (
-          <TableCard
-            key={table._id}
-            id={table._id}
-            name={table.tableNo}
-            status={table.status}
-            initials={table?.currentOrder?.customerDetails.name}
-            orderId={table?.currentOrder?._id}
-            seats={table.seats}
-          />
-        ))}
-      </div>
-
-    </section>
+      <OrderPanel order={selected} onClose={() => select(null)} />
+      {adding && <AddTableModal setIsTableModalOpen={() => setAdding(false)} />}
+    </Page>
   );
 };
 

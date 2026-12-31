@@ -9,7 +9,7 @@ import PayRemainingModal from "./PayRemainingModal";
 import EditOrderModal from "./EditOrderModal";
 import DeleteOrderModal from "./DeleteOrderModal";
 import { Button, RowMenu, Sheet, useConfirm } from "../ui";
-import { useOrderActions } from "../../hooks/useOrderActions";
+import { REJECT_CONFIRM, useOrderActions } from "../../hooks/useOrderActions";
 import { useNotifications } from "../../context/NotificationContext";
 import { isOpenStatus } from "../../constants/orderStatus";
 import { balanceOf, clockLabel, hasRealTable, isPaid, isWalkIn, placeOf } from "../../utils/order";
@@ -40,7 +40,7 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({ order, open, onClose }) => 
   }, [open, order._id, clearNotification]);
 
   const changeStatus = async (next: OrderStatus) => {
-    if (next === "Cancelled" && !(await confirm({ title: "Reject this order?", confirmLabel: "Reject order", danger: true }))) return;
+    if (next === "Cancelled" && !(await confirm(REJECT_CONFIRM))) return;
     setStatus(next);
   };
 
@@ -80,9 +80,13 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({ order, open, onClose }) => 
         footer={footer || undefined}
       >
         <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <div className="mr-auto flex flex-wrap gap-1.5">
-              <OnlinePaymentChips order={order} />
+          <div className="flex flex-wrap gap-1.5 empty:hidden">
+            <OnlinePaymentChips order={order} />
+          </div>
+          {order.deliveryAddress && <p className="text-sm text-dhaba-text">{order.deliveryAddress}</p>}
+          <div className="flex items-center gap-1">
+            <div className="min-w-0 flex-1">
+              <OrderStatusSwitcher currentStatus={order.orderStatus} savingStatus={savingStatus} onStatusChange={changeStatus} />
             </div>
             <RowMenu
               actions={[
@@ -92,8 +96,6 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({ order, open, onClose }) => 
               ]}
             />
           </div>
-          {order.deliveryAddress && <p className="text-sm text-dhaba-text">{order.deliveryAddress}</p>}
-          <OrderStatusSwitcher currentStatus={order.orderStatus} savingStatus={savingStatus} onStatusChange={changeStatus} />
           <OrderItems items={order.items} />
           <OrderBill order={order} />
         </div>

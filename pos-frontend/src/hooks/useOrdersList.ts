@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { enqueueSnackbar } from "notistack";
-import { getOpenOrders, getOrders } from "../https";
+import { getOrders } from "../https";
 import { QK } from "../constants/queryKeys";
 import { useToday } from "./useToday";
+import { useOpenOrders } from "./useOpenOrders";
 import type { Order } from "../types";
 
 export const SEARCH_LIMIT = 100; // the server sends no more than this
@@ -42,14 +43,7 @@ export function useOrdersList() {
     enabled: isSearchMode,
   });
 
-  // Single query for all open orders (Pending/Cooking/In Progress/Ready).
-  const { data: activeOrdersRes } = useQuery({
-    queryKey: [QK.orders, "open"],
-    queryFn: getOpenOrders,
-    placeholderData: keepPreviousData,
-    refetchInterval: 15_000,
-    enabled: isToday && !isSearchMode,
-  });
+  const { orders: openOrders } = useOpenOrders(isToday && !isSearchMode);
 
   useEffect(() => {
     if (isError) enqueueSnackbar("Failed to load orders: " + (error as Error).message, { variant: "error" });
@@ -60,11 +54,10 @@ export function useOrdersList() {
     const dateFiltered: Order[] = resData?.data?.data ?? [];
     if (!isToday) return dateFiltered;
     // Merge date-filtered + active orders (dedup by _id)
-    const extra: Order[] = (activeOrdersRes?.data?.data as Order[]) ?? [];
     const map = new Map<string, Order>();
-    [...dateFiltered, ...extra].forEach((o) => map.set(o._id, o));
+    [...dateFiltered, ...openOrders].forEach((o) => map.set(o._id, o));
     return Array.from(map.values());
-  }, [resData, activeOrdersRes, isToday, isSearchMode, searchData]);
+  }, [resData, openOrders, isToday, isSearchMode, searchData]);
 
   const clearSearch = () => {
     setSearchInput("");

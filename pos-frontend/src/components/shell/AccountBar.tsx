@@ -15,10 +15,10 @@ import ReminderBell from "../shared/ReminderBell";
 import { useConfirm } from "../ui";
 import { SETTINGS } from "./nav";
 import { QK } from "../../constants/queryKeys";
+import { API_URL, CUSTOMER_URL, customerLink } from "../../constants/links";
 
-const API_URL = import.meta.env.VITE_BACKEND_URL || "https://api-prod.sahudhaba.in";
-const CUSTOMER_URL = import.meta.env.VITE_CUSTOMER_APP_URL as string | undefined;
-const customerLink = CUSTOMER_URL ? `${CUSTOMER_URL}/?api=${API_URL}` : API_URL;
+// Without a customer app, the API address is the useful thing to copy.
+const shareLink = CUSTOMER_URL ? customerLink() : API_URL;
 
 const itemClass = "flex h-10 cursor-pointer select-none items-center gap-3 rounded-lg px-3 text-sm font-semibold text-dhaba-text outline-none data-[highlighted]:bg-dhaba-surface-hover";
 
@@ -60,7 +60,7 @@ const AccountBar: React.FC<{ collapsed: boolean }> = ({ collapsed }) => {
   });
 
   const copyLink = () => {
-    navigator.clipboard.writeText(customerLink)
+    navigator.clipboard.writeText(shareLink)
       .then(() => enqueueSnackbar("Customer link copied.", { variant: "success" }))
       .catch(() => enqueueSnackbar("Could not copy the link.", { variant: "error" }));
   };

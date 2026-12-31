@@ -7,6 +7,8 @@ import { errorMessage, seen } from "../utils/orderGuard";
 import { isPaid } from "../utils/order";
 import type { Order, OrderStatus } from "../types";
 
+export const REJECT_CONFIRM = { title: "Reject this order?", confirmLabel: "Reject order", danger: true };
+
 interface Options {
   /** Called when the order is rejected or deleted. */
   onDone?: () => void;

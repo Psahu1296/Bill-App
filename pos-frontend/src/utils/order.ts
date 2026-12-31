@@ -20,6 +20,9 @@ export const isPaid = (order: Pick<Order, "bills" | "amountPaid">) => balanceOf(
 
 export const isWalkIn = (order: Pick<Order, "customerDetails">) => order.customerDetails?.phone === WALK_IN_PHONE;
 
+/** Some money taken, some still to come. */
+export const isPartPaid = (order: Pick<Order, "bills" | "amountPaid">) => order.amountPaid > 0 && !isPaid(order);
+
 export const isDelivery = (order: Pick<Order, "orderType">) => order.orderType === "delivery";
 
 /** A table guests sit at. The parcel counter is a virtual table with tableNo 0. */
@@ -34,15 +37,19 @@ export const placeOf = (order: Pick<Order, "orderType" | "table">) => {
 export const variantLabel = (variantSize?: string) =>
   variantSize && !PLAIN_VARIANTS.includes(variantSize) ? variantSize : "";
 
-export const itemsLabel = (items: Pick<CartItem, "name" | "variantSize" | "quantity">[]) => {
+/** One "2 × Roti" per dish and size, with rounds added together. */
+export const itemLines = (items: Pick<CartItem, "name" | "variantSize" | "quantity">[]) => {
   const merged = new Map<string, number>();
   items.forEach(({ name, variantSize, quantity }) => {
     const variant = variantLabel(variantSize);
     const label = variant ? `${name} (${variant})` : name;
     merged.set(label, (merged.get(label) ?? 0) + quantity);
   });
-  return Array.from(merged, ([label, quantity]) => `${quantity} × ${label}`).join(", ");
+  return Array.from(merged, ([label, quantity]) => `${quantity} × ${label}`);
 };
+
+export const itemsLabel = (items: Pick<CartItem, "name" | "variantSize" | "quantity">[]) =>
+  itemLines(items).join(", ");
 
 export const roundsOf = <Item extends { batch?: number }>(items: Item[]): [number, Item[]][] => {
   const rounds = new Map<number, Item[]>();
@@ -96,3 +103,11 @@ export const byUrgency = (a: Pick<Order, "orderStatus" | "orderDate">, b: Pick<O
   const age = new Date(a.orderDate).getTime() - new Date(b.orderDate).getTime();
   return rank === 2 ? -age : age;
 };
+
+/** Food waiting to be carried out comes first, then the longest waiting. */
+export const sortOpen = <T extends Pick<Order, "orderStatus" | "orderDate">>(orders: T[]): T[] =>
+  [...orders].sort(
+    (a, b) =>
+      Number(b.orderStatus === "Ready") - Number(a.orderStatus === "Ready") ||
+      new Date(a.orderDate).getTime() - new Date(b.orderDate).getTime(),
+  );
