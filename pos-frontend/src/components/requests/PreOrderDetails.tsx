@@ -18,16 +18,15 @@ const PreOrderDetails: React.FC<{ item: PreOrder }> = ({ item }) => {
   const balance = Math.max(0, estimatedAmount - depositAmount);
   const open = item.status === "pending" || item.status === "confirmed";
 
-  const setStatus = (status: string) => update.mutate({ id: item._id, data: { status } });
-  const saveDetails = () => update.mutate({
-    id: item._id,
-    data: {
-      adminNote,
-      estimatedAmount: Number(estimatedAmount),
-      depositAmount: Number(depositAmount),
-      depositPaid: Number(depositAmount) > 0,
-    },
-  });
+  const details = {
+    adminNote,
+    estimatedAmount: Number(estimatedAmount),
+    depositAmount: Number(depositAmount),
+    depositPaid: Number(depositAmount) > 0,
+  };
+  const saveDetails = () => update.mutate({ id: item._id, data: details });
+  // Sends what is typed as well: the panel reloads after a status change.
+  const setStatus = (status: string) => update.mutate({ id: item._id, data: { ...details, status } });
 
   const complete = async (amountPaid: number, method: string) => {
     const newDeposit = depositAmount + amountPaid;

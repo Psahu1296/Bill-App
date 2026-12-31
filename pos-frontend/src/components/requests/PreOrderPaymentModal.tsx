@@ -26,7 +26,9 @@ const PreOrderPaymentModal: React.FC<PreOrderPaymentModalProps> = ({ onClose, it
   const paying = isNaN(payingRaw) ? 0 : payingRaw;
   const hasInput = amount.trim() !== "";
   const remaining = Math.max(0, balanceDue - paying);
-  const isFullPay = hasInput && paying >= balanceDue - 0.01;
+  // Only the balance is income; the rest goes back to the customer.
+  const change = estimated > 0 ? Math.max(0, paying - balanceDue) : 0;
+  const hint = change > 0 ? `Return ${rupees(change)}` : remaining > 0 ? `${rupees(remaining)} will remain outstanding` : "Full balance will be cleared";
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,7 +38,7 @@ const PreOrderPaymentModal: React.FC<PreOrderPaymentModalProps> = ({ onClose, it
       return;
     }
     setProcessing(true);
-    await onConfirm(paying, payMethod);
+    await onConfirm(paying - change, payMethod);
   };
 
   return (
@@ -61,7 +63,7 @@ const PreOrderPaymentModal: React.FC<PreOrderPaymentModalProps> = ({ onClose, it
         </p>
         <Field
           label="Received (₹)"
-          hint={hasInput ? (isFullPay ? "Full balance will be cleared" : `${rupees(remaining)} will remain outstanding`) : undefined}
+          hint={hasInput ? hint : undefined}
         >
           <input type="number" step="1" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} className={inputClass} />
         </Field>
