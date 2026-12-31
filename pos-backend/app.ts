@@ -3,6 +3,7 @@ import express from "express";
 import config from "./config/config";
 import globalErrorHandler from "./middlewares/globalErrorHandler";
 import cookieParser from "cookie-parser";
+import { signedInUserId } from "./middlewares/rateLimitKey";
 import cors from "cors";
 import path from "path";
 import cron from "node-cron";
@@ -33,6 +34,7 @@ import profilesRoute from "./routes/profilesRoute";
 import reminderRoute from "./routes/reminderRoute";
 import inventoryRoutes from "./routes/inventoryRoutes";
 import dailySummaryRoutes from "./routes/dailySummaryRoutes";
+import kitchenTokenRoutes from "./routes/kitchenTokenRoutes";
 import { sendScheduledReminders } from "./controllers/reminderController";
 
 const app = express();
@@ -73,12 +75,20 @@ reminderCronTimes.forEach((schedule) => {
   cron.schedule(schedule, sendScheduledReminders, { timezone: "Asia/Kolkata" });
 });
 
+app.use(cookieParser()); // before the limiter: it reads the auth cookie
+
 // ── Global rate limiter ───────────────────────────────────────────────────────
 // Broad defence against floods on any endpoint. 300 req/15 min is generous
 // for any real user but stops bots hammering Railway CPU.
+// Every phone in the dhaba shares one WiFi IP, so signed-in users are counted
+// per user (with a higher cap). Anyone without a valid cookie is counted per IP.
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 300,
+  keyGenerator: (req) => {
+    const id = signedInUserId(req);
+    return id ? `user:${id}` : req.ip ?? "unknown";
+  },
+  max: (req) => (signedInUserId(req) ? 1500 : 300),
   standardHeaders: true,
   legacyHeaders: false,
   message: { success: false, message: "Too many requests. Please slow down." },
@@ -118,8 +128,6 @@ app.use(
 );
 
 app.use(express.json({ limit: "100kb" }));
-  app.use(cookieParser());
-
   // Health check endpoint — `app` field is used by the Electron main process
   // to fingerprint our backend when resolving port conflicts on startup.
   app.get("/health", (req, res) => {
@@ -187,6 +195,7 @@ app.use("/api/profiles", profilesRoute);
 app.use("/api/reminders", reminderRoute);
 app.use("/api/inventory", inventoryRoutes);
 app.use("/api/daily-summary", dailySummaryRoutes);
+app.use("/api/kitchen-tokens", kitchenTokenRoutes);
 
 // Deleted frontend static serving — the Frontend is now fully packed directly inside of the Desktop Electron EXE.
 

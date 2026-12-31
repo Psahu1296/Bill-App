@@ -155,6 +155,34 @@ export async function create(data: {
   return findById(String(doc._id), true)!;
 }
 
+export async function findByRoundKey(roundKey: string) {
+  const doc = await Order.findOne({ "items.roundKey": roundKey })
+    .populate({ path: "table", select: "tableNo status seats currentOrderId" })
+    .lean();
+  return toApi(doc, true);
+}
+
+/** Atomically adds a Round to an OPEN order. Null if the order is missing, closed, or already has this Round. */
+export async function appendRound(id: string, items: object[], roundTotal: number, roundKey: string) {
+  if (!mongoose.isValidObjectId(id)) return null;
+  const doc = await Order.findOneAndUpdate(
+    { _id: id, orderStatus: { $nin: ["Completed", "Cancelled"] }, "items.roundKey": { $ne: roundKey } },
+    [
+      { $set: {
+        items: { $concatArrays: ["$items", { $map: { input: { $literal: items }, as: "i", in: {
+          $mergeObjects: ["$$i", { batch: { $add: [{ $max: [1, { $max: "$items.batch" }] }, 1] } }] } } }] },
+        "bills.total": { $add: [{ $ifNull: ["$bills.total", 0] }, roundTotal] },
+        "bills.totalWithTax": { $add: [{ $ifNull: ["$bills.totalWithTax", { $ifNull: ["$bills.total", 0] }] }, roundTotal] },
+        orderStatus: { $cond: [{ $eq: ["$orderStatus", "Ready"] }, "In Progress", "$orderStatus"] },
+      } },
+      { $set: { balanceDueOnOrder: { $max: [0, { $subtract: ["$bills.totalWithTax", { $ifNull: ["$amountPaid", 0] }] }] } } },
+      { $set: { paymentStatus: { $cond: [{ $gt: ["$balanceDueOnOrder", 0] }, "Pending", "$paymentStatus"] } } },
+    ],
+    { new: true }
+  ).populate({ path: "table", select: "tableNo status seats currentOrderId" }).lean();
+  return toApi(doc, true);
+}
+
 export async function appendItems(id: string, newItems: object[], updatedBills: object) {
   const order = await findById(id, false);
   if (!order) return null;

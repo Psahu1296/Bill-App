@@ -348,3 +348,29 @@ stockCycleSchema.index({ rawMaterial: 1, cycleStatus: 1 });
 stockCycleSchema.index({ rawMaterial: 1, startDate: -1 });
 export const StockCycle =
   mongoose.models.StockCycle ?? mongoose.model("StockCycle", stockCycleSchema);
+
+// ── KitchenToken ── one numbered ticket per Round
+const kitchenTokenSchema = new Schema({
+  dayKey:    { type: String, required: true },   // IST "YYYY-MM-DD"
+  tokenNo:   { type: Number, required: true },
+  clientKey: { type: String, required: true, unique: true }, // retry safety
+  orderId:   { type: Schema.Types.ObjectId, ref: "Order", required: true },
+  round:     { type: Number, default: 1 },
+  tableNo:   { type: Number, default: null },    // null = parcel
+  orderType: { type: String, default: "dine-in" },
+  items:     { type: [Schema.Types.Mixed], default: [] },
+  note:      { type: String, default: "" },
+  status:    { type: String, default: "queued" }, // queued | done
+  createdBy: { type: String, default: "" },
+}, baseOptions);
+kitchenTokenSchema.index({ dayKey: 1, tokenNo: 1 }, { unique: true });
+export const KitchenToken =
+  mongoose.models.KitchenToken ?? mongoose.model("KitchenToken", kitchenTokenSchema);
+
+// ── TokenCounter ── last token number handed out per IST day
+const tokenCounterSchema = new Schema({
+  dayKey: { type: String, required: true, unique: true },
+  last:   { type: Number, default: 0 },
+});
+export const TokenCounter =
+  mongoose.models.TokenCounter ?? mongoose.model("TokenCounter", tokenCounterSchema);

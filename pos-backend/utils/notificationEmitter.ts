@@ -12,9 +12,10 @@ export type ReminderItem = {
 };
 
 export type AdminNotification = {
-  type: "new_order" | "items_added" | "dish_request" | "pre_order" | "reminders";
+  type: "new_order" | "items_added" | "dish_request" | "pre_order" | "reminders" | "kitchen_token";
   orderId?: string;
   orderType?: string;
+  tokenNo?: number;
   tableNo?: number | null;
   customerName?: string;
   batch?: number;

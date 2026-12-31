@@ -31,6 +31,12 @@ export async function findById(id: string) {
   } catch { return null; }
 }
 
+export async function findByIds(ids: string[]) {
+  const valid = ids.filter(id => mongoose.isValidObjectId(id));
+  const docs = await Dish.find({ _id: { $in: valid } }).lean();
+  return docs.map(d => toApi(d)!);
+}
+
 export async function findByName(name: string) {
   const doc = await Dish.findOne({ name }).lean();
   return toApi(doc);
