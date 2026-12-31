@@ -101,6 +101,8 @@ export interface Order {
     razorpay_payment_id: string;
     /** Online orders: what PhonePe has said about the payment. */
     state?: "CONFIRMED" | "UNCONFIRMED" | "FAILED";
+    /** Saved at the customer's own prices, because a dish could not be priced. */
+    checkBill?: boolean;
   };
 }
 

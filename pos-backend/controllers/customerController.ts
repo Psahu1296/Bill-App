@@ -44,10 +44,6 @@ const MAX_CUSTOMER_NAME = 80;
 
 export async function placeCustomerOrder(req: Request, res: Response, next: NextFunction) {
   try {
-    if (!await SettingsRepo.isOnlineOrdersEnabled()) {
-      return next(createHttpError(503, "Online ordering is currently unavailable. Please visit us in person."));
-    }
-
     const key = typeof req.body.idempotencyKey === "string" && req.body.idempotencyKey
       ? req.body.idempotencyKey as string
       : undefined;
@@ -70,6 +66,15 @@ async function saveCustomerOrder(body: Request["body"], key: string | undefined)
     if (existing) return existing;
   }
 
+  const claimsPayment = body.paymentStatus === "Paid" || Number(body.amountPaid) > 0;
+  // The customer may have paid already, so nothing about a claimed order is a reason to refuse it
+  // except PhonePe saying the payment failed.
+  const claimedKey = claimsPayment && key?.startsWith("TXN_") ? key : undefined;
+
+  if (!claimedKey && !await SettingsRepo.isOnlineOrdersEnabled()) {
+    throw createHttpError(503, "Online ordering is currently unavailable. Please visit us in person.");
+  }
+
   const {
     orderType = "dine-in",
     tableNo,
@@ -79,8 +84,6 @@ async function saveCustomerOrder(body: Request["body"], key: string | undefined)
     deliveryAddress = "",
     specialInstructions = "",
     paymentMethod = "Cash",
-    paymentStatus,
-    amountPaid,
   } = body;
 
   if (!customerDetails || !items || !bills) {
@@ -89,12 +92,13 @@ async function saveCustomerOrder(body: Request["body"], key: string | undefined)
   if (!Array.isArray(items) || items.length === 0) {
     throw createHttpError(400, "items must be a non-empty array");
   }
-  const name = typeof customerDetails.name === "string" ? customerDetails.name.trim() : "";
+  let name = typeof customerDetails.name === "string" ? customerDetails.name.trim() : "";
+  if (claimedKey) name = name.slice(0, MAX_CUSTOMER_NAME) || "Online customer";
   if (!name || name.length > MAX_CUSTOMER_NAME) {
     throw createHttpError(400, `Enter a name of up to ${MAX_CUSTOMER_NAME} letters.`);
   }
   const phone = normalizePhone(String(customerDetails.phone ?? ""));
-  if (!isValidIndianPhone(phone)) throw createHttpError(400, "Enter a valid 10-digit phone number.");
+  if (!claimedKey && !isValidIndianPhone(phone)) throw createHttpError(400, "Enter a valid 10-digit phone number.");
   if (!ORDER_TYPES.includes(orderType)) throw createHttpError(400, "Unknown order type");
 
   // A payment made for an existing order stays with that order.
@@ -102,9 +106,6 @@ async function saveCustomerOrder(body: Request["body"], key: string | undefined)
   if (paidFor && /^[a-f0-9]{24}$/i.test(paidFor)) {
     throw createHttpError(400, "That payment belongs to another order.");
   }
-
-  const claimsPayment = paymentStatus === "Paid" || Number(amountPaid) > 0;
-  const claimedKey = claimsPayment && key?.startsWith("TXN_") ? key : undefined;
 
   let payment: PaymentState | undefined;
   if (claimedKey && phonePe.isConfigured()) {
@@ -166,8 +167,10 @@ async function saveCustomerOrder(body: Request["body"], key: string | undefined)
     tableId,
     paymentMethod: paid ? "Online" : paymentMethod,
     ...money,
-    paymentData: paid ? { state: "CONFIRMED", confirmed: [claimedKey] }
-      : claimedKey ? { state: "UNCONFIRMED" } : {},
+    paymentData: claimedKey ? {
+      ...(paid ? { state: "CONFIRMED", confirmed: [claimedKey] } : { state: "UNCONFIRMED" }),
+      ...(billWarning ? { checkBill: true } : {}),
+    } : {},
     orderType,
     deliveryAddress,
     idempotencyKey: key,

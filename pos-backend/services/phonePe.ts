@@ -19,12 +19,10 @@ const apiBase       = () => isProd() ? PROD_API_BASE  : UAT_BASE;
 // These ids go into a URL.
 const MERCHANT_ORDER_ID = /^[A-Za-z0-9_-]{1,63}$/;
 
-/** PhonePe answered, and the answer was not OK. */
-export class PhonePeReplyError extends Error {
-  constructor(message: string, readonly reply: { code?: string; message?: string } = {}) {
-    super(message);
-  }
-}
+// PhonePe never heard of the payment, so nobody paid it. Any other error says nothing about the money.
+const NO_SUCH_PAYMENT = new Set(["ORDER_NOT_FOUND", "MERCHANT_ORDER_MAPPING_NOT_FOUND", "INVALID_MERCHANT_ORDER_ID"]);
+const TIMEOUT_MS = 10_000;
+const timeout = () => AbortSignal.timeout(TIMEOUT_MS);
 
 export interface PayRequest {
   merchantOrderId: string;
@@ -51,6 +49,7 @@ async function getAccessToken(): Promise<string> {
   if (cachedToken && now < tokenExpiresAt - 30_000) return cachedToken;
 
   const resp = await fetch(tokenEndpoint(), {
+    signal: timeout(),
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -90,6 +89,7 @@ export const phonePe = {
     const token = await getAccessToken();
 
     const resp = await fetch(`${apiBase()}/checkout/v2/pay`, {
+      signal: timeout(),
       method: "POST",
       headers: {
         "Content-Type":  "application/json",
@@ -116,11 +116,13 @@ export const phonePe = {
     return { ok: true, redirectUrl: json.redirectUrl };
   },
 
+  /** Throws when PhonePe can't say: the payment may still have gone through. */
   async getStatus(merchantOrderId: string): Promise<PaymentState> {
-    if (!MERCHANT_ORDER_ID.test(merchantOrderId)) throw new PhonePeReplyError("Invalid payment id");
+    if (!MERCHANT_ORDER_ID.test(merchantOrderId)) return { state: "FAILED", amount: 0, message: "Invalid payment id" };
     const token = await getAccessToken();
 
     const resp = await fetch(`${apiBase()}/checkout/v2/order/${merchantOrderId}/status`, {
+      signal: timeout(),
       headers: {
         "Content-Type":  "application/json",
         "Authorization": `O-Bearer ${token}`,
@@ -131,7 +133,8 @@ export const phonePe = {
     const code = json.code as string | undefined;
     const message = json.message as string | undefined;
     if (!resp.ok) {
-      throw new PhonePeReplyError(`PhonePe status check failed (${resp.status})`, { code, message });
+      if (code && NO_SUCH_PAYMENT.has(code)) return { state: "FAILED", amount: 0, code, message };
+      throw new Error(`PhonePe status check failed (${resp.status} ${code ?? ""})`);
     }
     return {
       state: (json.state as string | undefined) ?? "PENDING",

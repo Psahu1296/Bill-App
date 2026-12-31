@@ -11,6 +11,9 @@ if (!uri || !uri.startsWith("mongodb://127.0.0.1:")) {
 process.env.MONGODB_URI = uri;
 process.env.JWT_SECRET = "test";
 process.env.NODE_ENV = "test";
+// Blank wins over .env, so no test can use a real account.
+for (const name of ["PHONEPE_CLIENT_ID", "PHONEPE_CLIENT_SECRET",
+  "FIREBASE_PROJECT_ID", "FIREBASE_CLIENT_EMAIL", "FIREBASE_PRIVATE_KEY"]) process.env[name] = "";
 
 export const WALK_IN_PHONE = "0000000000";
 

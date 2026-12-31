@@ -97,10 +97,12 @@ export async function recheckUnconfirmed(): Promise<void> {
     const orders = await Order.find({
       "paymentData.state": "UNCONFIRMED",
       orderDate: { $gte: new Date(Date.now() - RECHECK_WINDOW_MS) },
-    }).sort({ orderDate: -1 }).limit(RECHECK_LIMIT).select("idempotencyKey").lean();
+    }).sort({ "paymentData.checkedAt": 1, orderDate: -1 }).limit(RECHECK_LIMIT).select("idempotencyKey").lean();
 
     for (const order of orders as { _id: unknown; idempotencyKey?: string }[]) {
       try {
+        // Longest-unchecked first, so many unpayable orders can't keep a real one waiting.
+        await Order.updateOne({ _id: order._id }, { $set: { "paymentData.checkedAt": Date.now() } });
         if (order.idempotencyKey) await confirmPayment(order.idempotencyKey);
       } catch (err) {
         console.error(`[PhonePe] Recheck failed for order ${order._id}:`, err);

@@ -6,7 +6,7 @@ import { buildRound, PricedItem, RoundDish, RoundError, RoundLineInput } from ".
 
 const DISH_ID = /^[a-f0-9]{24}$/i;
 
-export async function priceOnlineItems(items: unknown[], existingRound?: string):
+export async function priceOnlineItems(items: unknown[]):
   Promise<{ items: PricedItem[]; total: number }> {
   const lines: RoundLineInput[] = items.map(raw => {
     const item = (raw ?? {}) as Record<string, unknown>;
@@ -22,7 +22,7 @@ export async function priceOnlineItems(items: unknown[], existingRound?: string)
   if (offline) throw new RoundError(`${offline.name} is not available right now.`);
   const dishes = new Map<string, RoundDish>(found.map(d => [d._id, d as unknown as RoundDish]));
 
-  const { items: priced, total } = buildRound(lines, dishes, existingRound ?? `online-${randomUUID()}`);
+  const { items: priced, total } = buildRound(lines, dishes, `online-${randomUUID()}`);
   return { items: priced, total };
 }
 

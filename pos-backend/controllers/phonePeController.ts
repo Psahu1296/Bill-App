@@ -6,7 +6,7 @@ import createHttpError from "http-errors";
 import * as OrderRepo from "../repositories/orderRepo";
 import { confirmPayment } from "../services/onlinePayment";
 import { totalOf } from "../services/orderMoney";
-import { phonePe, PhonePeReplyError } from "../services/phonePe";
+import { phonePe } from "../services/phonePe";
 
 // ── POST /api/payment/phonepe/initiate ───────────────────────────────────────
 export async function initiatePayment(req: Request, res: Response, next: NextFunction) {
@@ -80,8 +80,9 @@ export async function checkPaymentStatus(req: Request, res: Response, next: Next
       const { state, code, message } = await phonePe.getStatus(String(req.params.txnId));
       data = { state, code, message };
     } catch (err) {
-      if (!(err instanceof PhonePeReplyError)) throw err;
-      data = { state: "FAILED", ...err.reply };
+      // "FAILED" makes the customer app drop a checkout that may be paid; "PENDING" makes it ask again.
+      console.error(`[PhonePe] Could not check ${req.params.txnId}:`, err);
+      data = { state: "PENDING" };
     }
 
     res.json({ success: true, data });

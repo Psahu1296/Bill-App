@@ -2,10 +2,6 @@ import { test, before, after, mock } from "node:test";
 import assert from "node:assert/strict";
 import { startTestApp } from "./testApp";
 
-// Set before the app loads .env, so real PhonePe credentials never get in.
-process.env.PHONEPE_CLIENT_ID = "";
-process.env.PHONEPE_CLIENT_SECRET = "";
-
 let app: Awaited<ReturnType<typeof startTestApp>>;
 let recheckUnconfirmed: () => Promise<void>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -150,6 +146,7 @@ test("a paid order with a removed dish is kept and flagged", async () => {
   assert.match(order.customerDetails.specialInstructions, /^CHECK THE BILL: .* No onion$/);
   assert.equal(order.amountPaid, 90);
   assert.equal(order.items.length, 1);
+  assert.equal(order.paymentData.checkBill, true);
 });
 
 test("another order's payment id is refused", async () => {
@@ -209,4 +206,42 @@ test("orders looked up by phone show no address or phone", async () => {
     assert.deepEqual(order.customerDetails, { name: "Ramu" });
     assert.ok(!("deliveryAddress" in order) && !("idempotencyKey" in order) && !("paymentData" in order));
   }
+});
+
+test("a paid order is kept when its phone, name or timing would refuse an unpaid one", async () => {
+  const odd = { customerDetails: { name: "R".repeat(100), phone: "1234567890" } };
+  assert.equal((await place(body(odd))).status, 400);
+  const key = "TXN_sess_7_7";
+  payments.set(key, { state: "COMPLETED", amount: 200 });
+  await app.models.StoreSetting.findOneAndUpdate(
+    { key: "online_orders" }, { value: "false" }, { upsert: true });
+  try {
+    assert.equal((await place(body())).status, 503);
+    const order = await placed(claim(key, odd));
+    assert.equal(order.paymentStatus, "Paid");
+    assert.equal(order.customerDetails.name.length, 80);
+  } finally {
+    await app.models.StoreSetting.deleteOne({ key: "online_orders" });
+  }
+});
+
+test("many unpayable orders do not keep a real one from being rechecked", async () => {
+  const key = "TXN_sess_8_8";
+  const waiting = { bills: { subtotal: 200, total: 200, totalWithTax: 200 }, paymentData: { state: "UNCONFIRMED" } };
+  await app.models.Order.create({
+    ...body(waiting), idempotencyKey: key, orderDate: new Date(Date.now() - 3_600_000),
+  });
+  await app.models.Order.insertMany(Array.from({ length: 25 }, (_, i) => ({
+    ...body(waiting), idempotencyKey: `TXN_fake${i}_1`, orderDate: new Date(),
+  })));
+  payments.set(key, { state: "COMPLETED", amount: 200 });
+  await recheckUnconfirmed();
+  await recheckUnconfirmed();
+  assert.equal((await orderByKey(key)).paymentStatus, "Paid");
+});
+
+test("while PhonePe is unreachable the status is PENDING, not FAILED", async () => {
+  const r = await app.call("GET", "/api/payment/phonepe/status/TXN_unreachable_1");
+  assert.equal(r.status, 200);
+  assert.equal(r.body.data.state, "PENDING");
 });
