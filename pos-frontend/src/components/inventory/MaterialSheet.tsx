@@ -6,7 +6,7 @@ import LinkedDishes from "./LinkedDishes";
 import PieceMapEditor from "./PieceMapEditor";
 import RestockPlanner from "./RestockPlanner";
 import TrackingForm from "./TrackingForm";
-import { inStockLabel, usageLabel } from "./stock";
+import { lastBoughtLabel, usageLabel } from "./stock";
 import { Sheet, StatStrip, type Stat } from "../ui";
 import type { InventoryItem } from "../../types";
 
@@ -34,7 +34,7 @@ const statsOf = (item: InventoryItem): Stat[] => {
 const MaterialSheet: React.FC<{ item: InventoryItem; onClose: () => void }> = ({ item, onClose }) => {
   const byOrders = item.trackingMode === "order-linked";
   return (
-    <Sheet open size="md" onClose={onClose} title={item.rawMaterial} subtitle={`In stock: ${inStockLabel(item)}`}>
+    <Sheet open size="md" onClose={onClose} title={item.rawMaterial} subtitle={`Last bought: ${lastBoughtLabel(item)}`}>
       <div className="space-y-3">
         <RestockPlanner item={item} />
         <StatStrip stats={statsOf(item)} />

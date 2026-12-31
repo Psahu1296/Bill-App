@@ -45,7 +45,7 @@ const CycleHistory: React.FC<{ item: Pick<InventoryItem, "rawMaterial" | "consum
           <div className="min-w-0">
             <p className="font-bold text-dhaba-text">
               {cycle.quantityKg} kg
-              {cycle.cycleStatus === "active" && <span className="ml-2 text-xs text-dhaba-accent">In stock</span>}
+              {cycle.cycleStatus === "active" && <span className="ml-2 text-xs text-dhaba-accent">In use</span>}
               {cycle.isEarlyRestock && <span className="ml-2 text-xs text-dhaba-orange">Bought early</span>}
             </p>
             <p className="text-xs text-dhaba-muted">

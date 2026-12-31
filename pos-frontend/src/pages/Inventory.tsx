@@ -30,7 +30,7 @@ const Inventory: React.FC = () => {
       toolbar={
         <StatStrip stats={[
           { label: "Low", value: low, tone: low > 0 ? "bad" : "default" },
-          { label: "In stock", value: items.filter((i) => i.activeCycle).length },
+          { label: "Bought", value: items.filter((i) => i.activeCycle).length },
           { label: "Tracked", value: items.length },
         ]} />
       }

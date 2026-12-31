@@ -1,6 +1,6 @@
 import React from "react";
 import DaysTag from "./DaysTag";
-import { daysLeftOrder, inStockLabel, PLAN_DAYS, restockQty } from "./stock";
+import { daysLeftOrder, lastBoughtLabel, PLAN_DAYS, restockQty } from "./stock";
 import { DataTable, type Column } from "../ui";
 import type { InventoryItem } from "../../types";
 
@@ -18,7 +18,7 @@ const buyLabel = (item: InventoryItem) => {
 
 const COLUMNS: Column<InventoryItem>[] = [
   { id: "item", header: "Item", width: "minmax(0,2fr)", sortBy: (i) => i.rawMaterial, cell: (i) => <span className="font-semibold text-dhaba-text">{i.rawMaterial}</span> },
-  { id: "stock", header: "In stock", sortBy: (i) => i.activeCycle?.quantityKg ?? 0, cell: inStockLabel },
+  { id: "stock", header: "Last bought", sortBy: (i) => i.activeCycle?.quantityKg ?? 0, cell: lastBoughtLabel },
   { id: "lasts", header: "Lasts", sortBy: daysLeftOrder, cell: (i) => <DaysTag days={i.prediction.daysRemaining} /> },
   {
     id: "used", header: "Used per day", desktopOnly: true,

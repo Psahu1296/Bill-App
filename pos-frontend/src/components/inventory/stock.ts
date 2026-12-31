@@ -29,5 +29,6 @@ export const usageLabel = (rate: number, stockUnit: string): string => {
   return `${rate.toFixed(3)} ${stockUnit}`;
 };
 
-export const inStockLabel = (item: Pick<InventoryItem, "activeCycle" | "stockUnit">) =>
+/** A purchase starts a new count, so this is the last amount bought, not what is left. */
+export const lastBoughtLabel = (item: Pick<InventoryItem, "activeCycle" | "stockUnit">) =>
   item.activeCycle ? `${item.activeCycle.quantityKg} ${item.stockUnit}` : "None";
