@@ -1,10 +1,10 @@
 import { Router } from "express";
-import { isVerifiedUser } from "../middlewares/tokenVerification";
+import { isVerifiedUser, isAdmin } from "../middlewares/tokenVerification";
 import { getStats, exportData, importData, deletePreview, deleteData, resetDb, recalcEarnings } from "../controllers/dataController";
 
 const router = Router();
 
-router.use(isVerifiedUser);
+router.use(isVerifiedUser, isAdmin); // export, import and delete of all data
 
 router.get("/stats", getStats);
 router.get("/export", exportData);
