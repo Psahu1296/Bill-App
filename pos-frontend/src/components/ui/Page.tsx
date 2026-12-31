@@ -48,7 +48,7 @@ export interface Stat {
   hint?: React.ReactNode;
 }
 
-const TONES = { default: "text-dhaba-text", good: "text-dhaba-success", bad: "text-red-400", accent: "text-dhaba-accent" } as const;
+const TONES = { default: "text-dhaba-text", good: "text-dhaba-success", bad: "text-dhaba-danger-text", accent: "text-dhaba-accent" } as const;
 
 /** Key numbers on one line, in place of a row of tall cards. */
 export function StatStrip({ stats }: { stats: Stat[] }) {

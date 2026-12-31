@@ -60,7 +60,7 @@ const Expenses: React.FC = () => {
       }
     >
       {error ? (
-        <p role="alert" className="text-sm font-bold text-dhaba-danger">{getErrorMessage(error, "Failed to load expenses.")}</p>
+        <p role="alert" className="text-sm font-bold text-dhaba-danger-text">{getErrorMessage(error, "Failed to load expenses.")}</p>
       ) : view === "entries" ? (
         <ExpenseTable rows={rows} loading={isLoading} onEdit={setEditing} onDelete={remove} />
       ) : (

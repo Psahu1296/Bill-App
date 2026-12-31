@@ -78,7 +78,7 @@ const DishesList: React.FC = () => {
       }
     >
       {isError ? (
-        <p role="alert" className="text-sm font-bold text-dhaba-danger">Error loading dishes: {(error as Error).message}</p>
+        <p role="alert" className="text-sm font-bold text-dhaba-danger-text">Error loading dishes: {(error as Error).message}</p>
       ) : emptyMenu ? (
         <EmptyState
           title="No dishes yet"

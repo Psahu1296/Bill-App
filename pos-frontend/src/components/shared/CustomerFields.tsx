@@ -155,7 +155,7 @@ const CustomerFields: React.FC<Props> = ({ value, onChange, disabled = false }) 
                     <p className="mt-0.5 text-xs text-dhaba-muted">{c.phone}</p>
                   </div>
                   {c.balanceDue > 0 && (
-                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-dhaba-danger/10 px-2 py-0.5 text-xs font-bold text-dhaba-danger">
+                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-dhaba-danger/10 px-2 py-0.5 text-xs font-bold text-dhaba-danger-text">
                       <MdAccountBalanceWallet />
                       {rupees(c.balanceDue)}
                     </span>

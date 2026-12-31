@@ -26,10 +26,10 @@ const TokenCard: React.FC<TokenCardProps> = ({ token, now, busy, onMove }) => {
         <p className="font-display text-4xl font-extrabold tabular-nums text-dhaba-accent">{token.tokenNo}</p>
         <div className="text-right">
           <p className="text-base font-bold text-dhaba-text">{tokenPlace(token)}</p>
-          {waiting && <p className={`text-sm font-semibold ${late ? "text-dhaba-danger" : "text-dhaba-muted"}`}>{minutes} min</p>}
+          {waiting && <p className={`text-sm font-semibold ${late ? "text-dhaba-danger-text" : "text-dhaba-muted"}`}>{minutes} min</p>}
         </div>
       </div>
-      {token.cancelled && <p className="text-sm font-bold text-dhaba-danger">Order cancelled, don't cook</p>}
+      {token.cancelled && <p className="text-sm font-bold text-dhaba-danger-text">Order cancelled, don't cook</p>}
       <ul className={`flex-1 space-y-1 text-base font-semibold text-dhaba-text ${token.cancelled ? "line-through opacity-60" : ""}`}>
         {token.items.map((item, i) => <li key={i}>{tokenItemLabel(item)}</li>)}
       </ul>

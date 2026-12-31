@@ -57,7 +57,7 @@ const OrderRow: React.FC<OrderRowProps> = ({ order, now, onOpen }) => {
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
           <StatusPill status={order.orderStatus} />
-          <span className={`text-sm font-bold tabular-nums ${isPaid(order) ? "text-dhaba-text" : "text-red-400"}`}>
+          <span className={`text-sm font-bold tabular-nums ${isPaid(order) ? "text-dhaba-text" : "text-dhaba-danger-text"}`}>
             {isPaid(order) ? rupees(order.bills.totalWithTax) : `${rupees(balanceOf(order))} due`}
           </span>
         </span>

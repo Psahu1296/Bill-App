@@ -23,7 +23,7 @@ export const orderColumns = ({ hasNotification, now, onNeedsPayment }: ColumnOpt
         <span className="truncate font-bold text-dhaba-text">{placeOf(order)}</span>
         <StatusPill status={order.orderStatus} />
         {paymentWarnings(order).length > 0 && (
-          <span className="shrink-0 rounded-full bg-dhaba-danger/15 px-2.5 py-1 text-xs font-bold text-red-300">Check</span>
+          <span className="shrink-0 rounded-full bg-dhaba-danger/15 px-2.5 py-1 text-xs font-bold text-dhaba-danger-text">Check</span>
         )}
       </div>
     ),
@@ -53,7 +53,7 @@ export const orderColumns = ({ hasNotification, now, onNeedsPayment }: ColumnOpt
         ? <span className="text-dhaba-muted">–</span>
         : isPaid(order)
         ? <span className="text-dhaba-muted">Paid</span>
-        : <span className="font-bold text-red-400">{rupees(balanceOf(order))}</span>,
+        : <span className="font-bold text-dhaba-danger-text">{rupees(balanceOf(order))}</span>,
   },
   {
     id: "action",

@@ -136,7 +136,7 @@ const AddEntryDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               />
             </Field>
             {due > 0 && (
-              <p className={`text-xs font-semibold ${canRecordDue ? "text-dhaba-warning" : "text-red-400"}`}>
+              <p className={`text-xs font-semibold ${canRecordDue ? "text-dhaba-warning" : "text-dhaba-danger-text"}`}>
                 {canRecordDue
                   ? `${rupees(due)} will be added to ${name || "customer"}'s ledger`
                   : "Enter a 10-digit phone number to record the due"}

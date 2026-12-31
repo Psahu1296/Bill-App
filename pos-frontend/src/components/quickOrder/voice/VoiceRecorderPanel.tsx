@@ -18,7 +18,7 @@ const VoiceRecorderPanel: React.FC<VoiceRecorderPanelProps> = ({ phase, seconds,
   const wrappingUp = seconds >= WARN_AT_S;
   const quiet = silenceMs >= SILENCE_WARN_MS;
   const lastSeconds = silenceMs >= SILENCE_STOP_MS - SILENCE_LAST_MS;
-  const ring = !recording ? "bg-dhaba-accent/10 text-dhaba-accent" : isSpeaking ? "bg-dhaba-success/20 text-dhaba-success" : "bg-dhaba-danger/20 text-red-300";
+  const ring = !recording ? "bg-dhaba-accent/10 text-dhaba-accent" : isSpeaking ? "bg-dhaba-success/20 text-dhaba-success" : "bg-dhaba-danger/20 text-dhaba-danger-text";
 
   const status = () => {
     if (phase === "idle") return "Tap Start and speak";
@@ -63,7 +63,7 @@ const VoiceRecorderPanel: React.FC<VoiceRecorderPanelProps> = ({ phase, seconds,
           />
         </div>
       )}
-      {error && <p role="alert" className="max-w-xs text-sm text-red-300">{error}</p>}
+      {error && <p role="alert" className="max-w-xs text-sm text-dhaba-danger-text">{error}</p>}
     </div>
   );
 };

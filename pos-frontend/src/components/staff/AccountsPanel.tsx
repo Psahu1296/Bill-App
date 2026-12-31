@@ -58,7 +58,7 @@ const AccountsPanel: React.FC<{ adding: boolean; onAddClose: () => void }> = ({ 
   return (
     <>
       {isError ? (
-        <p role="alert" className="text-sm font-bold text-dhaba-danger">Failed to load accounts.</p>
+        <p role="alert" className="text-sm font-bold text-dhaba-danger-text">Failed to load accounts.</p>
       ) : (
         <DataTable label="App accounts" rows={accounts} columns={columns} rowKey={(a) => a._id} loading={isLoading} empty="No accounts" />
       )}

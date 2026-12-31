@@ -43,7 +43,7 @@ const StaffSheet: React.FC<StaffSheetProps> = ({ staff, onClose, onPay, onDelete
                 <p className="truncate text-dhaba-text">{PAYMENT_TYPES[p.type]}{p.note && p.note !== p.type && `: ${p.note}`}</p>
                 <p className="text-xs text-dhaba-muted">{dateLabel(p.date)}</p>
               </div>
-              <span className={`font-bold tabular-nums ${p.type === "deduction" ? "text-red-400" : "text-dhaba-success"}`}>
+              <span className={`font-bold tabular-nums ${p.type === "deduction" ? "text-dhaba-danger-text" : "text-dhaba-success"}`}>
                 {rupees(p.type === "deduction" ? -p.amount : p.amount)}
               </span>
               <button type="button" aria-label="Delete payment" onClick={() => askDelete(p)} className="icon-btn"><FaTrash /></button>

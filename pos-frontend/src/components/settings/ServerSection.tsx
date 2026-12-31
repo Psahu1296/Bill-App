@@ -56,7 +56,7 @@ const ServerSection: React.FC = () => {
         { label: "Response time", value: snap.healthMs === null ? "–" : `${snap.healthMs} ms` },
       ]} />
       {snap.health === "offline" && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-dhaba-danger-text">
           The server is not answering. Check the internet connection, then the Railway dashboard.
         </p>
       )}

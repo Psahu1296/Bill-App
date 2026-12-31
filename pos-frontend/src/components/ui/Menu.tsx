@@ -22,7 +22,7 @@ export function RowMenu({ actions, label = "More actions" }: { actions: MenuActi
               key={text}
               disabled={disabled}
               onSelect={onSelect}
-              className={`flex h-10 cursor-pointer select-none items-center gap-3 rounded-lg px-3 text-sm font-semibold outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-40 ${danger ? "text-red-300 data-[highlighted]:bg-dhaba-danger/20" : "text-dhaba-text data-[highlighted]:bg-dhaba-surface-hover"}`}
+              className={`flex h-10 cursor-pointer select-none items-center gap-3 rounded-lg px-3 text-sm font-semibold outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-40 ${danger ? "text-dhaba-danger-text data-[highlighted]:bg-dhaba-danger/20" : "text-dhaba-text data-[highlighted]:bg-dhaba-surface-hover"}`}
             >
               {icon && <span className="w-4 opacity-80">{icon}</span>}{text}
             </DropdownMenu.Item>

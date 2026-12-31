@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { isAutoPrintOn, printToken, setAutoPrint } from "../../utils/printToken";
 import { tokenItemLabel, tokenPlace } from "../kitchen/TokenSlip";
+import { Button, Dialog } from "../ui";
 import type { KitchenToken } from "../../types";
 
 interface Props {
@@ -11,51 +12,46 @@ interface Props {
 const TokenDialog: React.FC<Props> = ({ token, onClose }) => {
   const [autoPrint, setAutoPrintState] = useState(isAutoPrintOn);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   return (
-    <div role="dialog" aria-modal="true" aria-label="Kitchen token" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <div className="w-full max-w-sm max-h-full overflow-y-auto rounded-3xl bg-dhaba-card border border-dhaba-border/40 p-6 text-center space-y-4">
+    <Dialog
+      open
+      size="sm"
+      onClose={onClose}
+      closeOnOutside={false}
+      title={token ? "Token" : "Order saved"}
+      footer={
+        <>
+          {token && <Button className="flex-1" onClick={() => printToken(token)}>Print slip</Button>}
+          <Button data-autofocus variant="primary" className="flex-1" onClick={onClose}>Next order</Button>
+        </>
+      }
+    >
+      <div className="space-y-4 text-center">
         {token ? (
           <>
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-dhaba-muted">Token</p>
-              <p className="text-8xl font-extrabold text-dhaba-accent">{token.tokenNo}</p>
+              <p className="font-display text-8xl font-extrabold tabular-nums text-dhaba-accent">{token.tokenNo}</p>
               <p className="text-xl font-bold text-dhaba-text">{tokenPlace(token)}</p>
             </div>
-            <ul className="text-left text-sm font-semibold text-dhaba-text space-y-1">
+            <ul className="space-y-1 text-left text-sm font-semibold text-dhaba-text">
               {token.items.map((item, i) => <li key={i}>{tokenItemLabel(item)}</li>)}
             </ul>
           </>
         ) : (
-          <p className="text-base font-bold text-dhaba-text">Saved. Nothing for the kitchen.</p>
+          <p className="text-base font-bold text-dhaba-text">Nothing for the kitchen.</p>
         )}
 
-        <div className="flex gap-3">
-          {token && (
-            <button type="button" onClick={() => printToken(token)} className="flex-1 rounded-2xl bg-dhaba-surface py-3 text-sm font-bold text-dhaba-text">
-              Print slip
-            </button>
-          )}
-          <button type="button" autoFocus onClick={onClose} className="flex-1 rounded-2xl bg-gradient-warm py-3 text-sm font-bold text-dhaba-bg">
-            Next order
-          </button>
-        </div>
-
-        <label className="flex items-center justify-center gap-2 text-xs text-dhaba-muted">
+        <label className="flex min-h-[36px] items-center justify-center gap-2 text-xs text-dhaba-muted">
           <input
             type="checkbox"
             checked={autoPrint}
             onChange={(e) => { setAutoPrint(e.target.checked); setAutoPrintState(e.target.checked); }}
+            className="h-4 w-4 accent-dhaba-accent"
           />
           Print automatically
         </label>
       </div>
-    </div>
+    </Dialog>
   );
 };
 

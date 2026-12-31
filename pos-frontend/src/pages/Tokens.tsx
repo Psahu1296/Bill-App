@@ -74,7 +74,7 @@ const Tokens: React.FC = () => {
       }
     >
       {isError && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-dhaba-danger/40 bg-dhaba-danger/10 p-3 text-sm font-bold text-dhaba-danger">
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-dhaba-danger/40 bg-dhaba-danger/10 p-3 text-sm font-bold text-dhaba-danger-text">
           Could not load tokens{data ? ", this list may be old" : ""}.
           <Button size="sm" onClick={() => refetch()}>Retry</Button>
         </div>

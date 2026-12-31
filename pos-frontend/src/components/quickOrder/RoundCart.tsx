@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import type { CartLine } from "../../hooks/useRoundCart";
+import { inputClass } from "../ui";
 
 interface Props {
   lines: CartLine[];
@@ -40,7 +41,7 @@ const QuantityInput: React.FC<{ line: CartLine; onSetQuantity: Props["onSetQuant
         setDraft(null);
       }}
       onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
-      className="h-8 w-12 rounded-lg glass-input text-center text-sm font-bold text-dhaba-text focus:outline-none focus:ring-1 focus:ring-dhaba-accent/50"
+      className={`${inputClass} !h-9 !w-12 !rounded-lg !px-1 text-center font-bold`}
     />
   );
 };
@@ -77,7 +78,7 @@ const RoundCart: React.FC<Props> = ({
         maxLength={200}
         placeholder="Note for kitchen (less spicy…)"
         aria-label="Note for kitchen"
-        className="shrink-0 glass-input w-full rounded-xl px-3 py-2 text-sm text-dhaba-text placeholder-dhaba-muted focus:outline-none focus:ring-1 focus:ring-dhaba-accent/50"
+        className={`${inputClass} shrink-0`}
       />
     </fieldset>
 

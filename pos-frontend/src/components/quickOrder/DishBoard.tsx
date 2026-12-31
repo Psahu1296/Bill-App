@@ -6,6 +6,7 @@ import { parseQuickEntry, pickVariant, searchDishes } from "../../utils/quickEnt
 import CustomItemPopover from "./CustomItemPopover";
 import VoiceOrderButton from "./VoiceOrderButton";
 import DishTile from "./DishTile";
+import { inputClass } from "../ui";
 import type { Dish, DishVariant } from "../../types";
 import { QK } from "../../constants/queryKeys";
 
@@ -118,7 +119,7 @@ const DishBoard = forwardRef<DishBoardHandle, Props>(({ onAdd, onAddCustom, coun
           placeholder={'Type "15 roti" or "2 half dal", then Enter'}
           aria-label="Find a dish"
           enterKeyHint="done"
-          className="flex-1 min-w-0 glass-input rounded-xl px-4 py-2.5 text-sm text-dhaba-text placeholder-dhaba-muted focus:outline-none focus:ring-1 focus:ring-dhaba-accent/50"
+          className={`${inputClass} min-w-0 flex-1`}
         />
         <VoiceOrderButton onAddToCart={onAdd} />
         {onAddCustom && <CustomItemPopover onAdd={onAddCustom} />}
@@ -132,7 +133,7 @@ const DishBoard = forwardRef<DishBoardHandle, Props>(({ onAdd, onAddCustom, coun
         </div>
       ) : isError && dishes.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-10 text-center">
-          <p className="text-sm text-dhaba-danger">Could not load the menu.</p>
+          <p className="text-sm text-dhaba-danger-text">Could not load the menu.</p>
           <button type="button" onClick={() => refetch()} className="rounded-xl bg-gradient-warm px-4 py-2 text-sm font-bold text-dhaba-bg">
             Retry
           </button>
@@ -151,7 +152,7 @@ const DishBoard = forwardRef<DishBoardHandle, Props>(({ onAdd, onAddCustom, coun
           {sections.map((section) => (
             <section key={section.title} className="space-y-2">
               {section.title && (
-                <h2 className="text-xs font-bold uppercase tracking-wider text-dhaba-muted">{section.title}</h2>
+                <h2 className="text-sm font-bold text-dhaba-muted first-letter:uppercase">{section.title}</h2>
               )}
               <div className={GRID}>
                 {section.dishes.map((dish) => (

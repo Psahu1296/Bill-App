@@ -75,7 +75,7 @@ const AccountBar: React.FC<{ collapsed: boolean }> = ({ collapsed }) => {
             disabled={toggle.isPending || !online}
             aria-label={isOnline ? "Online orders are on" : "Online orders are off"}
             title={isOnline ? "Online orders are on" : "Online orders are off"}
-            className={`flex h-10 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors disabled:opacity-50 ${collapsed ? "w-10" : "flex-1"} ${isOnline ? "border-dhaba-success/40 text-dhaba-success hover:bg-dhaba-success/10" : "border-dhaba-danger/40 text-red-300 hover:bg-dhaba-danger/10"}`}
+            className={`flex h-10 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors disabled:opacity-50 ${collapsed ? "w-10" : "flex-1"} ${isOnline ? "border-dhaba-success/40 text-dhaba-success hover:bg-dhaba-success/10" : "border-dhaba-danger/40 text-dhaba-danger-text hover:bg-dhaba-danger/10"}`}
           >
             {isOnline ? <MdWifi className="text-lg" /> : <MdWifiOff className="text-lg" />}
             {!collapsed && (isOnline ? "Online on" : "Online off")}

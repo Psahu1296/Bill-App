@@ -13,7 +13,7 @@ const Skeleton: React.FC<{
         <div
           key={i}
           className={`animate-pulse rounded-2xl bg-dhaba-surface/60 ${className}`}
-          style={{ backgroundImage: "linear-gradient(90deg, transparent 25%, rgba(255,255,255,0.04) 50%, transparent 75%)", backgroundSize: "200% 100%", animation: "shimmer 1.4s infinite" }}
+          style={{ backgroundImage: "linear-gradient(90deg, transparent 25%, hsl(var(--dhaba-text) / 0.04) 50%, transparent 75%)", backgroundSize: "200% 100%", animation: "shimmer 1.4s infinite" }}
         />
       ))}
     </div>

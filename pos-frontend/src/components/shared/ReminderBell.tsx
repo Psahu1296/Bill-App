@@ -17,7 +17,7 @@ interface Props {
 const ICON_MAP: Record<ReminderItem["type"], React.ReactNode> = {
   expense_reminder: <MdReceiptLong className="shrink-0 text-lg text-dhaba-accent" />,
   labor_reminder: <MdPeopleAlt className="shrink-0 text-lg text-dhaba-orange" />,
-  credit_reminder: <MdAccountBalanceWallet className="shrink-0 text-lg text-dhaba-danger" />,
+  credit_reminder: <MdAccountBalanceWallet className="shrink-0 text-lg text-dhaba-danger-text" />,
 };
 
 const NAV_MAP: Record<ReminderItem["type"], string> = {
@@ -43,7 +43,7 @@ const ReminderBell: React.FC<Props> = ({ reminders, onDismiss, onAcknowledge }) 
       <Popover.Trigger aria-label={label} title={label} className="icon-btn relative">
         {count > 0 ? <IoNotifications className="text-xl text-dhaba-accent" /> : <IoNotificationsOutline className="text-xl" />}
         {count > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-dhaba-danger px-1 text-xs font-bold text-dhaba-text">
+          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-dhaba-danger-text px-1 text-xs font-bold text-dhaba-bg">
             {count > 9 ? "9+" : count}
           </span>
         )}
@@ -64,7 +64,7 @@ const ReminderBell: React.FC<Props> = ({ reminders, onDismiss, onAcknowledge }) 
                       <p className="mt-0.5 flex gap-2 text-xs text-dhaba-muted">
                         <span>{formatDate(r.date)}</span>
                         {r.type === "credit_reminder" && r.totalAmount != null && (
-                          <span className="font-semibold text-dhaba-danger">{rupees(r.totalAmount)} due</span>
+                          <span className="font-semibold text-dhaba-danger-text">{rupees(r.totalAmount)} due</span>
                         )}
                       </p>
                     </div>

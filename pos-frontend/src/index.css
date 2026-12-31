@@ -25,6 +25,8 @@
   /* ─── Semantic ─── */
   --dhaba-success: 142 60% 45%;
   --dhaba-danger: 0 72% 51%;
+  /* Red that stays readable as text on the dark surfaces. */
+  --dhaba-danger-text: 0 91% 71%;
   --dhaba-warning: 32 95% 58%;
   --dhaba-info: 30 45% 64%;
 
@@ -56,8 +58,6 @@ body {
 
 /* ─── Surfaces ─── solid on purpose: blur is slow on the counter PC. */
 @layer components {
-  .glass,
-  .glass-card,
   .surface,
   .panel {
     background: linear-gradient(160deg, hsl(var(--dhaba-card)), hsl(var(--dhaba-surface)));
@@ -83,13 +83,13 @@ body {
   .press { transition: transform 0.12s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease; }
   .press:active { transform: scale(0.97); }
 
-  .glass-input {
+  .field-box {
     background: hsl(var(--dhaba-bg) / 0.6);
     border: 1px solid hsl(var(--dhaba-border) / 0.5);
     transition: all 0.2s ease;
   }
 
-  .glass-input:focus-within {
+  .field-box:focus-within {
     border-color: hsl(var(--dhaba-accent) / 0.6);
     box-shadow: 0 0 0 3px hsl(var(--dhaba-accent) / 0.15);
   }
@@ -126,15 +126,6 @@ body {
     cursor: not-allowed;
     transform: none;
     box-shadow: none;
-  }
-
-  .status-chip {
-    @apply px-3 py-1 rounded-full text-xs font-bold tracking-wide uppercase;
-  }
-
-  .section-title {
-    font-family: 'Playfair Display', serif;
-    @apply text-xl font-bold tracking-wide;
   }
 }
 
@@ -231,8 +222,8 @@ body {
 
 /* ── Print styles ─────────────────────────────────────────────────────────── */
 @media print {
-  /* Hide the entire React app */
-  body > #root { display: none !important; }
+  /* Hide the app and any open pop-up (they sit beside #root) */
+  body > :not(#bill-print-root) { display: none !important; }
 
   /* Show only the bill */
   #bill-print-root { display: block !important; }

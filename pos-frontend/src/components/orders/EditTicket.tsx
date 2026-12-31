@@ -77,7 +77,7 @@ const EditTicket: React.FC<EditTicketProps> = ({ draft, saving, onSetQuantity, o
           <span className="font-display text-xl font-extrabold tabular-nums text-dhaba-accent">{rupees(bills.totalWithTax)}</span>
         </div>
 
-        {empty && <p className="text-dhaba-danger">An order needs at least one dish. Reject the order instead.</p>}
+        {empty && <p className="text-dhaba-danger-text">An order needs at least one dish. Reject the order instead.</p>}
         <div className="flex gap-2">
           <Button onClick={onSave} disabled={empty} loading={saving}>Save</Button>
           <Button variant="primary" className="flex-1" onClick={onSaveAndPay} disabled={empty || saving}>Save and take payment</Button>

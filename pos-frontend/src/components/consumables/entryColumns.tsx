@@ -34,7 +34,7 @@ export const entryColumns = (withDay: boolean, onDelete: (entry: ConsumableEntry
     align: "right",
     sortBy: (e) => e.quantity * e.pricePerUnit,
     cell: (e) => (
-      <span className={`font-bold ${e.consumerType === "customer" ? "text-dhaba-success" : "text-red-400"}`}>
+      <span className={`font-bold ${e.consumerType === "customer" ? "text-dhaba-success" : "text-dhaba-danger-text"}`}>
         {e.consumerType === "customer" ? "+" : "-"}{rupees(e.quantity * e.pricePerUnit)}
       </span>
     ),

@@ -4,7 +4,7 @@ const VARIANTS = {
   primary: "btn-accent",
   secondary: "bg-dhaba-surface-hover text-dhaba-text border border-dhaba-border hover:border-dhaba-accent/50",
   ghost: "text-dhaba-muted hover:bg-dhaba-surface-hover hover:text-dhaba-text",
-  danger: "bg-dhaba-danger/15 text-red-300 border border-dhaba-danger/40 hover:bg-dhaba-danger/30",
+  danger: "bg-dhaba-danger/15 text-dhaba-danger-text border border-dhaba-danger/40 hover:bg-dhaba-danger/30",
   success: "bg-dhaba-success/15 text-dhaba-success border border-dhaba-success/40 hover:bg-dhaba-success/25",
 } as const;
 const SIZES = { sm: "h-9 px-3 text-sm", md: "h-10 px-4 text-sm", lg: "h-12 px-5 text-base" } as const;

@@ -18,7 +18,7 @@ const TablePicker: React.FC<Props> = ({ value, onChange }) => {
   if (isLoading) return <p className="text-sm text-dhaba-muted">Loading tables…</p>;
   if (isError && tables.length === 0) {
     return (
-      <p className="text-sm text-dhaba-danger">
+      <p className="text-sm text-dhaba-danger-text">
         Could not load tables.{" "}
         <button type="button" onClick={() => refetch()} className="underline font-bold">Retry</button>
       </p>

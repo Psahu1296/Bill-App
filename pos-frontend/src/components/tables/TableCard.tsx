@@ -42,7 +42,7 @@ const TableCard: React.FC<TableCardProps> = ({ table, order, now, isAdmin, onOpe
               <span className="font-display text-2xl font-extrabold tabular-nums text-dhaba-text">{rupees(order.bills.totalWithTax)}</span>
               <span className="text-xs text-dhaba-muted">{agoLabel(order.orderDate, now)}</span>
             </span>
-            {isPartPaid(order) && <span className="text-sm font-bold text-red-400">{rupees(balanceOf(order))} due</span>}
+            {isPartPaid(order) && <span className="text-sm font-bold text-dhaba-danger-text">{rupees(balanceOf(order))} due</span>}
             <span className="block w-full text-sm text-dhaba-muted">
               {lines.slice(0, LINES_SHOWN).map((line) => <span key={line} className="block truncate">{line}</span>)}
               {lines.length > LINES_SHOWN && <span className="block">+{lines.length - LINES_SHOWN}</span>}

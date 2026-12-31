@@ -7,7 +7,7 @@ const TONES = {
   accent: "bg-dhaba-accent/15 text-dhaba-accent",
   success: "bg-dhaba-success/15 text-dhaba-success",
   muted: "bg-dhaba-surface-hover text-dhaba-muted",
-  danger: "bg-dhaba-danger/15 text-red-300",
+  danger: "bg-dhaba-danger/15 text-dhaba-danger-text",
 } as const;
 
 const StatusPill: React.FC<{ status: OrderStatus }> = ({ status }) => {

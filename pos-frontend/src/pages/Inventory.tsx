@@ -36,7 +36,7 @@ const Inventory: React.FC = () => {
       }
     >
       {isError ? (
-        <p role="alert" className="text-sm font-bold text-dhaba-danger">Failed to load inventory</p>
+        <p role="alert" className="text-sm font-bold text-dhaba-danger-text">Failed to load inventory</p>
       ) : data?.length === 0 ? (
         <EmptyState
           title="Add raw material presets in Expenses to start tracking stock"

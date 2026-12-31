@@ -14,7 +14,7 @@ const OrderBill: React.FC<{ order: Order }> = ({ order }) => {
     ...(roundOff ? [{ label: "Round off", value: `${roundOff > 0 ? "+" : ""}${rupees(roundOff)}` }] : []),
     { label: "Total", value: rupees(totalWithTax), className: "font-display text-lg font-extrabold text-dhaba-text" },
     ...(order.amountPaid > 0 ? [{ label: "Paid", value: rupees(order.amountPaid), className: "text-dhaba-success" }] : []),
-    ...(!isPartPaid(order) ? [] : [{ label: "Due", value: rupees(balanceOf(order)), className: "font-bold text-red-400" }]),
+    ...(!isPartPaid(order) ? [] : [{ label: "Due", value: rupees(balanceOf(order)), className: "font-bold text-dhaba-danger-text" }]),
   ];
 
   return (

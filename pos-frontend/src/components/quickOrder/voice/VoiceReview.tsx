@@ -58,7 +58,7 @@ const VoiceReview: React.FC<{ review: VoiceReviewState }> = ({ review }) => {
 
       {unmatched.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-sm font-bold text-red-300">Not found ({unmatched.length})</h3>
+          <h3 className="text-sm font-bold text-dhaba-danger-text">Not found ({unmatched.length})</h3>
           {unmatched.map((phrase) => (
             <div key={phrase} className="surface flex items-center justify-between gap-2 rounded-xl py-1 pl-3 pr-1">
               <p className="text-sm text-dhaba-muted">"{phrase}"</p>

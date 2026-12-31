@@ -111,9 +111,6 @@ export const updateDish = (dishId: string, dishData: object) =>
 export const deleteDish = (dishId: string) =>
   axiosWrapper.delete(`/api/dishes/${dishId}`);
 
-export const getFrequentDishes = () =>
-  axiosWrapper.get("/api/dishes/frequent");
-
 export const bulkAddDishes = (data: AddDishPayload[]) =>
   axiosWrapper.post("/api/dishes/bulk", data);
 
@@ -193,31 +190,15 @@ export const recordCustomerPayment = (
   paymentData: { amountPaid: number; orderId?: string; notes?: string; date?: string }
 ) => axiosWrapper.post(`/api/ledger/${phone}/pay`, paymentData);
 
-export const getAllCustomerLedgers = (filters: Record<string, unknown> = {}) =>
-  axiosWrapper.get("/api/ledger/all", { params: filters });
-
 export const addDebtToLedger = (
   phone: string,
   data: { amountDue: number; orderId?: string; customerName?: string; notes?: string; date?: string }
 ) => axiosWrapper.post(`/api/ledger/${phone}/add-debt`, data);
 
-export const createLedgerEntry = (data: {
-  customerName: string;
-  customerPhone: string;
-  initialBalance?: number;
-  notes?: string;
-}) => axiosWrapper.post("/api/ledger/create", data);
-
 export const updateLedgerEntry = (
   phone: string,
   data: { customerName?: string; customerPhone?: string }
 ) => axiosWrapper.patch(`/api/ledger/${phone}`, data);
-
-export const deleteLedgerEntry = (phone: string) =>
-  axiosWrapper.delete(`/api/ledger/${phone}`);
-
-export const mergeLedgerEntry = (sourcePhone: string, targetPhone: string) =>
-  axiosWrapper.post(`/api/ledger/${sourcePhone}/merge-into/${targetPhone}`);
 
 // Consumables
 export const addConsumable = (data: AddConsumablePayload) =>

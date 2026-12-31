@@ -16,7 +16,7 @@ export const TYPE_COLORS: Record<string, string> = {
   utility_bill: "bg-dhaba-warning/15 text-dhaba-warning",
   rent: "bg-dhaba-orange/15 text-dhaba-orange",
   marketing: "bg-dhaba-orange/15 text-dhaba-orange",
-  maintenance: "bg-dhaba-danger/15 text-red-300",
+  maintenance: "bg-dhaba-danger/15 text-dhaba-danger-text",
   other: "bg-dhaba-muted/15 text-dhaba-muted",
 };
 

@@ -11,7 +11,7 @@ const Rows: React.FC<{ counts: Record<string, number> }> = ({ counts }) => (
     {Object.entries(counts).map(([label, count]) => (
       <div key={label} className="flex justify-between">
         <dt className="capitalize">{label}</dt>
-        <dd className={`font-bold tabular-nums ${count > 0 ? "text-red-400" : ""}`}>{count} record{count !== 1 ? "s" : ""}</dd>
+        <dd className={`font-bold tabular-nums ${count > 0 ? "text-dhaba-danger-text" : ""}`}>{count} record{count !== 1 ? "s" : ""}</dd>
       </div>
     ))}
   </dl>
@@ -26,7 +26,7 @@ const DeletePreview: React.FC<{ preview: Preview }> = ({ preview }) => (
         <Rows counts={preview.cascaded} />
       </div>
     )}
-    <p className="text-red-400">This action is irreversible. All selected data within the date range will be permanently deleted.</p>
+    <p className="text-dhaba-danger-text">This action is irreversible. All selected data within the date range will be permanently deleted.</p>
   </div>
 );
 

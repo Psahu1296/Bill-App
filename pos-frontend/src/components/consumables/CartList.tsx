@@ -12,7 +12,7 @@ interface CartListProps {
 
 const CartList: React.FC<CartListProps> = ({ items, isSale, onRemove }) => {
   const sign = isSale ? "+" : "-";
-  const tone = isSale ? "text-dhaba-success" : "text-red-400";
+  const tone = isSale ? "text-dhaba-success" : "text-dhaba-danger-text";
 
   return (
     <ul className="surface divide-y divide-dhaba-border/40 rounded-xl px-3">

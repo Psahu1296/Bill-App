@@ -52,7 +52,7 @@ const PresetPicker: React.FC<PresetPickerProps> = ({ presets, selectedId, onSele
         {presets.map((p) => (
           editing ? (
             <button key={p._id} type="button" aria-label={`Remove preset ${p.name}`} onClick={() => remove.mutate(p._id)} className={`${chip(false)} flex items-center gap-2`}>
-              {p.name}<FaTimes className="text-red-400" />
+              {p.name}<FaTimes className="text-dhaba-danger-text" />
             </button>
           ) : (
             <button key={p._id} type="button" aria-pressed={selectedId === p._id} onClick={() => onSelect(p)} className={chip(selectedId === p._id)}>

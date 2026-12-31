@@ -26,7 +26,7 @@ const DangerZoneSection: React.FC<{ onStorageStatsRefresh: () => void }> = ({ on
       title: "Clear the complete database?",
       message: (
         <div className="space-y-2">
-          <p className="font-bold text-red-400">This will permanently delete:</p>
+          <p className="font-bold text-dhaba-danger-text">This will permanently delete:</p>
           <ul className="list-inside list-disc">{DELETED.map((line) => <li key={line}>{line}</li>)}</ul>
           <p><span className="font-bold">Kept:</span> admin and staff accounts, menu dishes, table layout, staff profiles.</p>
         </div>
@@ -41,7 +41,7 @@ const DangerZoneSection: React.FC<{ onStorageStatsRefresh: () => void }> = ({ on
     <section className="space-y-3 rounded-xl border border-dhaba-danger/40 bg-dhaba-danger/5 p-4">
       <div className="flex flex-wrap items-center gap-3">
         <div className="mr-auto">
-          <h3 className="font-display text-lg font-bold text-red-400">Danger zone</h3>
+          <h3 className="font-display text-lg font-bold text-dhaba-danger-text">Danger zone</h3>
           <p className="max-w-md text-sm text-dhaba-muted">
             Permanently deletes all orders, consumables, ledger entries, earnings, expenses and staff payments.
           </p>

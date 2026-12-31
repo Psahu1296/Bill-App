@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { enqueueSnackbar } from "notistack";
 import { FaPlus } from "react-icons/fa";
-import { FiRefreshCw } from "react-icons/fi";
 import AddEntryDialog from "../components/consumables/AddEntryDialog";
 import { entryColumns, entryItem } from "../components/consumables/entryColumns";
 import { PERIODS } from "../components/expenses/constants";
@@ -73,14 +72,7 @@ const Consumables: React.FC = () => {
   return (
     <Page
       title="Tea & Gutka"
-      actions={
-        <>
-          <button type="button" aria-label="Refresh" onClick={() => query.refetch()} className="icon-btn">
-            <FiRefreshCw className={query.isFetching ? "animate-spin" : ""} />
-          </button>
-          <Button variant="primary" icon={<FaPlus />} onClick={() => setAdding(true)}>Add entry</Button>
-        </>
-      }
+      actions={<Button variant="primary" icon={<FaPlus />} onClick={() => setAdding(true)}>Add entry</Button>}
       toolbar={
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-3">
@@ -92,7 +84,7 @@ const Consumables: React.FC = () => {
       }
     >
       {query.error ? (
-        <p role="alert" className="text-sm font-bold text-dhaba-danger">{errorMessage(query.error, "Failed to load consumables.")}</p>
+        <p role="alert" className="text-sm font-bold text-dhaba-danger-text">{errorMessage(query.error, "Failed to load consumables.")}</p>
       ) : (
         <DataTable
           label="Entries"

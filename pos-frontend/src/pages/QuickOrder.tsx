@@ -20,8 +20,20 @@ const QuickOrder: React.FC = () => {
   const closeDialog = useCallback(() => {
     closeResult();
     setTicketOpen(false);
-    boardRef.current?.focusSearch();
   }, [closeResult]);
+
+  // The dialog hands focus back as it closes; the search box takes it after that.
+  const hadResult = useRef(false);
+  useEffect(() => {
+    if (round.result) {
+      hadResult.current = true;
+      return;
+    }
+    if (!hadResult.current) return;
+    hadResult.current = false;
+    const id = setTimeout(() => boardRef.current?.focusSearch());
+    return () => clearTimeout(id);
+  }, [round.result]);
 
   const ticket = (
     <>
@@ -30,7 +42,7 @@ const QuickOrder: React.FC = () => {
       </fieldset>
 
       {round.unsure && (
-        <div role="alert" className="shrink-0 rounded-xl border border-dhaba-danger/40 bg-dhaba-danger/10 p-3 text-sm text-dhaba-danger space-y-2">
+        <div role="alert" className="shrink-0 rounded-xl border border-dhaba-danger/40 bg-dhaba-danger/10 p-3 text-sm text-dhaba-danger-text space-y-2">
           <p className="font-bold">Connection problem. Press Send again, it won't be billed twice.</p>
           <p>Before you discard, check Tokens: it may already be saved.</p>
           <button type="button" onClick={round.discard} disabled={round.sending} className="rounded-lg border border-dhaba-danger/40 px-3 py-1 text-xs font-bold">

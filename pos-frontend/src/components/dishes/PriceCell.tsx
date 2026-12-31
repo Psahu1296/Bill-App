@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { variantLabel } from "../../utils/order";
 import { rupees } from "../../utils/money";
 import type { DishVariant } from "../../types";
+import { inputClass } from "../ui";
 
 interface PriceCellProps {
   dishName: string;
@@ -54,7 +55,7 @@ const PriceCell: React.FC<PriceCellProps> = ({ dishName, variants, onSave }) => 
                   if (e.key === "Enter") finish(variant, true);
                   if (e.key === "Escape") finish(variant, false);
                 }}
-                className={`glass-input h-9 w-20 shrink-0 rounded-lg ${stacked ? "max-sm:h-6" : ""} px-2 text-sm text-dhaba-text focus:outline-none`}
+                className={`${inputClass} !h-9 !w-20 shrink-0 !rounded-lg !px-2 ${stacked ? "max-sm:!h-6" : ""}`}
               />
             ) : (
               <button

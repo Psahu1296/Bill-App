@@ -59,7 +59,7 @@ const Requests: React.FC = () => {
       }
     >
       {failed ? (
-        <p role="alert" className="text-sm font-bold text-dhaba-danger">{failed}</p>
+        <p role="alert" className="text-sm font-bold text-dhaba-danger-text">{failed}</p>
       ) : tab === "dish" ? (
         <DishRequestTable rows={shown(dishList)} loading={dishes.isLoading} selected={openId} onSelect={(d) => setOpenId(d._id)} />
       ) : (

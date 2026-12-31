@@ -7,7 +7,7 @@ import { rupees } from "../../utils/money";
 import type { CustomerProfile, LedgerTransaction, Order } from "../../types";
 
 const muted = (text: string) => <span className="text-dhaba-muted">{text}</span>;
-const owed = (amount: number) => <span className="font-bold text-red-400">{rupees(amount)}</span>;
+const owed = (amount: number) => <span className="font-bold text-dhaba-danger-text">{rupees(amount)}</span>;
 
 export const customerColumns = (onSettle: (customer: CustomerProfile) => void): Column<CustomerProfile>[] => [
   {

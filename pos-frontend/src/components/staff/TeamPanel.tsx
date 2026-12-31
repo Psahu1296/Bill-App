@@ -54,7 +54,7 @@ const TeamPanel: React.FC<{ adding: boolean; onAddClose: () => void }> = ({ addi
         </select>
       </div>
       {error ? (
-        <p role="alert" className="text-sm font-bold text-dhaba-danger">{getErrorMessage(error, "Failed to load staff.")}</p>
+        <p role="alert" className="text-sm font-bold text-dhaba-danger-text">{getErrorMessage(error, "Failed to load staff.")}</p>
       ) : (
         <StaffTable
           rows={rows}

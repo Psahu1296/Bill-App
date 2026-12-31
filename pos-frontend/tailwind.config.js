@@ -21,6 +21,7 @@ export default {
           orange: 'hsl(var(--dhaba-orange) / <alpha-value>)',
           success: 'hsl(var(--dhaba-success) / <alpha-value>)',
           danger: 'hsl(var(--dhaba-danger) / <alpha-value>)',
+          'danger-text': 'hsl(var(--dhaba-danger-text) / <alpha-value>)',
           warning: 'hsl(var(--dhaba-warning) / <alpha-value>)',
           info: 'hsl(var(--dhaba-info) / <alpha-value>)',
         },
