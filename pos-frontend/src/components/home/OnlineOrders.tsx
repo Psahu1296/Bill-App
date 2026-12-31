@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { getOrders } from "../../https/index";
+import { getOpenOrders } from "../../https/index";
 import { useNavigate } from "react-router-dom";
 import { FaMotorcycle, FaExternalLinkAlt, FaUtensils } from "react-icons/fa";
 import { MdLocationOn } from "react-icons/md";
@@ -121,8 +121,8 @@ const OnlineOrders: React.FC = () => {
   const navigate = useNavigate();
 
   const { data: resData } = useQuery({
-    queryKey: ["orders"],
-    queryFn: () => getOrders(),
+    queryKey: ["orders", "open"],
+    queryFn: getOpenOrders,
     placeholderData: keepPreviousData,
     refetchInterval: 15_000,
   });

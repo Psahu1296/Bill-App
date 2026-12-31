@@ -71,15 +71,19 @@ export const getOrderById = (id: string) => axiosWrapper.get(`/api/order/${id}`)
 export const getOrders = (filters: Record<string, string> = {}) =>
   axiosWrapper.get("/api/order", { params: filters });
 
+/** Orders still being served. */
+export const getOpenOrders = () => getOrders({ excludeStatus: "Completed,Cancelled" });
+
+// JSON drops undefined fields, so what is left out is not sent.
 export const updateOrderStatus = ({
   orderId,
-  orderStatus,
-  paymentStatus,
+  ...body
 }: {
   orderId: string;
   orderStatus: OrderStatus;
-  paymentStatus: PaymentStatus;
-}) => axiosWrapper.put(`/api/order/${orderId}`, { orderStatus, paymentStatus });
+  paymentStatus?: PaymentStatus;
+  expected?: { total?: number; amountPaid?: number; batch?: number };
+}) => axiosWrapper.put(`/api/order/${orderId}`, body);
 
 export const updateOrder = (data: { id: string; [key: string]: unknown }) => {
   const { id, ...body } = data;

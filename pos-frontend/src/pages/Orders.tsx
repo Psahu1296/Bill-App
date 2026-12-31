@@ -5,7 +5,7 @@ import OrderCard from "../components/orders/OrderCard";
 import BackButton from "../components/shared/BackButton";
 import Skeleton from "../components/shared/Skeleton";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { getOrders } from "../https/index";
+import { getOpenOrders, getOrders } from "../https/index";
 import { enqueueSnackbar } from "notistack";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -26,7 +26,9 @@ function todayStr() {
 const Orders: React.FC = () => {
   const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState<FilterKey>("All");
-  const [selectedDate, setSelectedDate] = useState(todayStr);
+  // null follows today, so the screen rolls over at midnight.
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
+  const selectedDate = pickedDate ?? todayStr();
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -56,10 +58,10 @@ const Orders: React.FC = () => {
     enabled: isSearchMode,
   });
 
-  // Single query for all non-completed active orders (Pending/Cooking/In Progress/Ready).
+  // Single query for all open orders (Pending/Cooking/In Progress/Ready).
   const { data: activeOrdersRes } = useQuery({
-    queryKey: ["orders", "active"],
-    queryFn: () => getOrders({ excludeStatus: "Completed" }),
+    queryKey: ["orders", "open"],
+    queryFn: getOpenOrders,
     placeholderData: keepPreviousData,
     refetchInterval: 15_000,
     enabled: isToday && !isSearchMode,
@@ -172,7 +174,7 @@ const Orders: React.FC = () => {
               </button>
               {!isToday && (
                 <button
-                  onClick={() => { setSelectedDate(todayStr()); setSearchInput(""); setDebouncedSearch(""); }}
+                  onClick={() => { setPickedDate(null); setSearchInput(""); setDebouncedSearch(""); }}
                   className="flex items-center justify-center px-5 py-3.5 rounded-2xl font-black text-xs text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 transition-all border border-blue-500/20 uppercase tracking-wider"
                 >
                   Today
@@ -183,7 +185,7 @@ const Orders: React.FC = () => {
                 <input
                   type="date"
                   value={selectedDate}
-                  onChange={(e) => { setSelectedDate(e.target.value); setSearchInput(""); setDebouncedSearch(""); }}
+                  onChange={(e) => { setPickedDate(e.target.value === todayStr() ? null : e.target.value); setSearchInput(""); setDebouncedSearch(""); }}
                   className="bg-transparent text-white font-black text-sm focus:outline-none uppercase tracking-wider w-full lg:w-auto"
                 />
               </label>

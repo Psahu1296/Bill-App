@@ -20,11 +20,11 @@ const SettleOrdersModal: React.FC<SettleOrdersModalProps> = ({ isOpen, onClose, 
   const [payMethod, setPayMethod] = useState("Cash");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Fetch all completed orders, filter client-side by customer phone + still has balance
+  // This customer's completed orders, filtered client-side to those with a balance
   const { data: pendingOrders = [], isLoading: loadingOrders } = useQuery({
     queryKey: ["orders", "settle", customer?.customerPhone],
     queryFn: async () => {
-      const res = await getOrders({ orderStatus: "Completed" });
+      const res = await getOrders({ orderStatus: "Completed", customerPhone: customer!.customerPhone });
       const all: Order[] = (res.data as { data: Order[] }).data ?? [];
       return all
         .filter(

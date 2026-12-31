@@ -25,13 +25,13 @@ function yesterdayLocalStr() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-const todayStr = todayLocalStr();
-const yesterdayStr = yesterdayLocalStr();
-
 const Home: React.FC = () => {
   const navigate = useNavigate();
   const [showQuickConsumable, setShowQuickConsumable] = useState(false);
   useEffect(() => { document.title = "Dhaba POS | Home"; }, []);
+  // Worked out on every render: the counter app stays open past midnight.
+  const todayStr = todayLocalStr();
+  const yesterdayStr = yesterdayLocalStr();
 
   const { data: earningsRes, isError } = useQuery({
     queryKey: ["earnings"],
@@ -40,14 +40,14 @@ const Home: React.FC = () => {
   });
 
   const { data: todayOrdersRes } = useQuery({
-    queryKey: ["orders", "today"],
+    queryKey: ["orders", "today", todayStr],
     queryFn: () => getOrders({ startDate: todayStr, endDate: todayStr }),
     placeholderData: keepPreviousData,
     refetchInterval: 30_000,
   });
 
   const { data: yesterdayOrdersRes } = useQuery({
-    queryKey: ["orders", "yesterday"],
+    queryKey: ["orders", "yesterday", yesterdayStr],
     queryFn: () => getOrders({ startDate: yesterdayStr, endDate: yesterdayStr }),
     placeholderData: keepPreviousData,
   });
@@ -57,7 +57,7 @@ const Home: React.FC = () => {
   }, [isError]);
 
   const { data: todayExpensesRes } = useQuery({
-    queryKey: ["expenses", "today"],
+    queryKey: ["expenses", "today", todayStr],
     queryFn: () => getAllExpenses({ startDate: todayStr, endDate: todayStr }),
     placeholderData: keepPreviousData,
   });

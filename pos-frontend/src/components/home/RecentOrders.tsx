@@ -2,7 +2,7 @@ import React, { useEffect, useMemo } from "react";
 import OrderList from "./OrderList";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { enqueueSnackbar } from "notistack";
-import { getOrders } from "../../https/index";
+import { getOpenOrders } from "../../https/index";
 import { useNavigate } from "react-router-dom";
 import { FaCheckDouble, FaExternalLinkAlt } from "react-icons/fa";
 import type { Order } from "../../types";
@@ -11,8 +11,8 @@ const RecentOrders: React.FC = () => {
   const navigate = useNavigate();
 
   const { data: resData, isError } = useQuery({
-    queryKey: ["orders"],
-    queryFn: () => getOrders(),
+    queryKey: ["orders", "open"],
+    queryFn: getOpenOrders,
     placeholderData: keepPreviousData,
     refetchInterval: 30_000,
   });

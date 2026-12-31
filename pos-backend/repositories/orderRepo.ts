@@ -101,7 +101,7 @@ export async function findAll(filters: OrderFilters = {}) {
   } else {
     if (filters.orderStatus) query.orderStatus = filters.orderStatus;
     if (filters.paymentStatus) query.paymentStatus = filters.paymentStatus;
-    if (filters.excludeStatus) query.orderStatus = { $ne: filters.excludeStatus };
+    if (filters.excludeStatus) query.orderStatus = { $nin: filters.excludeStatus.split(",") };
   }
 
   const docs = await Order.find(query)

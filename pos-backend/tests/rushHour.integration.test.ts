@@ -241,6 +241,21 @@ test("tokens still waiting at midnight stay on the list", async () => {
   assert.ok(!(await list()).includes(id));
 });
 
+test("open-order and day filters use statuses and IST days", async () => {
+  // 01:30 IST on the 11th.
+  const r = await app.call("POST", "/api/order", orderBody(parcel, paid(100, { orderDate: "2026-01-10T20:00:00Z" })));
+  assert.equal(r.status, 201);
+  const id = r.body.data._id;
+  const list = async (query: string) => (await app.call("GET", `/api/order?${query}`)).body.data as
+    { _id: string; orderStatus: string }[];
+  const has = async (query: string) => (await list(query)).some((o) => o._id === id);
+  assert.equal(await has("startDate=2026-01-11&endDate=2026-01-11"), true);
+  assert.equal(await has("startDate=2026-01-10&endDate=2026-01-10"), false);
+  const open = await list("excludeStatus=Completed,Cancelled");
+  assert.ok(!open.some((o) => ["Completed", "Cancelled"].includes(o.orderStatus)));
+  assert.equal((await app.call("GET", "/api/order?startDate=nope")).status, 400);
+});
+
 test("busiest hour: 25 tables and parcels, everything at once", async () => {
   const tables = await Promise.all(Array.from({ length: 25 }, () => newTable()));
   const tokensBefore = await app.models.KitchenToken.countDocuments();

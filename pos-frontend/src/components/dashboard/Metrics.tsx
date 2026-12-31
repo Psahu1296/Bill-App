@@ -123,7 +123,7 @@ const Metrics: React.FC = () => {
   });
 
   const { data: ordersRes } = useQuery({
-    queryKey: ["orders", "active"],
+    queryKey: ["orders", "in-progress"],
     queryFn: () => getOrders({ orderStatus: "In Progress" }),
     placeholderData: keepPreviousData,
     refetchInterval: 30_000,

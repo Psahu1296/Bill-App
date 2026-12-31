@@ -109,6 +109,17 @@ const getOrders = async (req: Request, res: Response, next: NextFunction) => {
     let resolvedStart = startDate as string | undefined;
     let resolvedEnd   = endDate   as string | undefined;
 
+    // A bare YYYY-MM-DD means that whole IST day.
+    for (const d of [resolvedStart, resolvedEnd]) {
+      if (d && Number.isNaN(new Date(d).getTime())) return next(createHttpError(400, "Invalid date!"));
+    }
+    if (resolvedStart && !resolvedStart.includes("T")) {
+      resolvedStart = getZonedStartOfDayUtc(new Date(resolvedStart)).toISOString();
+    }
+    if (resolvedEnd && !resolvedEnd.includes("T")) {
+      resolvedEnd = getZonedEndOfDayUtc(new Date(resolvedEnd)).toISOString();
+    }
+
     // ?date=YYYY-MM-DD overrides startDate/endDate with IST day boundaries
     if (date) {
       const anchor = new Date(date as string);
