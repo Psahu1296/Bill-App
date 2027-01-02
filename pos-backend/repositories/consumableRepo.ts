@@ -101,6 +101,11 @@ export async function dailySummary(startDate: Date, endDate: Date) {
   ]) as Promise<{ type: string; consumerType: string; totalQty: number; totalRevenue: number }[]>;
 }
 
+export async function findById(id: string) {
+  if (!mongoose.isValidObjectId(id)) return null;
+  return toApi(await Consumable.findById(id).lean());
+}
+
 export async function update(id: string, updates: Record<string, unknown>) {
   if (!mongoose.isValidObjectId(id)) return null;
   const allowed = ["type", "quantity", "pricePerUnit", "consumerType", "consumerName", "consumerPhone", "amountPaid", "itemName", "orderId", "timestamp"];

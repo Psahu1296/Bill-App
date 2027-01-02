@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { isVerifiedUser, isAdmin } from "../middlewares/tokenVerification";
-import { getOnlineOrdersStatus, setOnlineOrdersStatus, getDishCatalog, saveDishCatalog, patchDishCatalog } from "../controllers/settingsController";
+import { getCreditSettings, saveCreditSettings, getOnlineOrdersStatus, setOnlineOrdersStatus, getDishCatalog, saveDishCatalog, patchDishCatalog } from "../controllers/settingsController";
 
 const router = Router();
 
@@ -9,6 +9,10 @@ router.get("/online-orders", getOnlineOrdersStatus);
 
 // Admin only
 router.put("/online-orders", isVerifiedUser, isAdmin, setOnlineOrdersStatus);
+
+// Credit limit for customers without their own
+router.get("/credit", isVerifiedUser, getCreditSettings);
+router.put("/credit", isVerifiedUser, isAdmin, saveCreditSettings);
 
 // Dish catalog snapshot
 router.get("/dish-catalog", isVerifiedUser, getDishCatalog);

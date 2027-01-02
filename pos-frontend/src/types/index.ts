@@ -146,8 +146,58 @@ export interface CustomerLedger {
   customerName: string;
   customerPhone: string;
   balanceDue: number;
+  /** The most this customer may owe; null follows the setting for everyone. */
+  creditLimit?: number | null;
   lastActivity: string;
   transactions: LedgerTransaction[];
+}
+
+// ── Cash Count ────────────────────────────────────────────────────────────────
+
+export interface CashCountPayload {
+  clientKey: string;
+  counted: number;
+  left: number;
+  paidOut: number;
+  paidOutFor: string;
+  onlineReported: number | null;
+  note: string;
+}
+
+/** What everyone gets back. The server keeps the rest from staff. */
+export interface CashCountSummary {
+  _id: string;
+  at: string;
+  countedBy: string;
+  counted: number;
+  left: number;
+}
+
+export interface CashCount extends CashCountSummary {
+  from: string | null;
+  opening: number;
+  cashIn: { order: number; tea: number; dues: number };
+  paidOut: number;
+  paidOutFor: string;
+  /** null on the first count: there was nothing to count from. */
+  expected: number | null;
+  difference: number | null;
+  onlineExpected: number;
+  onlineReported: number | null;
+  onlineDifference: number | null;
+  takenBack: number;
+  late: number;
+  note: string;
+}
+
+/** Money that came in or went back, as the server logged it. */
+export interface MoneyEntry {
+  _id: string;
+  at: string;
+  label: string;
+  method: "cash" | "online";
+  amount: number;
+  by: string;
 }
 
 // ── Online Config ─────────────────────────────────────────────────────────────
@@ -364,6 +414,7 @@ export interface AddConsumablePayload {
   orderId?: string | null;
   timestamp?: string;
   staffIds?: string[];
+  paymentMethod?: PaymentMethod;
 }
 
 // Shape returned by GET /api/consumables

@@ -33,6 +33,7 @@ import profilesRoute from "./routes/profilesRoute";
 import reminderRoute from "./routes/reminderRoute";
 import inventoryRoutes from "./routes/inventoryRoutes";
 import dailySummaryRoutes from "./routes/dailySummaryRoutes";
+import cashCountRoutes from "./routes/cashCountRoutes";
 import kitchenTokenRoutes from "./routes/kitchenTokenRoutes";
 import { sendScheduledReminders } from "./controllers/reminderController";
 import { recheckUnconfirmed } from "./services/onlinePayment";
@@ -185,6 +186,7 @@ app.use("/api/reminders", reminderRoute);
 app.use("/api/inventory", inventoryRoutes);
 app.use("/api/daily-summary", dailySummaryRoutes);
 app.use("/api/kitchen-tokens", kitchenTokenRoutes);
+app.use("/api/cash-counts", cashCountRoutes);
 
 // Deleted frontend static serving — the Frontend is now fully packed directly inside of the Desktop Electron EXE.
 

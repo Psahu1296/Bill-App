@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import * as SettingsRepo from "../repositories/settingsRepo";
 import { Dish } from "../models";
+import { getDefaultLimit, isLimit, setDefaultLimit } from "../services/credit";
 
 // GET /api/settings/online-orders — PUBLIC (customer app polls this)
 export async function getOnlineOrdersStatus(_req: Request, res: Response, next: NextFunction) {
@@ -94,6 +95,30 @@ export async function setOnlineOrdersStatus(req: Request, res: Response, next: N
     }
     await SettingsRepo.setSetting("online_orders", String(isOnline));
     res.json({ success: true, data: { isOnline } });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// GET /api/settings/credit
+export async function getCreditSettings(_req: Request, res: Response, next: NextFunction) {
+  try {
+    res.json({ success: true, data: { defaultLimit: await getDefaultLimit() } });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// PUT /api/settings/credit — Admin only. null turns the limit off.
+export async function saveCreditSettings(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { defaultLimit } = req.body ?? {};
+    if (!isLimit(defaultLimit)) {
+      res.status(400).json({ success: false, message: "The limit must be an amount, or empty for no limit." });
+      return;
+    }
+    await setDefaultLimit(defaultLimit);
+    res.json({ success: true, data: { defaultLimit } });
   } catch (err) {
     next(err);
   }

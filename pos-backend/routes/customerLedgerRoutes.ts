@@ -8,6 +8,7 @@ import {
   updateLedger,
   deleteLedger,
   mergeLedger,
+  setCreditLimit,
 } from "../controllers/customerLedgerController";
 import { isVerifiedUser, isAdmin } from "../middlewares/tokenVerification";
 const router = express.Router();
@@ -22,6 +23,7 @@ router.route("/:phone")
   .delete(isVerifiedUser, isAdmin, deleteLedger);
 
 router.route("/:phone/pay").post(isVerifiedUser, recordCustomerPayment);
+router.route("/:phone/credit-limit").put(isVerifiedUser, isAdmin, setCreditLimit);
 router.route("/:phone/add-debt").post(isVerifiedUser, addDebtToLedger);
 router.route("/:phone/merge-into/:targetPhone").post(isVerifiedUser, isAdmin, mergeLedger); // deletes the first one
 

@@ -1,5 +1,5 @@
 import type { IconType } from "react-icons";
-import { FaBoxOpen, FaChartLine, FaClipboardList, FaCog, FaCoffee, FaHome, FaListUl, FaReceipt, FaTicketAlt, FaUserFriends, FaUsers, FaUtensils } from "react-icons/fa";
+import { FaBoxOpen, FaCashRegister, FaChartLine, FaClipboardList, FaCog, FaCoffee, FaHome, FaListUl, FaReceipt, FaTicketAlt, FaUserFriends, FaUsers, FaUtensils } from "react-icons/fa";
 import { MdTableBar } from "react-icons/md";
 
 export interface NavItem {
@@ -29,6 +29,7 @@ export const NAV_GROUPS: NavItem[][] = [
   [
     { path: "/dashboard", label: "Dashboard", icon: FaChartLine, adminOnly: true, keywords: "sales earnings report" },
     { path: "/dashboard/dishes", label: "Dishes", icon: FaUtensils, adminOnly: true, keywords: "menu price" },
+    { path: "/cash-count", label: "Cash count", icon: FaCashRegister, keywords: "drawer galla closing hisab" },
     { path: "/expenses", label: "Expenses", icon: FaReceipt },
     { path: "/inventory", label: "Inventory", icon: FaBoxOpen, keywords: "stock" },
     { path: "/staff", label: "Staff", icon: FaUsers, keywords: "salary accounts" },

@@ -5,6 +5,7 @@ import CartList from "./CartList";
 import ItemBuilder from "./ItemBuilder";
 import type { CartItem } from "./cart";
 import { CONSUMERS } from "../../constants/consumables";
+import { PAYMENT_TABS } from "../../constants/payment";
 import { QK, refreshOrders } from "../../constants/queryKeys";
 import { addConsumableBatch } from "../../https";
 import { errorMessage } from "../../utils/orderGuard";
@@ -14,7 +15,7 @@ import { Button, Dialog, Field, inputClass, Tabs } from "../ui";
 import ChipPicker from "../home/ChipPicker";
 import CustomerFields from "../shared/CustomerFields";
 import { useActiveStaff } from "../expenses/useExpenses";
-import type { ConsumerType } from "../../types";
+import type { ConsumerType, PaymentMethod } from "../../types";
 
 const AddEntryDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const queryClient = useQueryClient();
@@ -26,6 +27,8 @@ const AddEntryDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [staffIds, setStaffIds] = useState<string[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [amountPaid, setAmountPaid] = useState<number | "">("");
+
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("Cash");
 
   const isSale = consumerType === "customer";
   const total = cart.reduce((sum, i) => sum + i.quantity * i.pricePerUnit, 0);
@@ -60,6 +63,7 @@ const AddEntryDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         consumerName,
         ...(isSale && phone ? { consumerPhone: phone } : {}),
         ...(isSale && amountPaid !== "" ? { amountPaid } : {}),
+        ...(isSale ? { paymentMethod } : {}),
       });
     },
     onSuccess: () => {
@@ -124,6 +128,7 @@ const AddEntryDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
         {isSale && cart.length > 0 && (
           <>
+            <Tabs label="Payment method" items={PAYMENT_TABS} value={paymentMethod} onChange={setPaymentMethod} />
             <Field label="Amount paid" hint="Leave blank if fully paid">
               <input
                 type="number"

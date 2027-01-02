@@ -4,6 +4,10 @@ import mongoose from "mongoose";
 import createHttpError from "http-errors";
 import * as ledgerRepo from "../repositories/ledgerRepo";
 import { settleOldestOrders } from "../services/dues";
+import { assertCredit, isLimit } from "../services/credit";
+import { logReceived, methodInNote, methodOf } from "../services/moneyLog";
+import { WALK_IN_PHONE } from "../services/orderMoney";
+import { actorOf } from "../utils/actor";
 
 const getCustomerLedger = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -22,7 +26,7 @@ const getCustomerLedger = async (req: Request, res: Response, next: NextFunction
 const recordCustomerPayment = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const phone = req.params.phone as string;
-    const { amountPaid, orderId, notes, date } = req.body;
+    const { amountPaid, orderId, notes, date, method } = req.body;
 
     if (!phone || amountPaid === undefined || amountPaid <= 0) {
       return next(createHttpError(400, "Phone and valid amountPaid are required."));
@@ -44,6 +48,12 @@ const recordCustomerPayment = async (req: Request, res: Response, next: NextFunc
       timestamp: date || undefined,
     });
 
+    const { name: by } = await actorOf(req);
+    await logReceived(
+      { source: "dues", refId: phone, label: `Dues, ${ledger.customerName}`, by, forDate: date || undefined },
+      amountPaid, methodOf(method ?? methodInNote(notes)),
+    );
+
     // The payment is saved: an error here must not make staff enter it again. The next payment repairs it.
     try { await settleOldestOrders(phone); }
     catch (e) { console.error("Could not mark orders paid from dues:", e); }
@@ -62,6 +72,8 @@ const addDebtToLedger = async (req: Request, res: Response, next: NextFunction) 
     if (!phone || amountDue === undefined || amountDue <= 0) {
       return next(createHttpError(400, "Phone and valid amountDue are required."));
     }
+
+    await assertCredit(await actorOf(req), phone, amountDue);
 
     const ledger = await ledgerRepo.upsertWithTransaction({
       customerPhone: phone,
@@ -120,6 +132,7 @@ const createLedger = async (req: Request, res: Response, next: NextFunction) => 
 
     let ledger;
     if (initialBalance > 0) {
+      await assertCredit(await actorOf(req), customerPhone, initialBalance);
       ledger = await ledgerRepo.upsertWithTransaction({
         customerPhone,
         customerName,
@@ -169,6 +182,19 @@ const updateLedger = async (req: Request, res: Response, next: NextFunction) => 
   }
 };
 
+const setCreditLimit = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const phone = req.params.phone as string;
+    const { limit, customerName } = req.body ?? {};
+    if (phone === WALK_IN_PHONE) return next(createHttpError(400, "Walk-ins share one account, so they have no limit of their own."));
+    if (!isLimit(limit)) return next(createHttpError(400, "The limit must be an amount, or empty for the default."));
+    const ledger = await ledgerRepo.setCreditLimit(phone, customerName || phone, limit);
+    res.status(200).json({ success: true, message: "Credit limit saved.", data: ledger });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const mergeLedger = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const sourcePhone = req.params.phone as string;
@@ -213,4 +239,4 @@ const deleteLedger = async (req: Request, res: Response, next: NextFunction) => 
   }
 };
 
-export { getCustomerLedger, recordCustomerPayment, addDebtToLedger, getAllCustomerLedgers, createLedger, updateLedger, deleteLedger, mergeLedger };
+export { getCustomerLedger, recordCustomerPayment, addDebtToLedger, getAllCustomerLedgers, createLedger, updateLedger, deleteLedger, mergeLedger, setCreditLimit };

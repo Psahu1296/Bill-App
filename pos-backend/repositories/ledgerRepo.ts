@@ -9,6 +9,7 @@ function compactToApi(doc: any) {
     customerName: doc.customerName,
     customerPhone: doc.customerPhone,
     balanceDue: doc.balanceDue,
+    creditLimit: (doc.creditLimit ?? null) as number | null,
     lastActivity: doc.lastActivity,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
@@ -23,6 +24,7 @@ function ledgerToApi(doc: any) {
     customerName: doc.customerName,
     customerPhone: doc.customerPhone,
     balanceDue: doc.balanceDue,
+    creditLimit: (doc.creditLimit ?? null) as number | null,
     lastActivity: doc.lastActivity,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
@@ -126,6 +128,14 @@ export async function updateCustomer(phone: string, data: { name?: string; newPh
     await CustomerLedger.findOneAndUpdate({ customerPhone: phone }, { $set: patch });
   }
   return findByPhone(data.newPhone ?? phone);
+}
+
+/** null goes back to the default limit. A customer without dues yet gets a ledger to hold it. */
+export async function setCreditLimit(phone: string, name: string, creditLimit: number | null) {
+  await CustomerLedger.updateOne(
+    { customerPhone: phone }, { $set: { creditLimit }, $setOnInsert: { customerName: name } }, { upsert: true }
+  );
+  return findByPhone(phone);
 }
 
 export async function deleteByPhone(phone: string): Promise<boolean> {

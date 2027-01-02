@@ -114,13 +114,14 @@ Routes are registered in `app.ts`. All paths prefixed with `/api/`.
 | `/api/expenses` | `expenseRoutes.ts` | Expense CRUD + summary by period |
 | `/api/expense-presets` | `expensePresetRoutes.ts` | Preset categories with variant piece maps |
 | `/api/inventory` | `inventoryRoutes.ts` | Stock cycles, consumption rates, predictions |
-| `/api/ledger` | `customerLedgerRoutes.ts` | Customer credit/debit ledger |
+| `/api/ledger` | `customerLedgerRoutes.ts` | Customer credit/debit ledger, credit limit per customer |
+| `/api/cash-counts` | `cashCountRoutes.ts` | Cash counts; staff get only what they typed, Admin gets the difference |
 | `/api/consumables` | `consumableRoutes.ts` | Tea/gutka/cigarette tracking |
 | `/api/staff` | `staffRoutes.ts` | Staff profiles and salary payments |
 | `/api/data` | `dataRoutes.ts` | DB export/import (Excel) |
 | `/api/updates` | `updateRoutes.ts` | App version checks (GitHub Releases proxy) |
 | `/api/customer` | `customerRoute.ts` | Public endpoints for customer app |
-| `/api/settings` | `settingsRoute.ts` | Online-orders toggle, dish catalog snapshot |
+| `/api/settings` | `settingsRoute.ts` | Online-orders toggle, dish catalog snapshot, default credit limit |
 | `/api/admin/notify` | `adminNotifyRoute.ts` | SSE push notifications to POS |
 | `/api/online-config` | `onlineConfigRoute.ts` | Delivery areas + config flags |
 | `/api/requests` | `requestRoutes.ts` | Pre-orders and dish requests from customer app |

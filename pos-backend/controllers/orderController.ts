@@ -13,6 +13,9 @@ import {
   createOrderWithEffects, syncConsumablesFromOrder, syncOrderDebt,
 } from "../services/orderService";
 import { isOpen, paidDirectly, paidFromDuesOf, settle, staleReason, totalOf, withBatches, WALK_IN_PHONE } from "../services/orderMoney";
+import { assertOrderCredit } from "../services/credit";
+import { logOrderMoney } from "../services/moneyLog";
+import { actorOf } from "../utils/actor";
 import { lockOrder, lockTable } from "../utils/orderLocks";
 import { runExclusive } from "../utils/runExclusive";
 import { CustomRequest as Request } from "../types";
@@ -68,7 +71,10 @@ const addOrder = async (req: Request, res: Response, next: NextFunction) => {
         const stored = await orderRepo.findByIdempotencyKey(key);
         if (stored) return res.status(200).json({ success: true, message: "Order created!", data: stored });
       }
+      const actor = await actorOf(req);
+      await assertOrderCredit(actor, null, { ...orderData, amountPaid });
       const newOrder = await createOrderWithEffects({ ...orderData, idempotencyKey: key }, current, amountPaid);
+      await logOrderMoney(null, newOrder, actor.name);
       return res.status(201).json({ success: true, message: "Order created!", data: newOrder });
     };
 
@@ -176,8 +182,13 @@ const applyUpdate = async (id: string, req: Request, res: Response, next: NextFu
     Object.assign(patch, money);
   }
 
+  const actor = await actorOf(req);
+  await assertOrderCredit(actor, order, { ...order, ...patch });
+
   const updatedOrder = await orderRepo.update(id, patch) as Record<string, unknown> | null;
   if (!updatedOrder) return next(createHttpError(404, "Order not found after update!"));
+
+  await logOrderMoney(order, updatedOrder, actor.name);
 
   const oldCustomer = (order.customerDetails ?? {}) as { name?: string; phone?: string };
   const newCustomer = (updatedOrder.customerDetails ?? {}) as { name?: string; phone?: string };
@@ -276,6 +287,7 @@ const deleteOrderById = async (req: Request, res: Response, next: NextFunction) 
 
       await consumableRepo.removeByOrderId(id);
       await orderRepo.remove(id);
+      await logOrderMoney(order, null, currentUser.name as string);
 
       res.status(200).json({ success: true, message: "Order deleted successfully!" });
     });

@@ -3,6 +3,9 @@ import mongoose from "mongoose";
 import createHttpError from "http-errors";
 import * as consumableRepo from "../repositories/consumableRepo";
 import * as ledgerRepo from "../repositories/ledgerRepo";
+import { assertCredit } from "../services/credit";
+import { logReceived, logTakenBack, methodOf, teaReceived, teaRef } from "../services/moneyLog";
+import { actorOf } from "../utils/actor";
 import { CustomRequest as Request } from "../types";
 import { getZonedStartOfDayUtc, getZonedEndOfDayUtc } from "../utils/istDays";
 
@@ -10,7 +13,7 @@ const UNIT_PRICES: Record<string, number> = { tea: 15, gutka: 25, cigarette: 20 
 
 const addConsumable = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { type, quantity, pricePerUnit, consumerType, consumerName, consumerPhone, amountPaid, itemName, orderId, timestamp } = req.body;
+    const { type, quantity, pricePerUnit, consumerType, consumerName, consumerPhone, amountPaid, itemName, orderId, timestamp, paymentMethod } = req.body;
 
     if (!type || !quantity || !consumerType || !consumerName) {
       return next(createHttpError(400, "Missing required fields: type, quantity, consumerType, consumerName."));
@@ -24,6 +27,9 @@ const addConsumable = async (req: Request, res: Response, next: NextFunction) =>
       : totalAmount;
     const balanceDue        = totalAmount - paid;
 
+    const actor = await actorOf(req);
+    if (consumerType === "customer" && consumerPhone) await assertCredit(actor, consumerPhone, balanceDue);
+
     const entry = await consumableRepo.create({
       type, quantity, consumerType, consumerName,
       pricePerUnit: resolvedPrice,
@@ -32,7 +38,8 @@ const addConsumable = async (req: Request, res: Response, next: NextFunction) =>
       ...(itemName      && { itemName }),
       orderId: orderId != null && mongoose.isValidObjectId(orderId) ? orderId : null,
       timestamp: resolvedTimestamp,
-    });
+    }) as Record<string, unknown>;
+    await logReceived(teaRef(entry, actor.name), teaReceived(entry), methodOf(paymentMethod));
 
     if (consumerType === "customer") {
       // Record outstanding balance in customer ledger
@@ -62,10 +69,10 @@ const addConsumable = async (req: Request, res: Response, next: NextFunction) =>
 
 const addConsumableBatch = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { items, consumerType, consumerName, consumerPhone, amountPaid, timestamp } = req.body as {
+    const { items, consumerType, consumerName, consumerPhone, amountPaid, timestamp, paymentMethod } = req.body as {
       items: { type: string; itemName?: string; quantity: number; pricePerUnit: number }[];
       consumerType: string; consumerName: string; consumerPhone?: string;
-      amountPaid?: number; timestamp?: string;
+      amountPaid?: number; timestamp?: string; paymentMethod?: string;
     };
 
     if (!items?.length || !consumerType || !consumerName) {
@@ -78,6 +85,9 @@ const addConsumableBatch = async (req: Request, res: Response, next: NextFunctio
       ? Math.max(0, Math.min(amountPaid, grandTotal))
       : grandTotal;
     const balanceDue = grandTotal - paid;
+
+    const actor = await actorOf(req);
+    if (consumerType === "customer" && consumerPhone) await assertCredit(actor, consumerPhone, balanceDue);
 
     // The paid part is stored on the entries, filling each up to its price until it runs out.
     let unallocated = paid;
@@ -103,7 +113,10 @@ const addConsumableBatch = async (req: Request, res: Response, next: NextFunctio
           timestamp: resolvedTimestamp,
         })
       )
-    );
+    ) as Record<string, unknown>[];
+    for (const entry of entries) {
+      await logReceived(teaRef(entry, actor.name), teaReceived(entry), methodOf(paymentMethod));
+    }
 
     if (consumerType === "customer") {
       // One ledger entry for the combined balance
@@ -197,8 +210,12 @@ const updateConsumable = async (req: Request, res: Response, next: NextFunction)
       return next(createHttpError(400, "Invalid Consumable ID format."));
     }
     const { _id, __v, ...updates } = req.body;
-    const entry = await consumableRepo.update(id, updates);
-    if (!entry) return next(createHttpError(404, "Consumable entry not found."));
+    const before = await consumableRepo.findById(id) as Record<string, unknown> | null;
+    const entry = await consumableRepo.update(id, updates) as Record<string, unknown> | null;
+    if (!before || !entry) return next(createHttpError(404, "Consumable entry not found."));
+    const change = teaReceived(entry) - teaReceived(before);
+    const ref = teaRef(entry, (await actorOf(req)).name);
+    await (change > 0 ? logReceived(ref, change, "cash") : logTakenBack(ref, -change, "cash"));
     res.status(200).json({ success: true, message: "Entry updated.", data: entry });
   } catch (error) {
     next(error);
@@ -213,6 +230,7 @@ const deleteConsumable = async (req: Request, res: Response, next: NextFunction)
     }
     const entry = await consumableRepo.remove(id) as Record<string, unknown> | null;
     if (!entry) return next(createHttpError(404, "Consumable entry not found."));
+    await logTakenBack(teaRef(entry, (await actorOf(req)).name), teaReceived(entry), "cash");
 
     res.status(200).json({ success: true, message: "Entry deleted.", data: entry });
   } catch (error) {

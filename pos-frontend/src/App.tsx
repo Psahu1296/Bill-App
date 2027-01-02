@@ -7,7 +7,7 @@ import {
   Navigate,
   useSearchParams,
 } from "react-router-dom";
-import { Home, Auth, Orders, Tables, EditOrder, Dashboard, Consumables, Staff, DishesPage, Settings, Requests, Expenses, Customers, Inventory, AddPastOrderPage, QuickOrder, Tokens } from "./pages";
+import { Home, Auth, Orders, Tables, EditOrder, Dashboard, Consumables, Staff, DishesPage, Settings, Requests, Expenses, Customers, Inventory, AddPastOrderPage, QuickOrder, Tokens, CashCount } from "./pages";
 import CustomerDetail from "./components/customers/CustomerDetail";
 import AppShell from "./components/shell/AppShell";
 import { ConfirmProvider } from "./components/ui";
@@ -33,6 +33,7 @@ const SCREENS: { path: string; element: React.ReactNode; adminOnly?: boolean }[]
   { path: "/customers", element: <Customers /> },
   { path: "/customers/:phone", element: <CustomerDetail /> },
   { path: "/consumables", element: <Consumables /> },
+  { path: "/cash-count", element: <CashCount /> },
   { path: "/requests", element: <Requests /> },
   { path: "/staff", element: <Staff /> },
   { path: "/expenses", element: <Expenses /> },

@@ -134,3 +134,21 @@ _Avoid_: POS order, fast menu
 **Parcel**:
 A takeaway order with no table, held by the virtual table.
 _Avoid_: packing order, to-go
+
+## Owner Controls
+
+**Credit Limit**:
+The most a customer may owe. A customer's own limit wins over the default one; with neither, credit is not limited. Only an Admin can go past it. An open order is not credit; closing it unpaid is.
+_Avoid_: udhaar cap, max due
+
+**Money Entry**:
+One line of the money log: money received, taken back, or switched between cash and online, with who did it. Written by the server at the moment it happens.
+_Avoid_: transaction (that is a ledger line), payment record
+
+**Cash Count**:
+Counting the drawer and comparing it with the Money Entries since the count before. The first one only sets the starting point. Whoever counts is never told the difference; only an Admin sees it.
+_Avoid_: day close, settlement, reconciliation
+
+**Taken Back**:
+Money already entered as paid that later disappeared because the order was cancelled, deleted or reduced.
+_Avoid_: refund, void

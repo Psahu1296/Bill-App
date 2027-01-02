@@ -4,6 +4,7 @@ export { default as Auth } from './Auth';
 export { default as Tables } from './Tables';
 export { default as EditOrder } from './EditOrder';
 export { default as Dashboard } from './Dashboard';
+export { default as CashCount } from './CashCount';
 export { default as Consumables } from './Consumables';
 export { default as Staff } from './Staff';
 export { default as DishesPage } from './DishesPage';

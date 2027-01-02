@@ -2,8 +2,9 @@ import React, { useState, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { addConsumable, getAllStaff, getDishes } from "../../https";
 import { enqueueSnackbar } from "notistack";
-import type { ConsumableType, ConsumerType, StaffMember, Dish } from "../../types";
+import type { ConsumableType, ConsumerType, PaymentMethod, StaffMember, Dish } from "../../types";
 import { QK, refreshOrders } from "../../constants/queryKeys";
+import { PAYMENT_TABS } from "../../constants/payment";
 import { CONSUMERS, DEFAULT_TYPES, withDishPrices, type TypeConfig } from "../../constants/consumables";
 import { rupees } from "../../utils/money";
 import { Button, Dialog, Field, inputClass, Tabs } from "../ui";
@@ -24,6 +25,7 @@ const QuickConsumableModal: React.FC<QuickConsumableModalProps> = ({ onClose }) 
   const [variantIdx,    setVariantIdx]    = useState(0);
 
   // Customer fields
+  const [payMethod, setPayMethod] = useState<PaymentMethod>("Cash");
   const [custName,  setCustName]  = useState("");
   const [custPhone, setCustPhone] = useState("");
 
@@ -93,6 +95,7 @@ const QuickConsumableModal: React.FC<QuickConsumableModalProps> = ({ onClose }) 
         consumerType,
         consumerName: resolvedName,
         consumerPhone: consumerType === "customer" ? custPhone.trim() || undefined : undefined,
+        paymentMethod: consumerType === "customer" ? payMethod : undefined,
         staffIds: consumerType === "staff" ? selectedStaff : undefined,
       }),
     onSuccess: () => {
@@ -134,6 +137,7 @@ const QuickConsumableModal: React.FC<QuickConsumableModalProps> = ({ onClose }) 
 
         {consumerType === "customer" && (
           <div className="space-y-3">
+            <Tabs label="Payment method" items={PAYMENT_TABS} value={payMethod} onChange={setPayMethod} />
             <Field label="Name (optional)">
               <input type="text" value={custName} onChange={(e) => setCustName(e.target.value)} className={inputClass} />
             </Field>

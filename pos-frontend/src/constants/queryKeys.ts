@@ -3,7 +3,10 @@ import type { QueryClient } from "@tanstack/react-query";
 /** First part of every cache key. Changing one name here changes it everywhere. */
 export const QK = {
   accounts: "accounts",
+  cashCounts: "cashCounts",
+  cashCountTakenBack: "cashCountTakenBack",
   consumables: "consumables",
+  creditSettings: "creditSettings",
   customerLedger: "customerLedger",
   customerLedgers: "customerLedgers",
   customerOrders: "customerOrders",

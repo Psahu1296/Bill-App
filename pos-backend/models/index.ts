@@ -169,6 +169,7 @@ const ledgerFields = {
   customerName:  { type: String, required: true },
   balanceDue:    { type: Number, default: 0 },
   lastActivity:  { type: Date, default: Date.now },
+  creditLimit:   { type: Number, default: null }, // null = the default limit in Settings
   transactions:  { type: [ledgerTxSchema], default: [] },
 };
 const customerLedgerSchema = new Schema(
@@ -381,6 +382,48 @@ kitchenTokenSchema.index({ dayKey: 1, tokenNo: 1 }, { unique: true });
 kitchenTokenSchema.index({ createdAt: -1 });
 export const KitchenToken =
   mongoose.models.KitchenToken ?? mongoose.model("KitchenToken", kitchenTokenSchema);
+
+// ── MoneyEntry ── money taken at the counter. Only ever added to: a correction is a new, negative entry.
+const moneyEntrySchema = new Schema({
+  at:      { type: Date, default: Date.now },
+  kind:    { type: String, required: true },   // received | taken_back | switched (cash <-> online)
+  source:  { type: String, required: true },   // order | tea | dues
+  refId:   { type: String, required: true },   // the order, tea entry or customer phone
+  label:   { type: String, default: "" },
+  method:  { type: String, required: true },   // cash | online
+  amount:  { type: Number, required: true },
+  forDate: { type: Date, required: true },     // the day of the sale, which can be earlier than `at`
+  by:      { type: String, default: "" },
+  countId: { type: Schema.Types.ObjectId, ref: "CashCount", default: null }, // null = not counted yet
+}, baseOptions);
+moneyEntrySchema.index({ countId: 1, refId: 1 });
+export const MoneyEntry =
+  mongoose.models.MoneyEntry ?? mongoose.model("MoneyEntry", moneyEntrySchema);
+
+// ── CashCount ── the drawer counted against the money log
+const cashCountSchema = new Schema({
+  clientKey:        { type: String, required: true, unique: true }, // retry safety
+  at:               { type: Date, required: true },
+  from:             { type: Date, default: null },   // the count before this one; null = the first
+  countedBy:        { type: String, default: "" },
+  opening:          { type: Number, default: 0 },
+  cashIn:           { type: Schema.Types.Mixed, default: {} }, // { order, tea, dues }
+  paidOut:          { type: Number, default: 0 },
+  paidOutFor:       { type: String, default: "" },
+  expected:         { type: Number, default: null }, // null on the first count: nothing to compare with
+  counted:          { type: Number, required: true },
+  difference:       { type: Number, default: null },
+  left:             { type: Number, required: true }, // stays in the drawer for the next count
+  onlineExpected:   { type: Number, default: 0 },
+  onlineReported:   { type: Number, default: null },
+  onlineDifference: { type: Number, default: null },
+  takenBack:        { type: Number, default: 0 },
+  late:             { type: Number, default: 0 },    // typed in now for a day before the last count
+  note:             { type: String, default: "" },
+}, baseOptions);
+cashCountSchema.index({ at: -1 });
+export const CashCount =
+  mongoose.models.CashCount ?? mongoose.model("CashCount", cashCountSchema);
 
 // ── TokenCounter ── last token number handed out per IST day
 const tokenCounterSchema = new Schema({

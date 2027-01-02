@@ -28,7 +28,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({ phone, name, due, onClose
 
   const pay = useMutation({
     mutationFn: (amountPaid: number) =>
-      recordCustomerPayment(phone, { amountPaid, notes: note ? `${note} (${method})` : method }),
+      recordCustomerPayment(phone, { amountPaid, method, notes: note ? `${note} (${method})` : method }),
     onSuccess: () => {
       enqueueSnackbar("Payment recorded!", { variant: "success" });
       refreshOrders(queryClient);

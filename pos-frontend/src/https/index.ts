@@ -1,5 +1,5 @@
 import { axiosWrapper } from "./axiosWrapper";
-import type { AddOrderPayload, AddDishPayload, AddExpensePayload, OrderStatus, PaymentStatus, AddConsumablePayload, AddStaffPayload, AddPaymentPayload, SendRoundPayload, KitchenTokenStatus } from "../types";
+import type { AddOrderPayload, AddDishPayload, AddExpensePayload, OrderStatus, PaymentStatus, AddConsumablePayload, AddStaffPayload, AddPaymentPayload, SendRoundPayload, KitchenTokenStatus, PaymentMethod, CashCountPayload } from "../types";
 
 // Auth Endpoints
 export const login = (data: { email: string; password: string }) =>
@@ -187,7 +187,7 @@ export const getCustomerLedger = (phone: string) =>
 
 export const recordCustomerPayment = (
   phone: string,
-  paymentData: { amountPaid: number; orderId?: string; notes?: string; date?: string }
+  paymentData: { amountPaid: number; orderId?: string; notes?: string; date?: string; method?: string }
 ) => axiosWrapper.post(`/api/ledger/${phone}/pay`, paymentData);
 
 export const addDebtToLedger = (
@@ -200,6 +200,16 @@ export const updateLedgerEntry = (
   data: { customerName?: string; customerPhone?: string }
 ) => axiosWrapper.patch(`/api/ledger/${phone}`, data);
 
+export const setCreditLimit = (phone: string, data: { limit: number | null; customerName?: string }) =>
+  axiosWrapper.put(`/api/ledger/${phone}/credit-limit`, data);
+
+// Cash count
+export const getCashCounts = () => axiosWrapper.get("/api/cash-counts");
+
+export const addCashCount = (data: CashCountPayload) => axiosWrapper.post("/api/cash-counts", data);
+
+export const getTakenBack = (countId: string) => axiosWrapper.get(`/api/cash-counts/${countId}/taken-back`);
+
 // Consumables
 export const addConsumable = (data: AddConsumablePayload) =>
   axiosWrapper.post("/api/consumables", data);
@@ -207,7 +217,7 @@ export const addConsumable = (data: AddConsumablePayload) =>
 export const addConsumableBatch = (data: {
   items: { type: string; itemName?: string; quantity: number; pricePerUnit: number }[];
   consumerType: string; consumerName: string; consumerPhone?: string;
-  amountPaid?: number; timestamp?: string;
+  amountPaid?: number; timestamp?: string; paymentMethod?: PaymentMethod;
 }) => axiosWrapper.post("/api/consumables/batch", data);
 
 export const getAllConsumables = (filters: Record<string, string> = {}) =>
@@ -250,6 +260,11 @@ export const deleteStaffPayment = (staffId: string, paymentId: string) =>
 export const getReminders = () => axiosWrapper.get("/api/reminders/check");
 
 // Settings
+export const getCreditSettings = () => axiosWrapper.get("/api/settings/credit");
+
+export const saveCreditSettings = (defaultLimit: number | null) =>
+  axiosWrapper.put("/api/settings/credit", { defaultLimit });
+
 export const getOnlineOrdersStatus = () =>
   axiosWrapper.get("/api/settings/online-orders");
 
