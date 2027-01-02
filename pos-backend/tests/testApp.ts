@@ -57,5 +57,5 @@ export async function startTestApp() {
     setTimeout(() => process.exit(process.exitCode ?? 0), 500); // cron timers keep the loop alive
   };
 
-  return { models, call, stop };
+  return { models, call, stop, base };
 }
