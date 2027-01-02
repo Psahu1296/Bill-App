@@ -152,3 +152,7 @@ _Avoid_: day close, settlement, reconciliation
 **Taken Back**:
 Money already entered as paid that later disappeared because the order was cancelled, deleted or reduced.
 _Avoid_: refund, void
+
+**Refusal**:
+A customer who left without being served, with the reason. Staff record it; only an Admin reads the list.
+_Avoid_: cancelled order (that one was taken), dish request (that one comes from the customer app)

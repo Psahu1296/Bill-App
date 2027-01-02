@@ -1,5 +1,5 @@
 import { axiosWrapper } from "./axiosWrapper";
-import type { AddOrderPayload, AddDishPayload, AddExpensePayload, OrderStatus, PaymentStatus, AddConsumablePayload, AddStaffPayload, AddPaymentPayload, SendRoundPayload, KitchenTokenStatus, PaymentMethod, CashCountPayload } from "../types";
+import type { AddOrderPayload, AddDishPayload, AddExpensePayload, OrderStatus, PaymentStatus, AddConsumablePayload, AddStaffPayload, AddPaymentPayload, SendRoundPayload, KitchenTokenStatus, PaymentMethod, CashCountPayload, RefusalPayload } from "../types";
 
 // Auth Endpoints
 export const login = (data: { email: string; password: string }) =>
@@ -202,6 +202,11 @@ export const updateLedgerEntry = (
 
 export const setCreditLimit = (phone: string, data: { limit: number | null; customerName?: string }) =>
   axiosWrapper.put(`/api/ledger/${phone}/credit-limit`, data);
+
+// Customers who left unserved
+export const addRefusal = (data: RefusalPayload) => axiosWrapper.post("/api/refusals", data);
+
+export const getRefusals = (dates: Record<string, string>) => axiosWrapper.get("/api/refusals", { params: dates });
 
 // Cash count
 export const getCashCounts = () => axiosWrapper.get("/api/cash-counts");

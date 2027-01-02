@@ -425,6 +425,20 @@ cashCountSchema.index({ at: -1 });
 export const CashCount =
   mongoose.models.CashCount ?? mongoose.model("CashCount", cashCountSchema);
 
+// ── Refusal ── a customer who left without being served
+export const REFUSAL_REASONS = ["dish_finished", "kitchen_closed", "no_cook", "too_busy", "price", "other"];
+const refusalSchema = new Schema({
+  clientKey: { type: String, required: true, unique: true }, // retry safety
+  reason:    { type: String, required: true, enum: REFUSAL_REASONS },
+  wanted:    { type: String, default: "" },
+  people:    { type: Number, default: 1 },
+  note:      { type: String, default: "" },
+  by:        { type: String, default: "" },
+}, baseOptions);
+refusalSchema.index({ createdAt: -1 });
+export const Refusal =
+  mongoose.models.Refusal ?? mongoose.model("Refusal", refusalSchema);
+
 // ── TokenCounter ── last token number handed out per IST day
 const tokenCounterSchema = new Schema({
   dayKey: { type: String, required: true, unique: true },

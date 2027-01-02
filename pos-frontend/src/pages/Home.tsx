@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { enqueueSnackbar } from "notistack";
 import OrderColumn from "../components/home/OrderColumn";
 import PendingRequests from "../components/home/PendingRequests";
+import RefusalDialog from "../components/refusals/RefusalDialog";
 import QuickConsumableModal from "../components/home/QuickConsumableModal";
 import TodayStats from "../components/home/TodayStats";
 import OrderPanel from "../components/orders/OrderPanel";
@@ -15,6 +16,7 @@ import { byUrgency, isDelivery, sortOpen } from "../utils/order";
 const Home: React.FC = () => {
   const navigate = useNavigate();
   const [addingConsumable, setAddingConsumable] = useState(false);
+  const [refusing, setRefusing] = useState(false);
   const { orders, isLoading, isError } = useOpenOrders();
   const { selected, select } = useSelectedOrder(orders, isLoading);
   const now = useNow();
@@ -29,7 +31,15 @@ const Home: React.FC = () => {
   const column = { now, onOpen: select, loading: isLoading, failed: isError };
 
   return (
-    <Page title="Home" actions={<Button onClick={() => setAddingConsumable(true)}>Tea & Gutka</Button>}>
+    <Page
+      title="Home"
+      actions={
+        <div className="flex gap-2">
+          <Button onClick={() => setRefusing(true)}>Customer refused</Button>
+          <Button onClick={() => setAddingConsumable(true)}>Tea & Gutka</Button>
+        </div>
+      }
+    >
       <TodayStats />
       <PendingRequests />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -44,6 +54,7 @@ const Home: React.FC = () => {
       </div>
 
       <OrderPanel order={selected} onClose={() => select(null)} />
+      {refusing && <RefusalDialog onClose={() => setRefusing(false)} />}
       {addingConsumable && <QuickConsumableModal onClose={() => setAddingConsumable(false)} />}
     </Page>
   );

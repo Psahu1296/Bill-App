@@ -5,7 +5,7 @@ import { CustomRequest as Request } from "../types";
 import mongoose from "mongoose";
 import {
   Order, Staff, Consumable, Table, Dish,
-  CustomerLedger, ArchivedLedger, MoneyEntry, CashCount, Payment, Expense, DailyEarning,
+  CustomerLedger, ArchivedLedger, MoneyEntry, CashCount, Refusal, Payment, Expense, DailyEarning,
 } from "../models";
 import * as userRepo from "../repositories/userRepo";
 import { dayRangeFilter } from "../utils/istDays";
@@ -487,6 +487,7 @@ export const resetDb = async (req: Request, res: Response, next: NextFunction) =
       DailyEarning.deleteMany({}),
       MoneyEntry.deleteMany({}),
       CashCount.deleteMany({}),
+      Refusal.deleteMany({}),
     ]);
 
     // Reset tables to Available, keep layout

@@ -132,7 +132,7 @@ const QuickConsumableModal: React.FC<QuickConsumableModalProps> = ({ onClose }) 
           value={String(selected.variants[variantIdx] ? variantIdx : 0)}
           onChange={(id) => setVariantIdx(Number(id))}
         />
-        <QuantityStepper value={qty} unit={selected.unit} onChange={setQty} />
+        <QuantityStepper value={qty} label={`Quantity (${selected.unit})`} onChange={setQty} />
         <Tabs label="Who had it" items={CONSUMERS} value={consumerType} onChange={handleConsumerSwitch} />
 
         {consumerType === "customer" && (

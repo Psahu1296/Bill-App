@@ -87,7 +87,7 @@ const ItemBuilder: React.FC<{ onAdd: (item: CartItem) => void }> = ({ onAdd }) =
         />
       )}
 
-      <QuantityStepper value={qty} unit={config.unit} onChange={setQty} />
+      <QuantityStepper value={qty} label={`Quantity (${config.unit})`} onChange={setQty} />
       <div className="flex items-center justify-end gap-3">
         {variant && variant.price > 0 && <span className="text-sm font-bold tabular-nums text-dhaba-text">{rupees(qty * variant.price)}</span>}
         <Button size="sm" icon={<FaPlus />} onClick={add} disabled={!canAdd}>Add item</Button>

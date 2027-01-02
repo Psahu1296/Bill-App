@@ -200,6 +200,23 @@ export interface MoneyEntry {
   by: string;
 }
 
+export type RefusalReason = "dish_finished" | "kitchen_closed" | "no_cook" | "too_busy" | "price" | "other";
+
+/** A customer who left without being served. */
+export interface RefusalPayload {
+  clientKey: string;
+  reason: RefusalReason;
+  wanted: string;
+  people: number;
+  note: string;
+}
+
+export interface Refusal extends Omit<RefusalPayload, "clientKey"> {
+  _id: string;
+  by: string;
+  createdAt: string;
+}
+
 // ── Online Config ─────────────────────────────────────────────────────────────
 
 export interface OnlineConfigFlags {

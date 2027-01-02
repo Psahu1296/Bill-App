@@ -116,6 +116,7 @@ Routes are registered in `app.ts`. All paths prefixed with `/api/`.
 | `/api/inventory` | `inventoryRoutes.ts` | Stock cycles, consumption rates, predictions |
 | `/api/ledger` | `customerLedgerRoutes.ts` | Customer credit/debit ledger, credit limit per customer |
 | `/api/cash-counts` | `cashCountRoutes.ts` | Cash counts; staff get only what they typed, Admin gets the difference |
+| `/api/refusals` | `refusalRoutes.ts` | Customers who left unserved; anyone adds, Admin reads |
 | `/api/watch` | `watchRoutes.ts` | Times and amounts for the camera watcher (`dhaba-watch`); needs `WATCH_KEY`, off without it |
 | `/api/consumables` | `consumableRoutes.ts` | Tea/gutka/cigarette tracking |
 | `/api/staff` | `staffRoutes.ts` | Staff profiles and salary payments |
